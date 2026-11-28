@@ -70,11 +70,19 @@ namespace Raidcore::Engine::Networking
 		///----------------------------------------------------------------------------------------------------
 		void Stop();
 
+		///----------------------------------------------------------------------------------------------------
+		/// SetBearerToken:
+		/// 	Sends the token as "Authorization: Bearer" with every request.
+		/// 	The token is dropped for the rest of the session if the server rejects it with HTTP 401.
+		///----------------------------------------------------------------------------------------------------
+		void SetBearerToken(const std::string& aToken);
+
 		private:
 		std::string      BaseURL;
 		std::mutex       Mutex;
 		httplib::Client* Client = nullptr;
 		std::atomic_bool IsStopped = false;
+		bool             HasBearerToken = false;
 
 		CHttpCache*      Cache  = nullptr;
 

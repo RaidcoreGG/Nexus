@@ -59,6 +59,14 @@ namespace Raidcore::Engine::Networking
 		this->Client->stop();
 	}
 
+	void CHttpClient::SetBearerToken(const std::string& aToken)
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		this->Client->set_bearer_token_auth(aToken);
+		this->HasBearerToken = !aToken.empty();
+	}
+
 	HttpResponse_t CHttpClient::Get(std::string aEndpoint, std::string aParameters, int32_t aOverrideCacheLifetime)
 	{
 		std::string query = URL::GetQuery(aEndpoint, aParameters);
@@ -88,6 +96,14 @@ namespace Raidcore::Engine::Networking
 		result.Time = Time::GetTimestamp();
 
 		httplib::Result getResult = this->Client->Get(query);
+
+		if (this->HasBearerToken && getResult && getResult->status == 401)
+		{
+			this->LogWarning("[%s] Bearer token was rejected. Continuing without it.", this->BaseURL.c_str());
+			this->Client->set_bearer_token_auth("");
+			this->HasBearerToken = false;
+			getResult = this->Client->Get(query);
+		}
 
 		if (getResult.error() != httplib::Error::Success)
 		{

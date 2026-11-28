@@ -233,6 +233,20 @@ namespace Raidcore::GW2
 			client->Stop();
 		}
 
+		if (baseurl == "https://api.github.com")
+		{
+			DWORD length = ::GetEnvironmentVariableA("GH_TOKEN", nullptr, 0);
+
+			if (length > 1)
+			{
+				std::string token(length, '\0');
+				token.resize(::GetEnvironmentVariableA("GH_TOKEN", token.data(), length));
+				client->SetBearerToken(token);
+				::SecureZeroMemory(token.data(), token.size());
+				Core::LogInfo("Networking", "Using GitHub token from GH_TOKEN for api.github.com.");
+			}
+		}
+
 		this->HttpClients.emplace(baseurl_noprotocol, client);
 
 		return client;
