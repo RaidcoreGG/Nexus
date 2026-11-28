@@ -19,6 +19,10 @@ namespace Raidcore::GW2
 
 	typedef UI::Texture_t* (*TEXTURES_GETORCREATEFROMURL2)(const char* aIdentifier, const char* aURL);
 	typedef void       (*TEXTURES_LOADFROMURL2)       (const char* aIdentifier, const char* aURL, UI::TEXTURES_RECEIVECALLBACK aCallback);
+	typedef UI::Texture_t* (*TEXTURES_GETORCREATEFROMRESOURCE2)(const char* aIdentifier, unsigned aResourceID, const char* aResourceType, HMODULE aModule);
+	typedef void       (*TEXTURES_LOADFROMRESOURCE2)       (const char* aIdentifier, unsigned aResourceID, const char* aResourceType, HMODULE aModule, UI::TEXTURES_RECEIVECALLBACK aCallback);
+
+	typedef void (*FONTS_ADDFROMRESOURCE2)(const char* aIdentifier, float aFontSize, unsigned aResourceID, const char* aResourceType, HMODULE aModule, UI::FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig);
 
 	typedef void (*ALERTS_NOTIFY2)(UI::EAlertType aType, const char* aMessage);
 }

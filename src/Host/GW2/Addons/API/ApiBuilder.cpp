@@ -350,7 +350,7 @@ namespace Raidcore::GW2::API
 		UI::Texture_t* GetOrCreateFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule)
 		{
 			assert(s_TextureApi);
-			return s_TextureApi->GetOrCreate(aIdentifier, aResourceID, aModule);;
+			return s_TextureApi->GetOrCreate(aIdentifier, aResourceID, "PNG", aModule);
 		}
 
 		UI::Texture_t* GetOrCreateFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint)
@@ -374,7 +374,7 @@ namespace Raidcore::GW2::API
 		void LoadFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, UI::TEXTURES_RECEIVECALLBACK aCallback)
 		{
 			assert(s_TextureApi);
-			s_TextureApi->Load(aIdentifier, aResourceID, aModule, aCallback, true);
+			s_TextureApi->Load(aIdentifier, aResourceID, "PNG", aModule, aCallback, true);
 		}
 
 		void LoadFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint, UI::TEXTURES_RECEIVECALLBACK aCallback)
@@ -488,7 +488,7 @@ namespace Raidcore::GW2::API
 		{
 			assert(s_FontManager);
 
-			s_FontManager->AddFont(aIdentifier, aFontSize, aResourceID, aModule, aCallback, aConfig);
+			s_FontManager->AddFont(aIdentifier, aFontSize, aResourceID, RT_FONT, aModule, aCallback, aConfig);
 		}
 
 		void AddFontFromMemory(const char* aIdentifier, float aFontSize, void* aData, size_t aSize, UI::FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig)

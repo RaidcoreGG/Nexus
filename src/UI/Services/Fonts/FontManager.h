@@ -184,8 +184,9 @@ namespace Raidcore::UI
 		/// AddFont:
 		/// 	Adds a font from an embedded resource and sends updates to the callback.
 		/// 	Built with the glyph ranges declared in aConfig (ImGui's default ranges if none) and the locale texts.
+		/// 	aResourceType is a type name or a MAKEINTRESOURCE type (e.g. RT_FONT).
 		///----------------------------------------------------------------------------------------------------
-		void AddFont(const char* aIdentifier, float aFontSize, unsigned aResourceID, HMODULE aModule, FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig);
+		void AddFont(const char* aIdentifier, float aFontSize, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule, FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig);
 
 		///----------------------------------------------------------------------------------------------------
 		/// AddFont:

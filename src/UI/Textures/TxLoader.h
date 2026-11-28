@@ -80,8 +80,9 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreate:
 		/// 	Returns a Texture_t* with the given identifier or creates it from embedded resource.
+		/// 	aResourceType is a type name (e.g. "PNG") or a MAKEINTRESOURCE type (e.g. RT_RCDATA).
 		///----------------------------------------------------------------------------------------------------
-		Texture_t* GetOrCreate(const char* aIdentifier, unsigned aResourceID, HMODULE aModule);
+		Texture_t* GetOrCreate(const char* aIdentifier, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreate:
@@ -110,8 +111,9 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		/// Load:
 		/// 	Requests to load a texture from an embedded resource and returns to the given callback.
+		/// 	aResourceType is a type name (e.g. "PNG") or a MAKEINTRESOURCE type (e.g. RT_RCDATA).
 		///----------------------------------------------------------------------------------------------------
-		void Load(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing = false);
+		void Load(const char* aIdentifier, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing = false);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Load:

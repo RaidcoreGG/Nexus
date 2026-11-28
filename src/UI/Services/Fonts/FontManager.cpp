@@ -785,10 +785,11 @@ namespace Raidcore::UI
 		}
 	}
 
-	void CFontManager::AddFont(const char* aIdentifier, float aFontSize, unsigned aResourceID, HMODULE aModule, FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig)
+	void CFontManager::AddFont(const char* aIdentifier, float aFontSize, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule, FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig)
 	{
 		if (aFontSize < 1.0f) { return; }
 		if (aResourceID == 0) { return; }
+		if (!aResourceType) { return; }
 		if (!aModule) { return; }
 
 		std::string str = aIdentifier;
@@ -808,7 +809,7 @@ namespace Raidcore::UI
 		else /* create new font */
 		{
 			/* get data */
-			std::span<const uint8_t> data = Core::Windows::CPackFile(aResourceID, RT_FONT, aModule).GetBytes();
+			std::span<const uint8_t> data = Core::Windows::CPackFile(aResourceID, aResourceType, aModule).GetBytes();
 
 			/* call AddFontInternal with the memory buffer */
 			this->AddFontInternal(aIdentifier, aFontSize, data, aCallback, aConfig, true);

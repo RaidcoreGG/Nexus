@@ -153,13 +153,13 @@ namespace Raidcore::UI
 		return result;
 	}
 
-	Texture_t* CTextureLoader::GetOrCreate(const char* aIdentifier, unsigned aResourceID, HMODULE aModule)
+	Texture_t* CTextureLoader::GetOrCreate(const char* aIdentifier, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule)
 	{
 		Texture_t* result = this->Get(aIdentifier);
 
 		if (!result)
 		{
-			this->Load(aIdentifier, aResourceID, aModule, nullptr);
+			this->Load(aIdentifier, aResourceID, aResourceType, aModule, nullptr);
 		}
 
 		return result;
@@ -231,9 +231,12 @@ namespace Raidcore::UI
 		this->Enqueue(aIdentifier, data, width, height);
 	}
 
-	void CTextureLoader::Load(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
+	void CTextureLoader::Load(const char* aIdentifier, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
 	{
-		this->Load(aIdentifier, Core::Windows::CPackFile(aResourceID, "PNG", aModule).GetBytes(), aCallback, aIsShadowing);
+		/* A null type would make CPackFile look up a Nexus pack type in the addon module. */
+		std::span<const uint8_t> data = aResourceType ? Core::Windows::CPackFile(aResourceID, aResourceType, aModule).GetBytes() : std::span<const uint8_t>{};
+
+		this->Load(aIdentifier, data, aCallback, aIsShadowing);
 	}
 
 	void CTextureLoader::Load(const char* aIdentifier, const Core::Windows::CPackFile& aPackFile, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
