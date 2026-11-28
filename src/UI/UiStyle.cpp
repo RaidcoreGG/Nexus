@@ -12,6 +12,7 @@
 
 #include "imgui/imgui.h"
 
+#include "Core/Filesystem/FsExtension.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "UiContext.h"
@@ -159,7 +160,7 @@ namespace Raidcore::UI
 
 				if (std::filesystem::is_directory(path)) { return; }
 				if (std::filesystem::file_size(path) == 0) { return; }
-				if (path.extension() != ".imstyle180") { return; }
+				if (!Core::HasExtension(path, L".imstyle180")) { return; }
 
 				ImGuiStyle* style = &ImGui::GetStyle();
 

@@ -13,6 +13,7 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
+#include "Core/Filesystem/FsExtension.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/Inputs/InputBinds/IbMapping.h"
@@ -123,7 +124,7 @@ namespace Raidcore::UI
 								/* sanity checks */
 								if (std::filesystem::is_directory(path)) { continue; }
 								if (std::filesystem::file_size(path) == 0) { continue; }
-								if (path.extension() == ".xml")
+								if (Core::HasExtension(path, L".xml"))
 								{
 									bindConfigs.push_back(path);
 								}

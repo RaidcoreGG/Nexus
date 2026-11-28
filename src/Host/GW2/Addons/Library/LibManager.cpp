@@ -8,6 +8,7 @@
 
 #include "LibManager.h"
 
+#include "Core/Filesystem/FsExtension.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Host/GW2/Addons/AddEnum.h"
@@ -171,7 +172,7 @@ namespace Raidcore::GW2
 					if (asset["name"].is_null()) { continue; }
 					if (asset["browser_download_url"].is_null()) { continue; }
 
-					if (!String::EndsWith(asset["name"].get<std::string>(), ".dll")) { continue; }
+					if (!Core::HasExtension(asset["name"].get<std::string>(), ".dll")) { continue; }
 
 					if (filename.empty())
 					{

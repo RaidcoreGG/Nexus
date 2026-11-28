@@ -10,6 +10,7 @@
 
 #include <shlobj.h>
 
+#include "Core/Filesystem/FsExtension.h"
 #include "Util/Strings.h"
 #include "Util/MD5.h"
 
@@ -251,7 +252,7 @@ namespace Raidcore::Engine
 
 		if (std::filesystem::file_size(aPath) == 0) { return false; }
 
-		if (aPath.extension() != ".dll") { return false; }
+		if (!Core::HasExtension(aPath, L".dll")) { return false; }
 
 		return true;
 	}

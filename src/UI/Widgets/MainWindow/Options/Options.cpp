@@ -13,6 +13,7 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
+#include "Core/Filesystem/FsExtension.h"
 #include "Engine/Inputs/InputBinds/IbEnum.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
@@ -843,7 +844,7 @@ namespace Raidcore::UI
 			/* sanity checks */
 			if (std::filesystem::is_directory(path)) { continue; }
 			if (std::filesystem::file_size(path) == 0) { continue; }
-			if (path.extension() == ".ttf")
+			if (Core::HasExtension(path, L".ttf"))
 			{
 				this->Fonts.push_back(path);
 			}
@@ -861,7 +862,7 @@ namespace Raidcore::UI
 			/* sanity checks */
 			if (std::filesystem::is_directory(path)) { continue; }
 			if (std::filesystem::file_size(path) == 0) { continue; }
-			if (path.extension() == ".imstyle180")
+			if (Core::HasExtension(path, L".imstyle180"))
 			{
 				this->Styles.push_back(path);
 			}

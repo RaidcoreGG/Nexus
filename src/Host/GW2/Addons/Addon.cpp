@@ -18,6 +18,7 @@
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
+#include "Core/Filesystem/FsExtension.h"
 #include "Core/Platform/Windows/Exe/ExeExports.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Util/DLL.h"
@@ -1098,7 +1099,7 @@ namespace Raidcore::GW2
 				if (asset["name"].is_null()) { continue; }
 				if (asset["browser_download_url"].is_null()) { continue; }
 
-				if (String::EndsWith(asset["name"].get<std::string>(), ".dll"))
+				if (Core::HasExtension(asset["name"].get<std::string>(), ".dll"))
 				{
 					targetUrl = asset["browser_download_url"].get<std::string>();
 					targetVersion = version;

@@ -12,6 +12,7 @@
 #include <fstream>
 #include <windows.h>
 
+#include "Core/Filesystem/FsExtension.h"
 #include "Host/GW2/Index/Index.h"
 #include "res/Resources.h"
 #include "Host/GW2/Context.h"
@@ -65,7 +66,7 @@ namespace Raidcore::UI
 			{
 				const std::filesystem::path& path = entry.path();
 
-				if (path.extension() != ".json" || entry.file_size(ec) == 0)
+				if (!Core::HasExtension(path, L".json") || entry.file_size(ec) == 0)
 				{
 					continue;
 				}

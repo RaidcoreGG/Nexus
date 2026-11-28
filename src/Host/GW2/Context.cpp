@@ -11,6 +11,7 @@
 #include <psapi.h>
 
 #include "Branch.h"
+#include "Core/Filesystem/FsExtension.h"
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Index/Index.h"
 #include "Util/CmdLine.h"
@@ -259,8 +260,8 @@ namespace Raidcore::GW2
 			{
 				std::vector<std::string> idList = String::Split(CmdLine::GetArgumentValue("-ggaddons"), ",");
 
-				/* If only one entry and it contains ".json" it's a custom config. */
-				if (idList.size() == 1 && String::Contains(idList[0], ".json"))
+				/* If only one entry and it ends with ".json" it's a custom config. */
+				if (idList.size() == 1 && Core::HasExtension(idList[0], ".json"))
 				{
 					cfgpath = idList[0];
 				}

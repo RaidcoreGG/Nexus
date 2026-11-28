@@ -131,6 +131,7 @@
     <ClInclude Include="src\Proxy\PxyDXGI.h" />
     <ClInclude Include="src\Proxy\PxyEnum.h" />
     <ClInclude Include="src\Host\GW2\Updater\SelfUpdater.h" />
+    <ClInclude Include="src\Core\Filesystem\FsExtension.h" />
     <ClInclude Include="src\Core\Versioning\Version.h" />
     <ClInclude Include="src\Engine\Cleanup\RefCleanerContext.h" />
     <ClInclude Include="src\Engine\Clockwork\Tasks\CancellationToken.h" />
