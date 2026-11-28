@@ -17,6 +17,7 @@
 #pragma warning(pop)
 using json = nlohmann::json;
 
+#include "Core/Filesystem/FsAtomicFile.h"
 #include "Engine/Clockwork/Clockwork.h"
 
 #include "IbConst.h"
@@ -623,16 +624,9 @@ namespace Raidcore::Engine::Input
 			bindings.push_back(binding);
 		}
 
-		std::ofstream file(this->ConfigPath);
-
-		if (file.is_open())
+		if (!Core::WriteFileAtomic(this->ConfigPath, bindings.dump(1, '\t') + "\n"))
 		{
-			file << bindings.dump(1, '\t') << std::endl;
-			file.close();
-		}
-		else
-		{
-			this->LogWarning("Failed to open config file for writing: %s", this->ConfigPath.string().c_str());
+			this->LogWarning("Failed to write config file: %s", this->ConfigPath.string().c_str());
 		}
 	}
 

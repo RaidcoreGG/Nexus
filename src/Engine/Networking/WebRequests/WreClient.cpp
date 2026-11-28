@@ -8,6 +8,7 @@
 
 #include "WreClient.h"
 
+#include "Core/Filesystem/FsAtomicFile.h"
 #include "Core/Logging/LogApi.h"
 #include "Util/URL.h"
 #include "Util/Time.h"
@@ -154,9 +155,9 @@ namespace Raidcore::Engine::Networking
 		}
 
 		size_t bytesWritten = 0;
-		std::ofstream file(aOutPath, std::ofstream::binary);
+		Core::CAtomicFile file(aOutPath);
 
-		if (!file.is_open())
+		if (!file.IsOpen())
 		{
 			this->LogWarning(
 				"[%s] Error downloading from \"%s\" to \"%s\". Could not open file.",
@@ -171,11 +172,10 @@ namespace Raidcore::Engine::Networking
 		}
 
 		httplib::Result downloadResult = this->Client->Get(query, [&](const char* data, size_t data_length) {
-			file.write(data, data_length);
+			if (!file.Write(data, data_length)) { return false; }
 			bytesWritten += data_length;
 			return !this->IsStopped;
 		});
-		file.close();
 
 		if (!downloadResult)
 		{
@@ -215,6 +215,12 @@ namespace Raidcore::Engine::Networking
 		if (downloadResult->status != 200)
 		{
 			result.Error = "Non HTTP 200 response.";
+			success = false;
+		}
+
+		if (success && !file.Commit())
+		{
+			result.Error = "IO Error: Could not replace file.";
 			success = false;
 		}
 

@@ -15,6 +15,8 @@
 
 #include "imgui/imgui_internal.h"
 
+#include "Core/Filesystem/FsAtomicFile.h"
+
 namespace Raidcore::UI
 {
 	/* ImGui compiles its stb_truetype statically into imgui_draw.cpp, this is a private copy. */
@@ -173,16 +175,6 @@ namespace Raidcore::UI
 		int length = ImTextStrToUtf8(text.data(), static_cast<int>(text.size()), codepoints.data(), nullptr);
 		text.resize(static_cast<size_t>(length));
 
-		std::filesystem::path temporary = aPath;
-		temporary += ".tmp";
-
-		{
-			std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-			if (!file) { return; }
-			file.write(text.data(), static_cast<std::streamsize>(text.size()));
-			if (!file) { return; }
-		}
-
-		MoveFileExW(temporary.c_str(), aPath.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+		Core::WriteFileAtomic(aPath, text);
 	}
 }

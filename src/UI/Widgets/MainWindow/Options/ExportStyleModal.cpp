@@ -8,10 +8,9 @@
 
 #include "ExportStyleModal.h"
 
-#include <fstream>
-
 #include "imgui/imgui.h"
 
+#include "Core/Filesystem/FsAtomicFile.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 
@@ -61,17 +60,12 @@ namespace Raidcore::UI
 			{
 				try
 				{
-					std::ofstream file(this->Path);
-
-					if (!file)
+					if (!Core::WriteFileAtomic(this->Path, this->Data))
 					{
 						/* Signal failure, to keep the modal open. */
 						this->SetResult(UI::EModalResult::None);
 						break;
 					}
-
-					file << this->Data;
-					file.close();
 
 					this->ClearData();
 				}

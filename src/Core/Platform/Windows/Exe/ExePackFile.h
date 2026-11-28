@@ -10,7 +10,6 @@
 
 #include <windows.h>
 #include <cstdint>
-#include <filesystem>
 #include <span>
 
 ///----------------------------------------------------------------------------------------------------
@@ -62,12 +61,6 @@ namespace Raidcore::Core::Windows
 		/// 	The memory is owned by the module and stays valid as long as it is loaded.
 		///----------------------------------------------------------------------------------------------------
 		std::span<const uint8_t> GetBytes() const;
-
-		///----------------------------------------------------------------------------------------------------
-		/// Unpack:
-		/// 	Writes the entry to disk, replacing an existing file. Returns true on success.
-		///----------------------------------------------------------------------------------------------------
-		bool Unpack(const std::filesystem::path& aPath) const;
 
 		private:
 		LPCSTR        Name         = nullptr; /* String name, or an ID via MAKEINTRESOURCE. */

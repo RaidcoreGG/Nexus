@@ -10,6 +10,8 @@
 
 #include <fstream>
 
+#include "Core/Filesystem/FsAtomicFile.h"
+
 #pragma warning(push, 0)
 #include "nlohmann/json.hpp"
 #pragma warning(pop)
@@ -78,19 +80,13 @@ namespace Raidcore::GW2
 			}
 		}
 
-		std::ofstream file(this->Path);
-
-		if (!file.is_open())
+		if (!Core::WriteFileAtomic(this->Path, cfgPack.dump(1, '\t') + "\n"))
 		{
 			this->LogWarning(
-				"Failed to open \"%s\" for writing.",
+				"Failed to write \"%s\".",
 				this->Path.string().c_str()
 			);
-			return;
 		}
-
-		file << cfgPack.dump(1, '\t') << std::endl;
-		file.close();
 	}
 
 	Config_t* CConfigMgr::RegisterConfig(uint32_t aSignature)

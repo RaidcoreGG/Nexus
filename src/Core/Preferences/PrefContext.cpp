@@ -12,6 +12,8 @@
 #include <filesystem>
 #include <fstream>
 
+#include "Core/Filesystem/FsAtomicFile.h"
+
 namespace Raidcore::Core
 {
 	constexpr const char* DROPPED_KEYS[] = { "LastGameBuild", "QAShowArcDPS" };
@@ -227,9 +229,10 @@ namespace Raidcore::Core
 	{
 		try
 		{
-			std::ofstream file(this->Path);
-			file << aStore.dump(1, '\t') << std::endl;
-			file.close();
+			if (!WriteFileAtomic(this->Path, aStore.dump(1, '\t') + "\n"))
+			{
+				this->LogWarning("Settings.json could not be saved.");
+			}
 		}
 		catch (...)
 		{

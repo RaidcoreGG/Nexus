@@ -10,6 +10,7 @@
 
 #include <fstream>
 
+#include "Core/Filesystem/FsAtomicFile.h"
 #include "Util/Time.h"
 
 namespace Raidcore::Engine::Networking
@@ -38,20 +39,15 @@ namespace Raidcore::Engine::Networking
 
 		std::filesystem::path cachepath = this->GetCachePath(aQuery);
 		std::filesystem::create_directories(cachepath.parent_path());
-		std::ofstream file(cachepath);
-		if (file.is_open())
+		json cacheJSON =
 		{
-			json cacheJSON =
-			{
-				{ "Time",       aResponse.Time       },
-				{ "StatusCode", aResponse.StatusCode },
-				{ "Error",      aResponse.Error      },
-				{ "Content",    aResponse.Content    }
-			};
+			{ "Time",       aResponse.Time       },
+			{ "StatusCode", aResponse.StatusCode },
+			{ "Error",      aResponse.Error      },
+			{ "Content",    aResponse.Content    }
+		};
 
-			file << cacheJSON.dump(1, '\t') << std::endl;
-			file.close();
-		}
+		Core::WriteFileAtomic(cachepath, cacheJSON.dump(1, '\t') + "\n");
 	}
 
 	HttpResponse_t* CHttpCache::Retrieve(std::string aQuery, int32_t aLifetimeOverride)

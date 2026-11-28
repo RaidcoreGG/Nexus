@@ -69,6 +69,7 @@
     <ClCompile Include="src\Host\GW2\Multibox\Multibox.cpp" />
     <ClCompile Include="src\Host\GW2\Mumble\MblReader.cpp" />
     <ClCompile Include="src\Proxy\PxyD3D11.cpp" />
+    <ClCompile Include="src\Core\Filesystem\FsAtomicFile.cpp" />
     <ClCompile Include="src\Core\Preferences\PrefContext.cpp" />
     <ClCompile Include="src\UI\Textures\TxLoader.cpp" />
     <ClCompile Include="thirdparty\pugixml\pugixml.cpp" />
@@ -131,6 +132,7 @@
     <ClInclude Include="src\Proxy\PxyDXGI.h" />
     <ClInclude Include="src\Proxy\PxyEnum.h" />
     <ClInclude Include="src\Host\GW2\Updater\SelfUpdater.h" />
+    <ClInclude Include="src\Core\Filesystem\FsAtomicFile.h" />
     <ClInclude Include="src\Core\Filesystem\FsExtension.h" />
     <ClInclude Include="src\Core\Versioning\Version.h" />
     <ClInclude Include="src\Engine\Cleanup\RefCleanerContext.h" />

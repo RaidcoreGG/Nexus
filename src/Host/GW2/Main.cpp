@@ -18,6 +18,7 @@
 #include "Host/GW2/Hooks/Hooks.h"
 #include "Host/GW2/Index/Index.h"
 #include "Migrations/Migrations.h"
+#include "Core/Filesystem/FsAtomicFile.h"
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/Windows/LogConsole.h"
@@ -116,7 +117,12 @@ namespace Raidcore::GW2
 
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [](Clockwork::CancellationToken aToken)
 		{
-			Resources::ThirdPartyNotices.Unpack(GW2::Index(GW2::EPath::ThirdPartySoftwareReadme));
+			std::span<const uint8_t> notices = Resources::ThirdPartyNotices.GetBytes();
+
+			if (!notices.empty())
+			{
+				Core::WriteFileAtomic(GW2::Index(GW2::EPath::ThirdPartySoftwareReadme), notices);
+			}
 		});
 
 		/* Allocate console logger, if requested. */

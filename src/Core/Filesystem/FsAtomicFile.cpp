@@ -1,0 +1,108 @@
+///----------------------------------------------------------------------------------------------------
+/// Copyright (c) Raidcore.GG - All rights reserved.
+///
+/// Name         :  FsAtomicFile.cpp
+/// Description  :  Atomic file writes through a temporary file that replaces the target on commit.
+/// Authors      :  K. Bieniek
+///----------------------------------------------------------------------------------------------------
+
+#include "FsAtomicFile.h"
+
+#include <windows.h>
+
+namespace Raidcore::Core
+{
+	CAtomicFile::CAtomicFile(const std::filesystem::path& aPath)
+	{
+		this->Target    = aPath;
+		this->Temporary = aPath;
+		this->Temporary += ".tmp";
+
+		HANDLE handle = CreateFileW(this->Temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+		if (handle != INVALID_HANDLE_VALUE)
+		{
+			this->Handle = handle;
+		}
+	}
+
+	CAtomicFile::~CAtomicFile()
+	{
+		this->Discard();
+	}
+
+	bool CAtomicFile::IsOpen() const
+	{
+		return this->Handle != nullptr;
+	}
+
+	bool CAtomicFile::Write(const void* aData, size_t aSize)
+	{
+		if (!this->Handle || this->Failed) { return false; }
+
+		const uint8_t* data = static_cast<const uint8_t*>(aData);
+
+		while (aSize > 0)
+		{
+			DWORD chunk   = aSize > MAXDWORD ? MAXDWORD : static_cast<DWORD>(aSize);
+			DWORD written = 0;
+
+			if (!WriteFile(this->Handle, data, chunk, &written, nullptr) || written != chunk)
+			{
+				this->Failed = true;
+				return false;
+			}
+
+			data  += written;
+			aSize -= written;
+		}
+
+		return true;
+	}
+
+	bool CAtomicFile::Commit()
+	{
+		if (!this->Handle || this->Failed)
+		{
+			this->Discard();
+			return false;
+		}
+
+		/* The data has to be on disk before the rename, otherwise a power loss can leave an empty target. */
+		bool flushed = FlushFileBuffers(this->Handle);
+		CloseHandle(this->Handle);
+		this->Handle = nullptr;
+
+		if (!flushed || !MoveFileExW(this->Temporary.c_str(), this->Target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+		{
+			DeleteFileW(this->Temporary.c_str());
+			return false;
+		}
+
+		return true;
+	}
+
+	void CAtomicFile::Discard()
+	{
+		if (!this->Handle) { return; }
+
+		CloseHandle(this->Handle);
+		this->Handle = nullptr;
+
+		DeleteFileW(this->Temporary.c_str());
+	}
+
+	bool WriteFileAtomic(const std::filesystem::path& aPath, std::span<const uint8_t> aData)
+	{
+		CAtomicFile file(aPath);
+
+		return file.Write(aData.data(), aData.size()) && file.Commit();
+	}
+
+	bool WriteFileAtomic(const std::filesystem::path& aPath, std::string_view aText)
+	{
+		CAtomicFile file(aPath);
+
+		return file.Write(aText.data(), aText.size()) && file.Commit();
+	}
+}
