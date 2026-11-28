@@ -8,25 +8,25 @@
 
 #include "WreConst.h"
 
-#include "Util/Strings.h"
+#include "Core/Basics/Str.h"
 
 namespace Raidcore::Engine::Networking
 {
 	std::string NormalizeQuery(std::string aQuery)
 	{
-		if (String::StartsWith(aQuery, "/"))
+		if (Core::Str::StartsWith(aQuery, "/"))
 		{
 			aQuery = aQuery.substr(1);
 		}
 
-		aQuery = String::Replace(aQuery, R"(:)", "{col}" );
-		aQuery = String::Replace(aQuery, R"(*)", "{ast}" );
-		aQuery = String::Replace(aQuery, R"(?)", "{qst}" );
-		aQuery = String::Replace(aQuery, R"(")", "{quot}");
-		aQuery = String::Replace(aQuery, R"(<)", "{lt}"  );
-		aQuery = String::Replace(aQuery, R"(>)", "{gt}"  );
-		aQuery = String::Replace(aQuery, R"(|)", "{pipe}");
-		aQuery = String::Replace(aQuery, R"(/)", "\\");
+		aQuery = Core::Str::Replace(aQuery, R"(:)", "{col}" );
+		aQuery = Core::Str::Replace(aQuery, R"(*)", "{ast}" );
+		aQuery = Core::Str::Replace(aQuery, R"(?)", "{qst}" );
+		aQuery = Core::Str::Replace(aQuery, R"(")", "{quot}");
+		aQuery = Core::Str::Replace(aQuery, R"(<)", "{lt}"  );
+		aQuery = Core::Str::Replace(aQuery, R"(>)", "{gt}"  );
+		aQuery = Core::Str::Replace(aQuery, R"(|)", "{pipe}");
+		aQuery = Core::Str::Replace(aQuery, R"(/)", "\\");
 
 		return aQuery;
 	}

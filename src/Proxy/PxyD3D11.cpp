@@ -16,7 +16,7 @@
 #include "Host/GW2/Main.h"
 #include "Proxy.h"
 #include "PxyEnum.h"
-#include "Util/CmdLine.h"
+#include "Core/Platform/Common/CmdLine.h"
 
 static Raidcore::Proxy::ProxyModule_t s_ProxyModule{};
 
@@ -44,7 +44,7 @@ PROXY HRESULT __stdcall D3D11CreateDevice(
 
 	PROTECT_RECURSE(s_InProxyCall);
 
-	if (CmdLine::HasArgument("-ggdev"))
+	if (Raidcore::Core::CmdLine::HasArgument("-ggdev"))
 	{
 		Flags |= D3D11_CREATE_DEVICE_DEBUG;
 	}
@@ -87,7 +87,7 @@ PROXY HRESULT __stdcall D3D11CreateDeviceAndSwapChain(
 
 	PROTECT_RECURSE(s_InProxyCall);
 
-	if (CmdLine::HasArgument("-ggdev"))
+	if (Raidcore::Core::CmdLine::HasArgument("-ggdev"))
 	{
 		Flags |= D3D11_CREATE_DEVICE_DEBUG;
 	}

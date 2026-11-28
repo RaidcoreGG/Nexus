@@ -11,12 +11,12 @@
 #include <psapi.h>
 
 #include "Branch.h"
-#include "Core/Filesystem/FsExtension.h"
+#include "Core/Platform/Common/Path.h"
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Index/Index.h"
-#include "Util/CmdLine.h"
-#include "Util/Strings.h"
-#include "Util/Url.h"
+#include "Core/Platform/Common/CmdLine.h"
+#include "Core/Basics/Str.h"
+#include "Core/Networking/Url.h"
 #include "Version.h"
 
 namespace Raidcore::GW2
@@ -199,11 +199,11 @@ namespace Raidcore::GW2
 	{
 		const std::lock_guard<std::mutex> lock(this->HttpClientMutex);
 
-		std::string baseurl = URL::GetBase(aURL);
+		std::string baseurl = Core::Url::GetBase(aURL);
 
 		std::string baseurl_noprotocol = baseurl;
-		baseurl_noprotocol = String::Replace(baseurl_noprotocol, "http://", "");
-		baseurl_noprotocol = String::Replace(baseurl_noprotocol, "https://", "");
+		baseurl_noprotocol = Core::Str::Replace(baseurl_noprotocol, "http://", "");
+		baseurl_noprotocol = Core::Str::Replace(baseurl_noprotocol, "https://", "");
 
 		auto it = this->HttpClients.find(baseurl_noprotocol);
 
@@ -270,9 +270,9 @@ namespace Raidcore::GW2
 		static std::vector<uint32_t> cfgwhitelist = {};
 
 		static bool s_CmdLineParsed = [this] {
-			if (CmdLine::HasArgument("-ggaddons"))
+			if (Core::CmdLine::HasArgument("-ggaddons"))
 			{
-				std::vector<std::string> idList = String::Split(CmdLine::GetArgumentValue("-ggaddons"), ",");
+				std::vector<std::string> idList = Core::Str::Split(Core::CmdLine::GetArgumentValue("-ggaddons"), ",");
 
 				/* If only one entry and it ends with ".json" it's a custom config. */
 				if (idList.size() == 1 && Core::HasExtension(idList[0], ".json"))

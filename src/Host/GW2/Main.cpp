@@ -18,7 +18,7 @@
 #include "Host/GW2/Hooks/Hooks.h"
 #include "Host/GW2/Index/Index.h"
 #include "Migrations/Migrations.h"
-#include "Core/Filesystem/FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/Windows/LogConsole.h"
@@ -28,7 +28,7 @@
 #include "Host/GW2/Multibox/Multibox.h"
 #include "res/Resources.h"
 #include "UI/UiContext.h"
-#include "Util/CmdLine.h"
+#include "Core/Platform/Common/CmdLine.h"
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved)
 {
@@ -76,7 +76,7 @@ namespace Raidcore::GW2
 
 		s_EntryFunction = aEntryFunction;
 
-		if (CmdLine::HasArgument("-ggvanilla"))
+		if (Core::CmdLine::HasArgument("-ggvanilla"))
 		{
 			return;
 		}
@@ -126,7 +126,7 @@ namespace Raidcore::GW2
 		});
 
 		/* Allocate console logger, if requested. */
-		if (CmdLine::HasArgument("-ggconsole"))
+		if (Core::CmdLine::HasArgument("-ggconsole"))
 		{
 			static Core::CConsoleLogger console = Core::CConsoleLogger(Core::ELogLevel::ALL);
 			Core::CLogApi::Get()->Register(&console);
@@ -134,10 +134,10 @@ namespace Raidcore::GW2
 
 		/* Multibox-friendly log file. */
 		std::filesystem::path logpath;
-		if (CmdLine::HasArgument("-mumble"))
+		if (Core::CmdLine::HasArgument("-mumble"))
 		{
 			std::string filename = "Nexus_";
-			filename.append(CmdLine::GetArgumentValue("-mumble"));
+			filename.append(Core::CmdLine::GetArgumentValue("-mumble"));
 			filename.append(".log");
 			logpath = GW2::Index(GW2::EPath::DIR_NEXUS) / filename;
 		}

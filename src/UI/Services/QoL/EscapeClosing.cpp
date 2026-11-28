@@ -11,7 +11,7 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_internal.h"
 
-#include "Util/Inputs.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
 
 namespace Raidcore::UI
 {
@@ -35,7 +35,7 @@ namespace Raidcore::UI
 			return uMsg;
 		}
 
-		KeystrokeMessageFlags& keylp = LParamToKMF(lParam);
+		Engine::Input::KeystrokeMessageFlags& keylp = Engine::Input::LParamToKMF(lParam);
 
 		/* If this bit is 1, the key was previously down -> We only react on change, not repeat.*/
 		if (keylp.PreviousKeyState)

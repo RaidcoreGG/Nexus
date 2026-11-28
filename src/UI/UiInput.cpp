@@ -13,7 +13,7 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_internal.h"
 
-#include "Util/Inputs.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
 
 namespace Raidcore::UI
 {
@@ -53,7 +53,7 @@ namespace Raidcore::UI
 			/* Don't relay mouse movement to ImGui, if the cursor is hidden. */
 			case WM_MOUSEMOVE:
 			{
-				if (!Inputs::IsCursorHidden())
+				if (!Engine::Input::IsCursorHidden())
 				{
 					io.MousePos = ImVec2(static_cast<float>(LOWORD(lParam)), static_cast<float>(HIWORD(lParam)));
 				}
@@ -64,7 +64,7 @@ namespace Raidcore::UI
 			case WM_LBUTTONDBLCLK: [[fallthrough]];
 			case WM_LBUTTONDOWN:
 			{
-				if (io.WantCaptureMouse && !Inputs::IsCursorHidden())
+				if (io.WantCaptureMouse && !Engine::Input::IsCursorHidden())
 				{
 					if (!filterClicks)
 					{
@@ -87,7 +87,7 @@ namespace Raidcore::UI
 			case WM_RBUTTONDBLCLK: [[fallthrough]];
 			case WM_RBUTTONDOWN:
 			{
-				if (io.WantCaptureMouse && !Inputs::IsCursorHidden())
+				if (io.WantCaptureMouse && !Engine::Input::IsCursorHidden())
 				{
 					if (!filterClicks)
 					{
@@ -119,7 +119,7 @@ namespace Raidcore::UI
 			/* Scrollwheel only when ImGui wants to capture and the cursor isn't hidden. */
 			case WM_MOUSEWHEEL:
 			{
-				if (io.WantCaptureMouse && !Inputs::IsCursorHidden())
+				if (io.WantCaptureMouse && !Engine::Input::IsCursorHidden())
 				{
 					this->PushInput({
 						.Type = EInputType::MouseWheel,
@@ -131,7 +131,7 @@ namespace Raidcore::UI
 			}
 			case WM_MOUSEHWHEEL:
 			{
-				if (io.WantCaptureMouse && !Inputs::IsCursorHidden())
+				if (io.WantCaptureMouse && !Engine::Input::IsCursorHidden())
 				{
 					this->PushInput({
 						.Type = EInputType::MouseHWheel,

@@ -11,7 +11,7 @@
 #include "ArcExtensionDef.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
-#include "Util/DLL.h"
+#include "Core/Platform/Windows/Exe/ExeModule.h"
 
 namespace Raidcore::GW2::ArcDPS
 {
@@ -164,14 +164,14 @@ namespace Raidcore::GW2::ArcDPS
 	{
 		FuncTable_t funcs{};
 
-		if (DLL::FindFunction(aArcdpsModule, &funcs.GetArcIniPath,  "e0")             == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.LogToFile,      "e3")             == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.LogToWindow,    "e8")             == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.GetUIFlags,     "e6")             == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.GetModifiers,   "e7")             == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.AddExtension,   "addextension2")  == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.FreeExtension,  "freeextension2") == false) { return false; }
-		if (DLL::FindFunction(aArcdpsModule, &funcs.ListExtensions, "listextension")  == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetArcIniPath,  "e0")             == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.LogToFile,      "e3")             == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.LogToWindow,    "e8")             == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetUIFlags,     "e6")             == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetModifiers,   "e7")             == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.AddExtension,   "addextension2")  == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.FreeExtension,  "freeextension2") == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.ListExtensions, "listextension")  == false) { return false; }
 
 		/* Store the built function table. */
 		this->Functions = funcs;

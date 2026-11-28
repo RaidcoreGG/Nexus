@@ -15,9 +15,9 @@
 #include <vector>
 #include <string>
 
-#include "Util/Strings.h"
-#include "Util/DLL.h"
-#include "Util/CmdLine.h"
+#include "Core/Basics/Str.h"
+#include "Core/Platform/Windows/Exe/ExeModule.h"
+#include "Core/Platform/Common/CmdLine.h"
 
 namespace Raidcore::GW2::Multibox
 {
@@ -73,7 +73,7 @@ namespace Raidcore::GW2::Multibox
 			info = (SYSTEM_HANDLE_INFORMATION_EX*) new BYTE[bufferSize];
 
 			static PFN_NTQUERYSYSTEMINFORMATION func;
-			DLL::FindFunction(GetModuleHandleA("ntdll.dll"), &func, "NtQuerySystemInformation");
+			Core::Windows::FindFunction(GetModuleHandleA("ntdll.dll"), &func, "NtQuerySystemInformation");
 			result = func((SYSTEM_INFORMATION_CLASS)0x40, info, bufferSize, &bufferSize);
 		}
 		while (result == STATUS_INFO_LENGTH_MISMATCH);
@@ -96,7 +96,7 @@ namespace Raidcore::GW2::Multibox
 	bool GetHandleName(HANDLE aHandle, PUNICODE_STRING aName, ULONG aNameSize)
 	{
 		static PFN_NTQUERYOBJECT func;
-		DLL::FindFunction(GetModuleHandleA("ntdll.dll"), &func, "NtQueryObject");
+		Core::Windows::FindFunction(GetModuleHandleA("ntdll.dll"), &func, "NtQueryObject");
 
 		NTSTATUS result = func(aHandle, (OBJECT_INFORMATION_CLASS)0x01, aName, aNameSize, &aNameSize);
 		return NT_SUCCESS(result)
@@ -125,12 +125,12 @@ namespace Raidcore::GW2::Multibox
 
 	EMultiboxState GetState()
 	{
-		if (CmdLine::HasArgument("-sharearchive"))
+		if (Core::CmdLine::HasArgument("-sharearchive"))
 		{
 			s_State |= EMultiboxState::ARCHIVE_SHARED;
 		}
 
-		if (CmdLine::HasArgument("-multi"))
+		if (Core::CmdLine::HasArgument("-multi"))
 		{
 			s_State |= EMultiboxState::LOCAL_SHARED;
 		}
@@ -150,7 +150,7 @@ namespace Raidcore::GW2::Multibox
 
 		UNICODE_STRING mutexName;
 		PFN_RTLINITUNICODESTRING func;
-		if (DLL::FindFunction(GetModuleHandleA("ntdll.dll"), &func, "RtlInitUnicodeString"))
+		if (Core::Windows::FindFunction(GetModuleHandleA("ntdll.dll"), &func, "RtlInitUnicodeString"))
 		{
 			func(&mutexName, L"AN-Mutex-Window-Guild Wars 2");
 

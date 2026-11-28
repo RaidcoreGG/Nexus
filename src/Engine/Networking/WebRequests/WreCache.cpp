@@ -10,8 +10,8 @@
 
 #include <fstream>
 
-#include "Core/Filesystem/FsAtomicFile.h"
-#include "Util/Time.h"
+#include "Core/Platform/Common/File.h"
+#include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::Engine::Networking
 {
@@ -54,7 +54,7 @@ namespace Raidcore::Engine::Networking
 	{
 		auto it = this->Entries.find(aQuery);
 
-		long long now = Time::GetTimestamp();
+		long long now = Core::Time::GetTimestamp();
 		uint32_t maxAge = aLifetimeOverride > -1 ? aLifetimeOverride : this->Lifetime;
 
 		/* Prepare disk cache path. */

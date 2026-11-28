@@ -18,15 +18,14 @@
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
-#include "Core/Filesystem/FsExtension.h"
+#include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Windows/Exe/ExeExports.h"
 #include "Host/GW2/Build/BuildInfo.h"
-#include "Util/DLL.h"
-#include "Util/MD5.h"
-#include "Util/Paths.h"
-#include "Util/Strings.h"
-#include "Util/Time.h"
-#include "Util/URL.h"
+#include "Core/Platform/Windows/Exe/ExeModule.h"
+#include "Core/Platform/Common/Crypt.h"
+#include "Core/Basics/Str.h"
+#include "Core/Platform/Common/Time.h"
+#include "Core/Networking/Url.h"
 
 #define SCHEDULED_UPDATE_TIMEOUT                 3600
 #define SCHEDULED_UPDATE_TIMEOUT_VERSIONDISABLED 300
@@ -36,7 +35,7 @@ namespace Raidcore::GW2
 	CAddon::CAddon(std::filesystem::path aLocation) : Core::ILogChannel("Addon")
 	{
 		this->Location = aLocation;
-		this->MD5 = MD5Util::FromFile(aLocation);
+		this->MD5 = Core::Crypt::MD5FromFile(aLocation);
 
 		GW2::CContext* ctx = GW2::CContext::GetContext();
 		this->Loader = ctx->GetLoader();
@@ -243,7 +242,7 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		Engine::MD5_t md5 = MD5Util::FromFile(this->Location);
+		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
 
 		/* If the file is different, than when it was created, refresh the interfaces. */
 		if (md5 != this->GetMD5())
@@ -278,7 +277,7 @@ namespace Raidcore::GW2
 
 		GETADDONDEF_V1 getAddonDef = nullptr;
 
-		if (!DLL::FindFunction(module, &getAddonDef, "GetAddonDef"))
+		if (!Core::Windows::FindFunction(module, &getAddonDef, "GetAddonDef"))
 		{
 			this->LogDebug("Cannot load. Interface was set, but is not actually present. (%s)", this->Location.string().c_str());
 			this->ModuleInterfaces &= ~EAddonInterfaces::Nexus;
@@ -659,7 +658,7 @@ namespace Raidcore::GW2
 			/* File is locked, try to move it into temp so it can be deleted next game start. */
 			try
 			{
-				std::filesystem::path targetLocation = Path::GetUnused(GW2::Index(GW2::EPath::DIR_TEMP) / this->Location.filename().string().append(".uninstall"));
+				std::filesystem::path targetLocation = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / this->Location.filename().string().append(".uninstall"));
 				std::filesystem::rename(this->Location, targetLocation);
 
 				this->LogDebug(
@@ -802,7 +801,7 @@ namespace Raidcore::GW2
 
 		GETADDONDEF_V1 getAddonDef = nullptr;
 
-		bool found = DLL::FindFunction(module, &getAddonDef, "GetAddonDef");
+		bool found = Core::Windows::FindFunction(module, &getAddonDef, "GetAddonDef");
 
 		if (found)
 		{
@@ -965,7 +964,7 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		long long now = Time::GetTimestamp();
+		long long now = Core::Time::GetTimestamp();
 
 		/* Automatic internal checks. */
 		if (aIsScheduled)
@@ -1050,7 +1049,7 @@ namespace Raidcore::GW2
 
 		Engine::Networking::CHttpClient* client = context->GetHttpClient("https://api.github.com");
 
-		Engine::Networking::HttpResponse_t response = client->Get("/repos" + URL::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + "/releases");
+		Engine::Networking::HttpResponse_t response = client->Get("/repos" + Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + "/releases");
 
 		Config_t* config = this->GetConfig();
 
@@ -1130,7 +1129,7 @@ namespace Raidcore::GW2
 
 		Engine::Networking::CHttpClient* client = context->GetHttpClient(this->NexusAddonDefV1->GetUpdateLink());
 
-		Engine::Networking::HttpResponse_t response = client->Get(URL::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5");
+		Engine::Networking::HttpResponse_t response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5");
 
 		if (!response.Success())
 		{
@@ -1141,7 +1140,7 @@ namespace Raidcore::GW2
 				response.Error.c_str()
 			);
 
-			response = client->Get(URL::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5sum");
+			response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5sum");
 		}
 
 		if (!response.Success())
@@ -1298,7 +1297,7 @@ namespace Raidcore::GW2
 
 		Engine::Networking::CHttpClient* client = context->GetHttpClient(this->UpdateRemote);
 
-		Engine::Networking::HttpResponse_t response = client->Download(tmpDownload, URL::GetEndpoint(this->UpdateRemote));
+		Engine::Networking::HttpResponse_t response = client->Download(tmpDownload, Core::Url::GetEndpoint(this->UpdateRemote));
 
 		if (!response.Success())
 		{

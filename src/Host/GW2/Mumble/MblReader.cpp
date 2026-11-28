@@ -15,7 +15,7 @@
 #pragma warning(pop)
 using json = nlohmann::json;
 
-#include "Util/CmdLine.h"
+#include "Core/Platform/Common/CmdLine.h"
 #include "Host/GW2/Context.h"
 #include "MblExtensions.h"
 
@@ -29,7 +29,7 @@ namespace Raidcore::GW2
 		this->DataLinkApi = aDataLink;
 		this->EventApi = aEventApi;
 
-		this->Name = CmdLine::GetArgumentValue("-mumble");
+		this->Name = Core::CmdLine::GetArgumentValue("-mumble");
 
 		if (this->Name.empty())
 		{

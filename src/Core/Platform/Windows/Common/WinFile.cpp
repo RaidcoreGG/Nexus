@@ -1,12 +1,12 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  FsAtomicFile.cpp
-/// Description  :  Atomic file writes through a temporary file that replaces the target on commit.
+/// Name         :  WinFile.cpp
+/// Description  :  Windows implementation of Core/Platform/Common/File.h.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
-#include "FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 
 #include <windows.h>
 

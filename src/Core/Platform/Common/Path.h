@@ -1,8 +1,8 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  FsExtension.h
-/// Description  :  Case-insensitive file extension checks.
+/// Name         :  Path.h
+/// Description  :  Path helpers.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
@@ -55,4 +55,10 @@ namespace Raidcore::Core
 
 		return true;
 	}
+
+	///----------------------------------------------------------------------------------------------------
+	/// GetUnusedPath:
+	/// 	Returns aPath if it does not exist, otherwise the first free "stem1.ext", "stem2.ext", ...
+	///----------------------------------------------------------------------------------------------------
+	std::filesystem::path GetUnusedPath(const std::filesystem::path& aPath);
 }

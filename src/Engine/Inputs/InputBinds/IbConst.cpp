@@ -11,8 +11,8 @@
 #include <windows.h>
 #include <unordered_map>
 
-#include "Util/Inputs.h"
-#include "Util/Strings.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
+#include "Core/Basics/Str.h"
 
 namespace Raidcore::Engine::Input
 {
@@ -20,9 +20,9 @@ namespace Raidcore::Engine::Input
 	{
 		Bind_t ib{};
 
-		if (String::ToLower(aInputBind) == "(null)") { return ib; }
+		if (Core::Str::ToLower(aInputBind) == "(null)") { return ib; }
 
-		aInputBind = String::ToUpper(aInputBind);
+		aInputBind = Core::Str::ToUpper(aInputBind);
 		std::string delimiter = "+";
 
 		size_t pos = 0;
@@ -186,8 +186,8 @@ namespace Raidcore::Engine::Input
 			}
 		}
 
-		str = String::ToUpper(str);
+		str = Core::Str::ToUpper(str);
 
-		return String::ConvertMBToUTF8(str);
+		return Core::Str::ConvertMBToUTF8(str);
 	}
 }

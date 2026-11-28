@@ -13,13 +13,13 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
-#include "Core/Filesystem/FsExtension.h"
+#include "Core/Platform/Common/Path.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/Inputs/InputBinds/IbMapping.h"
 #include "Host/GW2/Inputs/GameBinds/GbConst.h"
 #include "res/Resources.h"
-#include "Util/Time.h"
+#include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::UI
 {
@@ -105,7 +105,7 @@ namespace Raidcore::UI
 
 					if (ImGui::BeginCombo("##ImportGameBinds", Lang::Binds::Import.Text()))
 					{
-						long long now = Time::GetTimestamp();
+						long long now = Core::Time::GetTimestamp();
 
 						if (now - lastCheckedBinds > 10)
 						{

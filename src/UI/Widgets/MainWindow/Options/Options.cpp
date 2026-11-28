@@ -13,14 +13,14 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
-#include "Core/Filesystem/FsExtension.h"
+#include "Core/Platform/Common/Path.h"
 #include "Engine/Inputs/InputBinds/IbEnum.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "res/Resources.h"
 #include "UI/Widgets/QuickAccess/QaConst.h"
-#include "Util/Base64.h"
-#include "Util/Time.h"
+#include "Core/Basics/Base64.h"
+#include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::UI
 {
@@ -381,7 +381,7 @@ namespace Raidcore::UI
 				if (ImGui::BeginCombo("##FontSelector", fontFile.c_str()))
 				{
 					static long long s_LastPolled = 0;
-					long long now = Time::GetTimestamp();
+					long long now = Core::Time::GetTimestamp();
 
 					if (now - s_LastPolled > 10)
 					{
@@ -474,7 +474,7 @@ namespace Raidcore::UI
 							}
 
 							static long long s_LastPolled = 0;
-							long long now = Time::GetTimestamp();
+							long long now = Core::Time::GetTimestamp();
 
 							if (now - s_LastPolled > 10)
 							{
@@ -777,7 +777,7 @@ namespace Raidcore::UI
 						/* Save */
 						if (ImGui::Button(Lang::Common::Save.Text()))
 						{
-							uictx->UserStyle.Set(Base64::Encode((unsigned char*)&style, sizeof(ImGuiStyle)));
+							uictx->UserStyle.Set(Core::Base64::Encode((unsigned char*)&style, sizeof(ImGuiStyle)));
 							this->HasUnsavedStyle = false;
 						}
 
@@ -795,7 +795,7 @@ namespace Raidcore::UI
 						/* Save As Preset */
 						if (ImGui::Button(Lang::Options::StyleSavePreset.Text()))
 						{
-							this->ExportModal.SetData(Base64::Encode((unsigned char*)&style, sizeof(ImGuiStyle)));
+							this->ExportModal.SetData(Core::Base64::Encode((unsigned char*)&style, sizeof(ImGuiStyle)));
 						}
 
 						ImGui::SameLine();

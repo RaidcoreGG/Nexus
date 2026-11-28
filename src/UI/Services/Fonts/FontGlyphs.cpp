@@ -15,7 +15,7 @@
 
 #include "imgui/imgui_internal.h"
 
-#include "Core/Filesystem/FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 
 namespace Raidcore::UI
 {

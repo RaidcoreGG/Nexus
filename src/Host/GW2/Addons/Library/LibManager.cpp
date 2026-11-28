@@ -8,13 +8,12 @@
 
 #include "LibManager.h"
 
-#include "Core/Filesystem/FsExtension.h"
+#include "Core/Platform/Common/Path.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Host/GW2/Addons/AddEnum.h"
-#include "Util/Strings.h"
-#include "Util/Url.h"
-#include "Util/Paths.h"
+#include "Core/Basics/Str.h"
+#include "Core/Networking/Url.h"
 
 namespace Raidcore::GW2
 {
@@ -36,7 +35,7 @@ namespace Raidcore::GW2
 
 		for (auto& [url, client] : this->Sources)
 		{
-			std::string endpoint = URL::GetEndpoint(url);
+			std::string endpoint = Core::Url::GetEndpoint(url);
 
 			Engine::Networking::HttpResponse_t result = client->Get(endpoint);
 
@@ -117,17 +116,17 @@ namespace Raidcore::GW2
 			filename = addon.FriendlyFilename;
 		}
 
-		std::filesystem::path tmpPath    = Path::GetUnused(GW2::Index(GW2::EPath::DIR_TEMP) / filename);
-		std::filesystem::path targetPath = Path::GetUnused(GW2::Index(GW2::EPath::DIR_ADDONS) / filename);
+		std::filesystem::path tmpPath    = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / filename);
+		std::filesystem::path targetPath = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_ADDONS) / filename);
 
 		/* If Github repository, resolve direct download url. */
 		std::string downloadUrl = addon.DownloadURL;
 
-		if (String::Contains(downloadUrl, "https://github.com"))
+		if (Core::Str::Contains(downloadUrl, "https://github.com"))
 		{
 			Engine::Networking::CHttpClient* ghapiclient = GW2::CContext::GetContext()->GetHttpClient("https://api.github.com");
 
-			Engine::Networking::HttpResponse_t result = ghapiclient->Get("/repos" + URL::GetEndpoint(downloadUrl) + "/releases/latest");
+			Engine::Networking::HttpResponse_t result = ghapiclient->Get("/repos" + Core::Url::GetEndpoint(downloadUrl) + "/releases/latest");
 
 			if (!result.Success())
 			{
@@ -199,12 +198,12 @@ namespace Raidcore::GW2
 		/* Neither friendly filename nor resolved via github. Use normalized addon name. */
 		if (filename.empty())
 		{
-			filename = String::Normalize(addon.Name) + ".dll";
+			filename = Core::Str::Normalize(addon.Name) + ".dll";
 		}
 
 		Engine::Networking::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient(downloadUrl, /*disablecache=*/ true);
 
-		std::string endpoint = URL::GetEndpoint(downloadUrl);
+		std::string endpoint = Core::Url::GetEndpoint(downloadUrl);
 
 		Engine::Networking::HttpResponse_t result = client->Download(tmpPath, endpoint);
 

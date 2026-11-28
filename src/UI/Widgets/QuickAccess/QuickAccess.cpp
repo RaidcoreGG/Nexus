@@ -16,7 +16,7 @@
 #include "UI/Widgets/QuickAccess/QaConst.h"
 #include "res/Resources.h"
 #include "UI/UIContext.h"
-#include "Util/Time.h"
+#include "Core/Platform/Common/Time.h"
 
 #define GW2_QUICKACCESS_ITEMS 10;
 
@@ -456,7 +456,7 @@ namespace Raidcore::UI
 
 		if (!aDisableFestiveFlair)
 		{
-			switch (Time::GetMonth())
+			switch (Core::Time::GetMonth())
 			{
 				case 10:
 				{

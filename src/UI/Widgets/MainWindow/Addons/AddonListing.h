@@ -15,7 +15,7 @@
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "UI/UiBinds.h"
 #include "UI/UiRender.h"
-#include "Util/Strings.h"
+#include "Core/Basics/Str.h"
 
 namespace Raidcore::UI
 {

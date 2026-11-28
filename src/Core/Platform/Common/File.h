@@ -1,7 +1,7 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  FsAtomicFile.h
+/// Name         :  File.h
 /// Description  :  Atomic file writes through a temporary file that replaces the target on commit.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------

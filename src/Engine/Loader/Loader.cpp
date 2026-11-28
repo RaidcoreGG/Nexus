@@ -10,9 +10,8 @@
 
 #include <shlobj.h>
 
-#include "Core/Filesystem/FsExtension.h"
-#include "Util/Strings.h"
-#include "Util/MD5.h"
+#include "Core/Platform/Common/Path.h"
+#include "Core/Platform/Common/Crypt.h"
 
 namespace Raidcore::Engine
 {
@@ -66,7 +65,7 @@ namespace Raidcore::Engine
 		this->ProcThread = std::thread(&CLoader::ProcessChanges, this);
 
 		/* Setup wndproc directory updates. */
-		std::wstring addonDirW = String::ToWString(this->Directory.string());
+		std::wstring addonDirW = this->Directory.wstring();
 		HRESULT hresult = SHParseDisplayName(
 			addonDirW.c_str(),
 			0,
@@ -288,7 +287,7 @@ namespace Raidcore::Engine
 				}
 
 				/* Get the MD5 of the current file on disk. */
-				MD5_t md5 = MD5Util::FromFile(addon->GetLocation());
+				MD5_t md5 = Core::Crypt::MD5FromFile(addon->GetLocation());
 
 				/* If the MD5 has changed, reload the addon. */
 				if (md5 != addon->GetMD5())
@@ -322,7 +321,7 @@ namespace Raidcore::Engine
 				}
 
 				/* Get the MD5 of the file on disk. */
-				MD5_t md5 = MD5Util::FromFile(path);
+				MD5_t md5 = Core::Crypt::MD5FromFile(path);
 
 				bool wasMoved = false;
 

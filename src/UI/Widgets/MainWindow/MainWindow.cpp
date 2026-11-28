@@ -21,7 +21,7 @@
 #include "UI/Widgets/MainWindow/Binds/Binds.h"
 #include "UI/Widgets/MainWindow/Log/Log.h"
 #include "UI/Widgets/MainWindow/Options/Options.h"
-#include "Util/Time.h"
+#include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::UI
 {

@@ -10,7 +10,7 @@
 
 #include <fstream>
 
-#include "Core/Filesystem/FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 
 #pragma warning(push, 0)
 #include "nlohmann/json.hpp"

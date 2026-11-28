@@ -12,7 +12,7 @@
 #include <fstream>
 #include <windows.h>
 
-#include "Core/Filesystem/FsExtension.h"
+#include "Core/Platform/Common/Path.h"
 #include "Host/GW2/Index/Index.h"
 #include "res/Resources.h"
 #include "Host/GW2/Context.h"

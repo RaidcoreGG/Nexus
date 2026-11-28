@@ -14,7 +14,7 @@
 #include "Host/GW2/Context.h"
 #include "ImAnimate/ImAnimate.h"
 #include "res/Resources.h"
-#include "Util/Time.h"
+#include "Core/Platform/Common/Time.h"
 #include "UI/UiContext.h"
 
 namespace Raidcore::UI
@@ -23,8 +23,8 @@ namespace Raidcore::UI
 	{
 		this->IsPartyPooper = GW2::CContext::GetContext()->GetUIContext()->GetQuickAccess()->DisableFestiveFlair.Get();
 
-		this->IsItChristmas = Time::GetMonth() == 12 && !this->IsPartyPooper;
-		this->IsItHalloween = Time::GetMonth() == 10 && !this->IsPartyPooper;
+		this->IsItChristmas = Core::Time::GetMonth() == 12 && !this->IsPartyPooper;
+		this->IsItHalloween = Core::Time::GetMonth() == 10 && !this->IsPartyPooper;
 	}
 
 	ImVec2 Rotate(const ImVec2& aPoint, float aCosA, float aSinA)

@@ -8,18 +8,18 @@
 
 #include "WreClient.h"
 
-#include "Core/Filesystem/FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 #include "Core/Logging/LogApi.h"
-#include "Util/URL.h"
-#include "Util/Time.h"
+#include "Core/Networking/Url.h"
+#include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::Engine::Networking
 {
 	CHttpClient::CHttpClient(std::string aBaseURL, std::filesystem::path aCacheDirectory, uint32_t aCacheLifetime) : Core::ILogChannel("Networking")
 	{
-		this->BaseURL = URL::GetBase(aBaseURL); /* Sanitize the URL. */
+		this->BaseURL = Core::Url::GetBase(aBaseURL); /* Sanitize the URL. */
 		this->Client = new httplib::Client(this->BaseURL);
-		this->Client->enable_server_certificate_verification(URL::UsingHTTPS(this->BaseURL));
+		this->Client->enable_server_certificate_verification(Core::Url::UsingHTTPS(this->BaseURL));
 		this->Client->set_follow_location(true);
 		this->Client->set_connection_timeout(HTTP_CONNECTION_TIMEOUT_SEC);
 		this->Client->set_read_timeout(HTTP_READ_TIMEOUT_SEC);
@@ -70,7 +70,7 @@ namespace Raidcore::Engine::Networking
 
 	HttpResponse_t CHttpClient::Get(std::string aEndpoint, std::string aParameters, int32_t aOverrideCacheLifetime)
 	{
-		std::string query = URL::GetQuery(aEndpoint, aParameters);
+		std::string query = Core::Url::GetQuery(aEndpoint, aParameters);
 
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
@@ -94,7 +94,7 @@ namespace Raidcore::Engine::Networking
 		}
 
 		HttpResponse_t result{};
-		result.Time = Time::GetTimestamp();
+		result.Time = Core::Time::GetTimestamp();
 
 		httplib::Result getResult = this->Client->Get(query);
 
@@ -141,12 +141,12 @@ namespace Raidcore::Engine::Networking
 
 	HttpResponse_t CHttpClient::Download(std::filesystem::path aOutPath, std::string aEndpoint, std::string aParameters)
 	{
-		std::string query = URL::GetQuery(aEndpoint, aParameters);
+		std::string query = Core::Url::GetQuery(aEndpoint, aParameters);
 
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
 		HttpResponse_t result{};
-		result.Time = Time::GetTimestamp();
+		result.Time = Core::Time::GetTimestamp();
 
 		if (this->IsStopped)
 		{

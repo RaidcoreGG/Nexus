@@ -11,7 +11,7 @@
 #include "Host/GW2/Context.h"
 #include "Engine/Clockwork/Clockwork.h"
 #include "Host/GW2/Index/Index.h"
-#include "Util/Paths.h"
+#include "Core/Platform/Common/Path.h"
 
 namespace Raidcore::GW2
 {
@@ -131,7 +131,7 @@ namespace Raidcore::GW2
 			}
 			catch (std::filesystem::filesystem_error fErr)
 			{
-				std::filesystem::path fallback = Path::GetUnused(GW2::Index(GW2::EPath::DIR_TEMP) / "d3d11.dll.old");
+				std::filesystem::path fallback = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / "d3d11.dll.old");
 				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Old), fallback);
 
 				this->LogWarning(
@@ -151,7 +151,7 @@ namespace Raidcore::GW2
 			}
 			catch (std::filesystem::filesystem_error fErr)
 			{
-				std::filesystem::path fallback = Path::GetUnused(GW2::Index(GW2::EPath::DIR_TEMP) / "d3d11.dll.update");
+				std::filesystem::path fallback = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / "d3d11.dll.update");
 				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Update), fallback);
 
 				this->LogWarning(

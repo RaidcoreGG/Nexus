@@ -8,6 +8,7 @@
 
 #include "Addons.h"
 
+#include <format>
 #include <shellapi.h>
 
 #include "imgui/imgui.h"
@@ -18,7 +19,7 @@
 #include "Host/GW2/Index/Index.h"
 #include "CtlAddonToggle.h"
 #include "res/Resources.h"
-#include "Util/Strings.h"
+#include "Core/Basics/Str.h"
 
 namespace Raidcore::UI
 {
@@ -298,7 +299,7 @@ namespace Raidcore::UI
 			/* Search Term */
 			if (ImGui::InputTextWithHint("##SearchTerm", Lang::Addons::Search.Text(), &s_SearchTerm[0], 400))
 			{
-				this->SearchTerm = String::ToLower(s_SearchTerm);
+				this->SearchTerm = Core::Str::ToLower(s_SearchTerm);
 				this->Invalidate();
 				this->ClearContent();
 			}
@@ -310,7 +311,7 @@ namespace Raidcore::UI
 				if (ImGui::ImageButton(s_ClearIcon->Resource, ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
 				{
 					memset(s_SearchTerm, 0, 400);
-					this->SearchTerm = String::ToLower(s_SearchTerm);
+					this->SearchTerm = Core::Str::ToLower(s_SearchTerm);
 					this->Invalidate();
 					this->ClearContent();
 				}
@@ -597,7 +598,7 @@ namespace Raidcore::UI
 											loader->QueueAddon(ELoaderAction::Reload, tmpPath);
 
 											alertctx->Notify(EAlertType::Info,
-												String::Format("%s %s",
+												std::format("{} {}",
 												addon->Definitions->Name,
 												addon->State == EAddonState::LoadedLOCKED
 												? Lang::Addons::UpdatedRestart.Text()
@@ -607,7 +608,7 @@ namespace Raidcore::UI
 										}
 										else
 										{
-											alertctx->Notify(EAlertType::Info, String::Format("%s %s",
+											alertctx->Notify(EAlertType::Info, std::format("{} {}",
 															 addon->Definitions->Name,
 															 Lang::Addons::UpToDate.Text()).c_str());
 										}
@@ -866,7 +867,7 @@ namespace Raidcore::UI
 									loader->QueueAddon(ELoaderAction::Reload, tmpPath);
 
 									alertctx->Notify(EAlertType::Info,
-										String::Format("%s %s",
+										std::format("{} {}",
 										addon->Definitions->Name,
 										addon->State == EAddonState::LoadedLOCKED
 										? Lang::Addons::UpdatedRestart.Text()
@@ -1055,9 +1056,9 @@ namespace Raidcore::UI
 				it = this->Addons.erase(it);
 			}
 			else if (!this->SearchTerm.empty() &&
-				!(String::Contains(String::ToLower(it->GetName()), this->SearchTerm) ||
-				String::Contains(String::ToLower(it->GetDesc()), this->SearchTerm) ||
-				String::Contains(String::ToLower(it->GetAuthor()), this->SearchTerm)))
+				!(Core::Str::Contains(Core::Str::ToLower(it->GetName()), this->SearchTerm) ||
+				Core::Str::Contains(Core::Str::ToLower(it->GetDesc()), this->SearchTerm) ||
+				Core::Str::Contains(Core::Str::ToLower(it->GetAuthor()), this->SearchTerm)))
 			{
 				/* Term matches name or description or author -> Filter */
 				it = this->Addons.erase(it);
@@ -1105,7 +1106,7 @@ namespace Raidcore::UI
 			}
 
 			// 4. Case-insensitive alphabetical order
-			return String::ToLower(lhs.GetName()) < String::ToLower(rhs.GetName());
+			return Core::Str::ToLower(lhs.GetName()) < Core::Str::ToLower(rhs.GetName());
 		});
 	}
 }

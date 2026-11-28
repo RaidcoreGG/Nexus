@@ -17,11 +17,11 @@
 #pragma warning(pop)
 using json = nlohmann::json;
 
-#include "Core/Filesystem/FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 #include "Engine/Clockwork/Clockwork.h"
 
 #include "IbConst.h"
-#include "Util/Inputs.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
 
 namespace Raidcore::Engine::Input
 {

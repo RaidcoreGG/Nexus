@@ -20,8 +20,8 @@
 #include "Engine/Clockwork/Dispatcher.h"
 #include "Engine/Networking/WebRequests/WreClient.h"
 
-#include "Util/Time.h"
-#include "Util/Url.h"
+#include "Core/Platform/Common/Time.h"
+#include "Core/Networking/Url.h"
 
 namespace Raidcore::UI
 {
@@ -73,7 +73,7 @@ namespace Raidcore::UI
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		long long now = Time::GetTimestampMs();
+		long long now = Core::Time::GetTimestampMs();
 
 		for (auto it = this->QueuedTextures.begin(); it != this->QueuedTextures.end();)
 		{
@@ -447,7 +447,7 @@ namespace Raidcore::UI
 			entry.Width    = 0;
 			entry.Height   = 0;
 			entry.Callback = aCallback;
-			entry.Time = Time::GetTimestampMs();
+			entry.Time = Core::Time::GetTimestampMs();
 
 			this->QueuedTextures.emplace(aIdentifier, entry);
 		}
@@ -473,7 +473,7 @@ namespace Raidcore::UI
 			entry.Stage = ETextureStage::Prepare;
 			entry.DownloadURL = aDownloadURL;
 			entry.Callback = aCallback;
-			entry.Time = Time::GetTimestampMs();
+			entry.Time = Core::Time::GetTimestampMs();
 
 			this->QueuedTextures.emplace(aIdentifier, entry);
 			this->TextureWorker();
@@ -502,7 +502,7 @@ namespace Raidcore::UI
 			entry.Data = aData;
 			entry.Width = aWidth;
 			entry.Height = aHeight;
-			entry.Time = Time::GetTimestampMs();
+			entry.Time = Core::Time::GetTimestampMs();
 
 			this->QueuedTextures.emplace(aIdentifier, entry);
 		}
@@ -649,8 +649,8 @@ namespace Raidcore::UI
 			/* If we swapped a download URL, download it. */
 			if (!downloadUrl.empty())
 			{
-				std::string remote = URL::GetBase(qtex.DownloadURL);
-				std::string endpoint = URL::GetEndpoint(qtex.DownloadURL);
+				std::string remote = Core::Url::GetBase(qtex.DownloadURL);
+				std::string endpoint = Core::Url::GetEndpoint(qtex.DownloadURL);
 
 				httplib::Client client(remote);
 				client.enable_server_certificate_verification(true);

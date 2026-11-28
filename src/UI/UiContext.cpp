@@ -29,10 +29,10 @@
 #include "Host/GW2/Mumble/MblConst.h"
 #include "Host/GW2/Mumble/MblReader.h"
 #include "res/Resources.h"
-#include "Util/Base64.h"
-#include "Util/Inputs.h"
-#include "Util/Strings.h"
-#include "Util/Time.h"
+#include "Core/Basics/Base64.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
+#include "Core/Basics/Str.h"
+#include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::UI
 {

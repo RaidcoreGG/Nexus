@@ -13,7 +13,7 @@
 #include "Engine/Clockwork/Clockwork.h"
 
 #include "Host/GW2/Context.h"
-#include "Util/Inputs.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
 #include "GbConst.h"
 
 namespace Raidcore::GW2
@@ -139,7 +139,7 @@ namespace Raidcore::GW2
 				0,
 				WM_SYSKEYDOWN,
 				VK_MENU,
-				GetKeyMessageLPARAM(VK_MENU, true, true)
+				Engine::Input::GetKeyMessageLPARAM(VK_MENU, true, true)
 			);
 		}
 		else if ((ib.Modifiers & Engine::Input::EModifiers::Alt) != Engine::Input::EModifiers::Alt && GetAsyncKeyState(VK_MENU))
@@ -148,7 +148,7 @@ namespace Raidcore::GW2
 				0,
 				WM_SYSKEYUP,
 				VK_MENU,
-				GetKeyMessageLPARAM(VK_MENU, false, true)
+				Engine::Input::GetKeyMessageLPARAM(VK_MENU, false, true)
 			);
 		}
 
@@ -158,7 +158,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYDOWN,
 				VK_CONTROL,
-				GetKeyMessageLPARAM(VK_CONTROL, true, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_CONTROL, true, false)
 			);
 		}
 		else if ((ib.Modifiers & Engine::Input::EModifiers::Ctrl) != Engine::Input::EModifiers::Ctrl && GetAsyncKeyState(VK_CONTROL))
@@ -167,7 +167,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYUP,
 				VK_CONTROL,
-				GetKeyMessageLPARAM(VK_CONTROL, false, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_CONTROL, false, false)
 			);
 		}
 
@@ -177,7 +177,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYDOWN,
 				VK_SHIFT,
-				GetKeyMessageLPARAM(VK_SHIFT, true, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_SHIFT, true, false)
 			);
 		}
 		else if ((ib.Modifiers & Engine::Input::EModifiers::Shift) != Engine::Input::EModifiers::Shift && GetAsyncKeyState(VK_SHIFT))
@@ -186,7 +186,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYUP,
 				VK_SHIFT,
-				GetKeyMessageLPARAM(VK_SHIFT, false, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_SHIFT, false, false)
 			);
 		}
 
@@ -197,7 +197,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYDOWN,
 				vk,
-				GetKeyMessageLPARAM_ScanCode(ib.Code, true, (ib.Modifiers & Engine::Input::EModifiers::Alt) == Engine::Input::EModifiers::Alt)
+				Engine::Input::GetKeyMessageLPARAM_ScanCode(ib.Code, true, (ib.Modifiers & Engine::Input::EModifiers::Alt) == Engine::Input::EModifiers::Alt)
 			);
 		}
 		else if (ib.Device == Engine::Input::EDevice::Mouse)
@@ -213,7 +213,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_LBUTTONDOWN,
-						GetMouseMessageWPARAM(MK_LBUTTON, (ib.Modifiers& Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers& Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
+						Engine::Input::GetMouseMessageWPARAM(MK_LBUTTON, (ib.Modifiers& Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers& Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -223,7 +223,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_RBUTTONDOWN,
-						GetMouseMessageWPARAM(MK_RBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
+						Engine::Input::GetMouseMessageWPARAM(MK_RBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -233,7 +233,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_MBUTTONDOWN,
-						GetMouseMessageWPARAM(MK_MBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
+						Engine::Input::GetMouseMessageWPARAM(MK_MBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -243,7 +243,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_XBUTTONDOWN,
-						GetMouseMessageWPARAM(MK_XBUTTON1, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
+						Engine::Input::GetMouseMessageWPARAM(MK_XBUTTON1, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -253,7 +253,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_XBUTTONDOWN,
-						GetMouseMessageWPARAM(MK_XBUTTON2, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
+						Engine::Input::GetMouseMessageWPARAM(MK_XBUTTON2, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, true),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -301,7 +301,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYUP,
 				vk,
-				GetKeyMessageLPARAM_ScanCode(ib.Code, false, (ib.Modifiers & Engine::Input::EModifiers::Alt) == Engine::Input::EModifiers::Alt)
+				Engine::Input::GetKeyMessageLPARAM_ScanCode(ib.Code, false, (ib.Modifiers & Engine::Input::EModifiers::Alt) == Engine::Input::EModifiers::Alt)
 			);
 		}
 		else if (ib.Device == Engine::Input::EDevice::Mouse)
@@ -317,7 +317,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_LBUTTONUP,
-						GetMouseMessageWPARAM(MK_LBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
+						Engine::Input::GetMouseMessageWPARAM(MK_LBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -327,7 +327,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_RBUTTONUP,
-						GetMouseMessageWPARAM(MK_RBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
+						Engine::Input::GetMouseMessageWPARAM(MK_RBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -337,7 +337,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_MBUTTONUP,
-						GetMouseMessageWPARAM(MK_MBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
+						Engine::Input::GetMouseMessageWPARAM(MK_MBUTTON, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -347,7 +347,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_XBUTTONUP,
-						GetMouseMessageWPARAM(MK_XBUTTON1, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
+						Engine::Input::GetMouseMessageWPARAM(MK_XBUTTON1, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -357,7 +357,7 @@ namespace Raidcore::GW2
 					this->SendWndProcToGame(
 						0,
 						WM_XBUTTONUP,
-						GetMouseMessageWPARAM(MK_XBUTTON2, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
+						Engine::Input::GetMouseMessageWPARAM(MK_XBUTTON2, (ib.Modifiers & Engine::Input::EModifiers::Ctrl) == Engine::Input::EModifiers::Ctrl, (ib.Modifiers & Engine::Input::EModifiers::Shift) == Engine::Input::EModifiers::Shift, false),
 						MAKELPARAM(point.x, point.y)
 					);
 					break;
@@ -377,7 +377,7 @@ namespace Raidcore::GW2
 				0,
 				WM_SYSKEYDOWN,
 				VK_MENU,
-				GetKeyMessageLPARAM(VK_MENU, true, true)
+				Engine::Input::GetKeyMessageLPARAM(VK_MENU, true, true)
 			);
 		}
 		else
@@ -386,7 +386,7 @@ namespace Raidcore::GW2
 				0,
 				WM_SYSKEYUP,
 				VK_MENU,
-				GetKeyMessageLPARAM(VK_MENU, false, true)
+				Engine::Input::GetKeyMessageLPARAM(VK_MENU, false, true)
 			);
 		}
 
@@ -396,7 +396,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYDOWN,
 				VK_CONTROL,
-				GetKeyMessageLPARAM(VK_CONTROL, true, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_CONTROL, true, false)
 			);
 		}
 		else
@@ -405,7 +405,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYUP,
 				VK_CONTROL,
-				GetKeyMessageLPARAM(VK_CONTROL, false, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_CONTROL, false, false)
 			);
 		}
 
@@ -415,7 +415,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYDOWN,
 				VK_SHIFT,
-				GetKeyMessageLPARAM(VK_SHIFT, true, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_SHIFT, true, false)
 			);
 		}
 		else
@@ -424,7 +424,7 @@ namespace Raidcore::GW2
 				0,
 				WM_KEYUP,
 				VK_SHIFT,
-				GetKeyMessageLPARAM(VK_SHIFT, false, false)
+				Engine::Input::GetKeyMessageLPARAM(VK_SHIFT, false, false)
 			);
 		}
 	}

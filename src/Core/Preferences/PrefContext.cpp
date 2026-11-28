@@ -12,7 +12,7 @@
 #include <filesystem>
 #include <fstream>
 
-#include "Core/Filesystem/FsAtomicFile.h"
+#include "Core/Platform/Common/File.h"
 
 namespace Raidcore::Core
 {

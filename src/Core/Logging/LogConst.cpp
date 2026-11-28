@@ -14,7 +14,7 @@
 #include <iomanip>
 #include <sstream>
 
-#include "Util/Strings.h"
+#include "Core/Basics/Str.h"
 
 namespace Raidcore::Core
 {
@@ -80,7 +80,7 @@ namespace Raidcore::Core
 		oss << std::left << std::setw(channelLength + s_ChannelPadLength) << + "[" + aLogMessage->Channel + "]  ";
 		oss << std::left << std::setw(s_LevelLength)                      << StringFrom(aLogMessage->Level) + "  ";
 
-		std::vector<std::string> parts = String::Split(aLogMessage->Message, "\n");
+		std::vector<std::string> parts = Str::Split(aLogMessage->Message, "\n");
 
 		for (size_t i = 0; i < parts.size(); i++)
 		{

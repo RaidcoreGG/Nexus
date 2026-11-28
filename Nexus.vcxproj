@@ -30,6 +30,17 @@
     <ClCompile Include="src\Engine\Loader\LdrAddonBase.cpp" />
     <ClCompile Include="src\Core\Platform\Windows\Exe\ExeExports.cpp" />
     <ClCompile Include="src\Core\Platform\Windows\Exe\ExePackFile.cpp" />
+    <ClCompile Include="src\Core\Basics\Base64.cpp" />
+    <ClCompile Include="src\Core\Basics\Str.cpp" />
+    <ClCompile Include="src\Core\Platform\Common\Path.cpp" />
+    <ClCompile Include="src\Core\Platform\Common\Time.cpp" />
+    <ClCompile Include="src\Core\Platform\Windows\Common\WinCmdLine.cpp" />
+    <ClCompile Include="src\Core\Platform\Windows\Common\WinFile.cpp" />
+    <ClCompile Include="src\Core\Platform\Windows\Common\WinCrypt.cpp" />
+    <ClCompile Include="src\Core\Platform\Windows\Common\WinStr.cpp" />
+    <ClCompile Include="src\Core\Platform\Windows\Common\WinTime.cpp" />
+    <ClCompile Include="src\Core\Platform\Windows\Exe\ExeModule.cpp" />
+    <ClCompile Include="src\Engine\Inputs\RawInput\RiMessage.cpp" />
     <ClCompile Include="src\Engine\Loader\Loader.cpp" />
     <ClCompile Include="src\Engine\Networking\WebRequests\WreCache.cpp" />
     <ClCompile Include="src\Engine\Networking\WebRequests\WreConst.cpp" />
@@ -69,7 +80,6 @@
     <ClCompile Include="src\Host\GW2\Multibox\Multibox.cpp" />
     <ClCompile Include="src\Host\GW2\Mumble\MblReader.cpp" />
     <ClCompile Include="src\Proxy\PxyD3D11.cpp" />
-    <ClCompile Include="src\Core\Filesystem\FsAtomicFile.cpp" />
     <ClCompile Include="src\Core\Preferences\PrefContext.cpp" />
     <ClCompile Include="src\UI\Textures\TxLoader.cpp" />
     <ClCompile Include="thirdparty\pugixml\pugixml.cpp" />
@@ -132,8 +142,6 @@
     <ClInclude Include="src\Proxy\PxyDXGI.h" />
     <ClInclude Include="src\Proxy\PxyEnum.h" />
     <ClInclude Include="src\Host\GW2\Updater\SelfUpdater.h" />
-    <ClInclude Include="src\Core\Filesystem\FsAtomicFile.h" />
-    <ClInclude Include="src\Core\Filesystem\FsExtension.h" />
     <ClInclude Include="src\Core\Versioning\Version.h" />
     <ClInclude Include="src\Engine\Cleanup\RefCleanerContext.h" />
     <ClInclude Include="src\Engine\Clockwork\Tasks\CancellationToken.h" />
@@ -163,6 +171,16 @@
     <ClInclude Include="src\Core\Platform\Windows\Exe\ExeEnum.h" />
     <ClInclude Include="src\Core\Platform\Windows\Exe\ExeExports.h" />
     <ClInclude Include="src\Core\Platform\Windows\Exe\ExePackFile.h" />
+    <ClInclude Include="src\Core\Basics\Base64.h" />
+    <ClInclude Include="src\Core\Basics\Str.h" />
+    <ClInclude Include="src\Core\Networking\Url.h" />
+    <ClInclude Include="src\Core\Platform\Common\CmdLine.h" />
+    <ClInclude Include="src\Core\Platform\Common\File.h" />
+    <ClInclude Include="src\Core\Platform\Common\Crypt.h" />
+    <ClInclude Include="src\Core\Platform\Common\Path.h" />
+    <ClInclude Include="src\Core\Platform\Common\Time.h" />
+    <ClInclude Include="src\Core\Platform\Windows\Exe\ExeModule.h" />
+    <ClInclude Include="src\Engine\Inputs\RawInput\RiMessage.h" />
     <ClInclude Include="src\Engine\Loader\Loader.h" />
     <ClInclude Include="src\Engine\Networking\WebRequests\WreCache.h" />
     <ClInclude Include="src\Engine\Networking\WebRequests\WreConst.h" />
@@ -202,17 +220,6 @@
     <ClInclude Include="src\Core\Logging\LogEnum.h" />
     <ClInclude Include="src\UI\Textures\TxEnum.h" />
     <ClInclude Include="src\thirdparty\arcdps\ArcDPS.h" />
-    <ClInclude Include="src\Util\Base64.h" />
-    <ClInclude Include="src\Util\CmdLine.h" />
-    <ClInclude Include="src\Util\DLL.h" />
-    <ClInclude Include="src\Util\Enums.h" />
-    <ClInclude Include="src\Util\Inputs.h" />
-    <ClInclude Include="src\Util\MD5.h" />
-    <ClInclude Include="src\Util\Paths.h" />
-    <ClInclude Include="src\Util\Resources.h" />
-    <ClInclude Include="src\Util\Strings.h" />
-    <ClInclude Include="src\Util\Time.h" />
-    <ClInclude Include="src\Util\Url.h" />
     <ClInclude Include="thirdparty\httplib\httplib.h" />
     <ClInclude Include="thirdparty\ImAnimate\ImAnimate.h" />
     <ClInclude Include="thirdparty\imgui\imconfig.h" />
@@ -520,7 +527,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <ModuleDefinitionFile>src\Proxy\Proxy.def</ModuleDefinitionFile>
-      <AdditionalDependencies>advapi32.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MTd.lib;libcrypto64MTd.lib</AdditionalDependencies>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MTd.lib;libcrypto64MTd.lib</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
       <Command>CALL "$(SolutionDir)Scripts\branch.bat" "$(SolutionDir)src"
@@ -560,7 +567,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\generat
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <ModuleDefinitionFile>src\Proxy\Proxy.def</ModuleDefinitionFile>
-      <AdditionalDependencies>advapi32.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MT.lib;libcrypto64MT.lib</AdditionalDependencies>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MT.lib;libcrypto64MT.lib</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
       <Command>CALL "$(SolutionDir)Scripts\branch.bat" "$(SolutionDir)src"

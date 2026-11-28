@@ -12,6 +12,8 @@
 #include <string>
 #include <windows.h>
 
+#include "Core/Platform/Windows/Exe/ExeModule.h"
+
 #ifndef PROXY
 #define PROXY extern "C"
 #endif
@@ -22,21 +24,6 @@
 
 namespace Raidcore::Proxy
 {
-	///----------------------------------------------------------------------------------------------------
-	/// GetSelfModule:
-	/// 	Returns the module handle of the current module.
-	///----------------------------------------------------------------------------------------------------
-	inline HMODULE GetCurrentModule()
-	{
-		HMODULE h = nullptr;
-		GetModuleHandleExA(
-			GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-			(LPCSTR)&GetCurrentModule,
-			&h
-		);
-		return h;
-	}
-
 	///----------------------------------------------------------------------------------------------------
 	/// ProxyModule_t Struct
 	///----------------------------------------------------------------------------------------------------
@@ -52,7 +39,7 @@ namespace Raidcore::Proxy
 		///----------------------------------------------------------------------------------------------------
 		inline void Init(const std::string& aModule)
 		{
-			static HMODULE s_SelfModule = GetCurrentModule();
+			static HMODULE s_SelfModule = Core::Windows::GetCurrentModule();
 
 			if (this->Initialized)
 			{

@@ -8,7 +8,7 @@
 
 #include "IbCapture.h"
 
-#include "Util/Inputs.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
 
 namespace Raidcore::Engine::Input
 {
