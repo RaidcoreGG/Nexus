@@ -93,7 +93,7 @@ namespace Raidcore::GW2::ArcDPS
 
 	std::filesystem::path CArcApi::GetArcIniPath()
 	{
-		if (this->IsInitialized()) { return std::filesystem::path(); }
+		if (!this->IsInitialized()) { return std::filesystem::path(); }
 
 		std::filesystem::path path = this->Functions.GetArcIniPath();
 		return path;
@@ -101,49 +101,49 @@ namespace Raidcore::GW2::ArcDPS
 
 	void CArcApi::LogToFile(char* aMessage)
 	{
-		if (this->IsInitialized()) { return; }
+		if (!this->IsInitialized()) { return; }
 
 		this->Functions.LogToFile(aMessage);
 	}
 
 	void CArcApi::LogToWindow(char* aMessage)
 	{
-		if (this->IsInitialized()) { return; }
+		if (!this->IsInitialized()) { return; }
 
 		this->Functions.LogToWindow(aMessage);
 	}
 
 	ArcDPS::UiFlags_t CArcApi::GetUIFlags()
 	{
-		if (this->IsInitialized()) { return ArcDPS::UiFlags_t(); }
+		if (!this->IsInitialized()) { return ArcDPS::UiFlags_t(); }
 
 		return this->Functions.GetUIFlags();
 	}
 
 	ArcDPS::Modifiers_t CArcApi::GetModifiers()
 	{
-		if (this->IsInitialized()) { return ArcDPS::Modifiers_t(); }
+		if (!this->IsInitialized()) { return ArcDPS::Modifiers_t(); }
 
 		return this->Functions.GetModifiers();
 	}
 
 	ArcDPS::EAddExtResult CArcApi::AddExtension(HMODULE aModule)
 	{
-		if (this->IsInitialized()) { return ArcDPS::EAddExtResult::NotInitialized; }
+		if (!this->IsInitialized()) { return ArcDPS::EAddExtResult::NotInitialized; }
 
 		return this->Functions.AddExtension(aModule);
 	}
 
 	void CArcApi::FreeExtension(uint32_t aSignature)
 	{
-		if (this->IsInitialized()) { return; }
+		if (!this->IsInitialized()) { return; }
 
 		this->Functions.FreeExtension(aSignature);
 	}
 
 	void CArcApi::PollExtensions()
 	{
-		if (this->IsInitialized()) { return; }
+		if (!this->IsInitialized()) { return; }
 
 
 		this->Functions.ListExtensions(s_ReceiveExtension);
@@ -151,7 +151,7 @@ namespace Raidcore::GW2::ArcDPS
 
 	void CArcApi::ReceiveExtension(ArcDPS::ExtensionDefRaw_t* aExtensionDef)
 	{
-		if (this->IsInitialized()) { return; }
+		if (!this->IsInitialized()) { return; }
 
 		throw "Not Implemented";
 
