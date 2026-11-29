@@ -54,6 +54,9 @@ namespace Raidcore::GW2
 	{
 		if (this->ReadOnly) { return; }
 
+		/* Held across snapshot and write: concurrent saves share the .tmp file and an older snapshot must not overwrite a newer one. */
+		const std::lock_guard<std::mutex> saveLock(this->SaveMutex);
+
 		json cfgPack = json::array();
 
 		{

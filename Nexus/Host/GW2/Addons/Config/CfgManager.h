@@ -63,6 +63,7 @@ namespace Raidcore::GW2
 		std::filesystem::path                   Path;
 
 		std::mutex                              Mutex;
+		std::mutex                              SaveMutex;
 		std::unordered_map<uint32_t, Config_t*> Configs;
 		std::vector<uint32_t>                   Whitelist;
 
