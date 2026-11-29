@@ -67,5 +67,11 @@ namespace Raidcore::UI
 		std::mutex                      Mutex;
 		std::vector<DisplayLogEntry_t*> LogEntries;
 		std::vector<LogChannel_t>       Channels;
+
+		///----------------------------------------------------------------------------------------------------
+		/// CalcMessageHeight:
+		/// 	Returns the height of a message as RenderContent wraps it.
+		///----------------------------------------------------------------------------------------------------
+		static float CalcMessageHeight(const DisplayLogEntry_t* aMessage, float aWrapWidth, float aLineHeight);
 	};
 }

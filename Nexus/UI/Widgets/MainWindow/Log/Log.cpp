@@ -18,6 +18,43 @@
 
 namespace Raidcore::UI
 {
+	/* Height of a message as the word wrap below lays it out. Rows out of view reserve exactly this, so the
+	   content height does not change as rows scroll in and out, which made the pinned-to-bottom view jump. */
+	float CLogWindow::CalcMessageHeight(const DisplayLogEntry_t* aMessage, float aWrapWidth, float aLineHeight)
+	{
+		float x = 0;
+		int lines = 1;
+
+		for (const MessagePart_t& msgPart : aMessage->Parts)
+		{
+			switch (msgPart.Type)
+			{
+				case EMessagePartType::Text:
+				{
+					float currWidth = ImGui::CalcTextSize(msgPart.Text.c_str()).x;
+
+					if (x + currWidth > aWrapWidth)
+					{
+						x = 0;
+						lines++;
+					}
+
+					x += currWidth;
+					break;
+				}
+				case EMessagePartType::LineBreak:
+				{
+					x = 0;
+					lines++;
+					break;
+				}
+				default: break;
+			}
+		}
+
+		return lines * aLineHeight;
+	}
+
 	CLogWindow::CLogWindow()
 	{
 		this->SetLogLevel(Core::ELogLevel::ALL);
@@ -144,7 +181,9 @@ namespace Raidcore::UI
 		amtShown = 0;
 
 		{
-			ImGui::BeginChild("Messages", ImVec2(.0f, .0f), false, ImGuiWindowFlags_NoBackground);
+			/* The scrollbar is always there: one that comes and goes changes the wrap width, rewraps every
+			   message, changes the content height and toggles the scrollbar again. */
+			ImGui::BeginChild("Messages", ImVec2(.0f, .0f), false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_AlwaysVerticalScrollbar);
 
 			float maxHeight = ImGui::GetWindowHeight();
 
@@ -235,7 +274,8 @@ namespace Raidcore::UI
 
 						ImGui::TableSetColumnIndex(3);
 						float wrapWidth = ImGui::GetWindowContentRegionWidth() - ImGui::GetCursorPosX() - ImGui::GetStyle().CellPadding.x - (style.ItemSpacing.x * 2);
-						float msgHeight = ImGui::CalcTextSize(msg->Entry->Message.c_str(), (const char*)0, false, wrapWidth).y;
+						float lineHeight = ImGui::GetTextLineHeight();
+						float msgHeight = CalcMessageHeight(msg, wrapWidth, lineHeight);
 
 						/*  above visible space                        || under visible space */
 						if (rowPos.y < ImGui::GetScrollY() - msgHeight || rowPos.y > ImGui::GetScrollY() + maxHeight)
@@ -245,7 +285,6 @@ namespace Raidcore::UI
 						}
 
 						/* message */
-						float lineHeight = ImGui::GetTextLineHeight();
 						ImVec2 posInitial = ImGui::GetCursorPos();
 
 						ImGuiWindow* wnd = ImGui::GetCurrentWindow();
