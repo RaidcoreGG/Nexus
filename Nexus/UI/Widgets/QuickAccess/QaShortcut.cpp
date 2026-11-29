@@ -16,7 +16,7 @@
 
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Context.h"
-#include "Engine/Inputs/InputBinds/IbConst.h"
+#include "UI/UiBindText.h"
 #include "Resources/Resources.h"
 #include "UI/UiContext.h"
 
@@ -76,7 +76,7 @@ namespace Raidcore::UI
 
 				if (ib != nullptr && ib->Device != Engine::Input::EDevice::None)
 				{
-					this->IBText = Engine::Input::IBToString(*ib, true);
+					this->IBText = IBToString(*ib, true);
 				}
 			}
 

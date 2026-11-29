@@ -1,8 +1,8 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  IbConst.h
-/// Description  :  Constant data for InputBinds.
+/// Name         :  UiBindText.h
+/// Description  :  Display text of InputBinds.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
@@ -10,19 +10,13 @@
 
 #include <string>
 
-#include "IbBind.h"
+#include "Engine/Inputs/InputBinds/IbBind.h"
 
-namespace Raidcore::Engine::Input
+namespace Raidcore::UI
 {
-	///----------------------------------------------------------------------------------------------------
-	/// IBFromString:
-	/// 	Helper function to create a Bind_t from a string.
-	///----------------------------------------------------------------------------------------------------
-	Bind_t IBFromString(std::string aInputBind);
-
 	///----------------------------------------------------------------------------------------------------
 	/// IBToString:
 	/// 	Helper function to get the display string of a Bind_t.
 	///----------------------------------------------------------------------------------------------------
-	std::string IBToString(const Bind_t& aKebyind, bool aPadded = false);
+	std::string IBToString(const Engine::Input::Bind_t& aInputBind, bool aPadded = false);
 }

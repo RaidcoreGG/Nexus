@@ -20,7 +20,6 @@ using json = nlohmann::json;
 #include "Core/Platform/Common/File.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 
-#include "IbConst.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 
 namespace Raidcore::Engine::Input
@@ -137,11 +136,6 @@ namespace Raidcore::Engine::Input
 		}
 
 		return uMsg;
-	}
-
-	void CInputBindApi::Register(const char* aIdentifier, EIbHandlerType aInputBindHandlerType, void* aInputBindHandler, const char* aInputBind)
-	{
-		this->Register(aIdentifier, aInputBindHandlerType, aInputBindHandler, IBFromString(aInputBind));
 	}
 
 	void CInputBindApi::Register(const char* aIdentifier, EIbHandlerType aInputBindHandlerType, void* aInputBindHandler, Bind_t aInputBind)

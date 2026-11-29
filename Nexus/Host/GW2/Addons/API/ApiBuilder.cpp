@@ -10,6 +10,9 @@
 
 #include <assert.h>
 #include <intrin.h>
+#include <string>
+#include <unordered_map>
+#include <windows.h>
 
 #include "ApiV1.h"
 #include "ApiV2.h"
@@ -23,6 +26,8 @@
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
+#include "Core/Basics/Str.h"
 #include "Core/Logging/LogApi.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
@@ -224,10 +229,114 @@ namespace Raidcore::GW2::API
 
 	namespace InputBinds
 	{
+		///----------------------------------------------------------------------------------------------------
+		/// FromString:
+		/// 	Parses the string representation of the legacy ABI (e.g. "ALT+SHIFT+T") into a Bind_t.
+		///----------------------------------------------------------------------------------------------------
+		static Engine::Input::Bind_t FromString(std::string aInputBind)
+		{
+			using namespace Engine::Input;
+
+			Bind_t ib{};
+
+			if (Core::Str::ToLower(aInputBind) == "(null)") { return ib; }
+
+			aInputBind = Core::Str::ToUpper(aInputBind);
+			std::string delimiter = "+";
+
+			size_t pos = 0;
+			std::string token;
+			while ((pos = aInputBind.find(delimiter)) != std::string::npos)
+			{
+				token = aInputBind.substr(0, pos);
+				aInputBind.erase(0, pos + delimiter.length());
+
+				if (token == "ALT")
+				{
+					ib.Modifiers |= EModifiers::Alt;
+				}
+				else if (token == "CTRL")
+				{
+					ib.Modifiers |= EModifiers::Ctrl;
+				}
+				else if (token == "SHIFT")
+				{
+					ib.Modifiers |= EModifiers::Shift;
+				}
+			}
+
+			if (aInputBind == "LMB")
+			{
+				ib.Device = EDevice::Mouse;
+				ib.Code = (unsigned short)EMouseButtons::LMB;
+			}
+			else if (aInputBind == "RMB")
+			{
+				ib.Device = EDevice::Mouse;
+				ib.Code = (unsigned short)EMouseButtons::RMB;
+			}
+			else if (aInputBind == "MMB")
+			{
+				ib.Device = EDevice::Mouse;
+				ib.Code = (unsigned short)EMouseButtons::MMB;
+			}
+			else if (aInputBind == "M4")
+			{
+				ib.Device = EDevice::Mouse;
+				ib.Code = (unsigned short)EMouseButtons::M4;
+			}
+			else if (aInputBind == "M5")
+			{
+				ib.Device = EDevice::Mouse;
+				ib.Code = (unsigned short)EMouseButtons::M5;
+			}
+			else
+			{
+				ib.Device = EDevice::Keyboard;
+
+				static std::unordered_map<std::string, unsigned short> s_ScancodeLUT;
+				static bool s_IsLUTBuilt = []
+				{
+					for (long long i = 0; i <= 255; i++)
+					{
+						/* create key msg lparam */
+						KeystrokeMessageFlags key{};
+						key.ScanCode = i;
+
+						/* get the scancode (current i) */
+						{
+							char buff[256]{};
+							GetKeyNameTextA(static_cast<LONG>(KMFToLParam(key)), buff, sizeof(buff));
+							s_ScancodeLUT.emplace(buff, key.GetScanCode());
+						}
+
+						key.ExtendedFlag = 1;
+
+						/* get the scancode again, but this time with the extended flag */
+						{
+							char buff[256]{};
+							GetKeyNameTextA(static_cast<LONG>(KMFToLParam(key)), buff, sizeof(buff));
+							s_ScancodeLUT.emplace(buff, key.GetScanCode());
+						}
+					};
+					return true;
+				}();
+
+				auto it = s_ScancodeLUT.find(aInputBind);
+
+				if (it != s_ScancodeLUT.end())
+				{
+					ib.Code = it->second;
+				}
+			}
+
+			return ib;
+		}
+
 		void RegisterWithString(const char* aIdentifier, Engine::Input::IB_CALLBACK_V1 aInputBindHandler, const char* aInputBind)
 		{
 			assert(s_InputBindApi);
-			s_InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownAsync, aInputBindHandler, aInputBind);
+			s_InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownAsync, aInputBindHandler, FromString(aInputBind));
 		}
 
 		void RegisterWithStruct(const char* aIdentifier, Engine::Input::IB_CALLBACK_V1 aInputBindHandler, InputBindV1_t aInputBind)
@@ -250,7 +359,7 @@ namespace Raidcore::GW2::API
 		void RegisterWithString2(const char* aIdentifier, Engine::Input::IB_CALLBACK_V2 aInputBindHandler, const char* aInputBind)
 		{
 			assert(s_InputBindApi);
-			s_InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownReleaseAsync, aInputBindHandler, aInputBind);
+			s_InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownReleaseAsync, aInputBindHandler, FromString(aInputBind));
 		}
 
 		void RegisterWithStruct2(const char* aIdentifier, Engine::Input::IB_CALLBACK_V2 aInputBindHandler, InputBindV1_t aInputBind)

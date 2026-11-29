@@ -10,7 +10,7 @@
 
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Context.h"
-#include "Engine/Inputs/InputBinds/IbConst.h"
+#include "UI/UiBindText.h"
 #include "Host/GW2/Inputs/GameBinds/GbConst.h"
 
 namespace Raidcore::UI
@@ -95,7 +95,7 @@ namespace Raidcore::UI
 				cat.Name = owner;
 				cat.InputBinds[identifier] =
 				{
-					Engine::Input::IBToString(inputBind.Bind, true),
+					IBToString(inputBind.Bind, true),
 					inputBind
 				};
 				this->DisplayInputBinds.push_back(cat);
@@ -104,7 +104,7 @@ namespace Raidcore::UI
 			{
 				it->InputBinds[identifier] =
 				{
-					Engine::Input::IBToString(inputBind.Bind, true),
+					IBToString(inputBind.Bind, true),
 					inputBind
 				};
 			}
@@ -152,9 +152,9 @@ namespace Raidcore::UI
 				cat.GameInputBinds[identifier] =
 				{
 					GW2::NameFrom(identifier),
-					Engine::Input::IBToString(inputBind.Primary, true),
+					IBToString(inputBind.Primary, true),
 					inputBind.Primary,
-					Engine::Input::IBToString(inputBind.Secondary, true),
+					IBToString(inputBind.Secondary, true),
 					inputBind.Secondary
 				};
 				this->DisplayGameBinds.push_back(cat);
@@ -164,9 +164,9 @@ namespace Raidcore::UI
 				it->GameInputBinds[identifier] =
 				{
 					GW2::NameFrom(identifier),
-					Engine::Input::IBToString(inputBind.Primary, true),
+					IBToString(inputBind.Primary, true),
 					inputBind.Primary,
-					Engine::Input::IBToString(inputBind.Secondary, true),
+					IBToString(inputBind.Secondary, true),
 					inputBind.Secondary
 				};
 			}

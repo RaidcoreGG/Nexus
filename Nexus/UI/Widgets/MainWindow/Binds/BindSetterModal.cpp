@@ -10,7 +10,7 @@
 
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Inputs/GameBinds/GbConst.h"
-#include "Engine/Inputs/InputBinds/IbConst.h"
+#include "UI/UiBindText.h"
 
 namespace Raidcore::UI
 {
@@ -85,7 +85,7 @@ namespace Raidcore::UI
 
 				assert(ib != nullptr);
 
-				this->PreviousBindText = Engine::Input::IBToString(*ib, true);
+				this->PreviousBindText = IBToString(*ib, true);
 				break;
 			}
 			case UI::EBindEditType::Game:
@@ -94,7 +94,7 @@ namespace Raidcore::UI
 
 				assert(gb != nullptr);
 
-				this->PreviousBindText = Engine::Input::IBToString(gb->Primary, true);
+				this->PreviousBindText = IBToString(gb->Primary, true);
 				break;
 			}
 			case UI::EBindEditType::Game2:
@@ -103,7 +103,7 @@ namespace Raidcore::UI
 
 				assert(gb != nullptr);
 
-				this->PreviousBindText = Engine::Input::IBToString(gb->Secondary, true);
+				this->PreviousBindText = IBToString(gb->Secondary, true);
 				break;
 			}
 		}

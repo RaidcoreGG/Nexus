@@ -54,13 +54,6 @@ namespace Raidcore::Engine::Input
 
 		///----------------------------------------------------------------------------------------------------
 		/// Register:
-		/// 	Generates and registers a Bind_t from the given string with the given identifier and handler,
-		/// 	if no bind was previously stored the given one will be used.
-		///----------------------------------------------------------------------------------------------------
-		void Register(const char* aIdentifier, EIbHandlerType aInputBindHandlerType, void* aInputBindHandler, const char* aInputBind);
-
-		///----------------------------------------------------------------------------------------------------
-		/// Register:
 		/// 	Registers a Bind_t from the given struct with the given identifier and handler,
 		/// 	if no bind was previously stored the given one will be used.
 		///----------------------------------------------------------------------------------------------------

@@ -91,11 +91,11 @@ namespace Raidcore::UI
 		this->AddWindow(aboutWnd);
 
 		/* register InputBinds */
-		ibapi->Register(UI::KB_MENU,    Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, "CTRL+O");
-		ibapi->Register(UI::KB_ADDONS,  Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, "(null)");
-		ibapi->Register(UI::KB_OPTIONS, Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, "(null)");
-		ibapi->Register(UI::KB_LOG,     Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, "(null)");
-		ibapi->Register(UI::KB_DEBUG,   Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, "(null)");
+		ibapi->Register(UI::KB_MENU,    Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, Engine::Input::Bind_t::FromVKey(Engine::Input::EModifiers::Ctrl, 'O'));
+		ibapi->Register(UI::KB_ADDONS,  Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, Engine::Input::Bind_t{});
+		ibapi->Register(UI::KB_OPTIONS, Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, Engine::Input::Bind_t{});
+		ibapi->Register(UI::KB_LOG,     Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, Engine::Input::Bind_t{});
+		ibapi->Register(UI::KB_DEBUG,   Engine::Input::EIbHandlerType::DownAsync, CMainWindow::OnInputBind, Engine::Input::Bind_t{});
 
 		if (s_MainWindow)
 		{

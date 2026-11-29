@@ -35,7 +35,6 @@
     <ClCompile Include="Host\GW2\Inputs\MouseResetFix.cpp" />
     <ClCompile Include="Host\GW2\Inputs\GameBinds\GbConst.cpp" />
     <ClCompile Include="Engine\Inputs\InputBinds\IbCapture.cpp" />
-    <ClCompile Include="Engine\Inputs\InputBinds\IbConst.cpp" />
     <ClCompile Include="Host\GW2\Addons\API\ApiBuilder.cpp" />
     <ClCompile Include="Engine\DataLink\DlApi.cpp" />
     <ClCompile Include="Host\GW2\Mumble\MblConst.cpp" />
@@ -62,6 +61,7 @@
     <ClCompile Include="UI\Services\Localization\LoclView.cpp" />
     <ClCompile Include="UI\Services\QoL\EscapeClosing.cpp" />
     <ClCompile Include="UI\UiBinds.cpp" />
+    <ClCompile Include="UI\UiBindText.cpp" />
     <ClCompile Include="UI\UiContext.cpp" />
     <ClCompile Include="UI\UiInput.cpp" />
     <ClCompile Include="UI\UiRender.cpp" />
@@ -143,7 +143,6 @@
     <ClInclude Include="Host\GW2\Inputs\GameBinds\GbApi.h" />
     <ClInclude Include="Host\GW2\Inputs\GameBinds\GbNotify.h" />
     <ClInclude Include="Engine\Inputs\InputBinds\IbCapture.h" />
-    <ClInclude Include="Engine\Inputs\InputBinds\IbConst.h" />
     <ClInclude Include="Engine\Inputs\InputBinds\IbEnum.h" />
     <ClInclude Include="Engine\Inputs\InputBinds\IbMapping.h" />
     <ClInclude Include="Host\GW2\Addons\API\ApiBuilder.h" />
@@ -179,6 +178,7 @@
     <ClInclude Include="UI\Controls\CtlSubWindow.h" />
     <ClInclude Include="UI\Controls\CtlWindow.h" />
     <ClInclude Include="UI\UiBinds.h" />
+    <ClInclude Include="UI\UiBindText.h" />
     <ClInclude Include="UI\UiEnum.h" />
     <ClInclude Include="UI\Overlay\MumbleInspector\MumbleInspector.h" />
     <ClInclude Include="UI\Services\Fonts\FontManager.h" />

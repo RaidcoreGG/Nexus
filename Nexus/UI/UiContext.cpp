@@ -24,7 +24,6 @@
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
-#include "Engine/Inputs/InputBinds/IbConst.h"
 #include "Host/GW2/Inputs/GameBinds/GbConst.h"
 #include "Host/GW2/Mumble/MblConst.h"
 #include "Host/GW2/Mumble/MblReader.h"
@@ -75,7 +74,7 @@ namespace Raidcore::UI
 		this->Scaling        = new UI::CScaling(aRenderContext, aDataLink);
 		this->Input          = new CUiInput();
 
-		this->InputBindApi->Register(KB_TOGGLEHIDEUI, Engine::Input::EIbHandlerType::DownAsync, CUiContext::OnInputBindPressed, "CTRL+H");
+		this->InputBindApi->Register(KB_TOGGLEHIDEUI, Engine::Input::EIbHandlerType::DownAsync, CUiContext::OnInputBindPressed, Engine::Input::Bind_t::FromVKey(Engine::Input::EModifiers::Ctrl, 'H'));
 		this->EscapeClose->Register("Nexus", this->MainWindow->GetVisibleStatePtr());
 
 		this->ApplyStyle();
