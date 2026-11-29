@@ -29,6 +29,7 @@ namespace Raidcore::Services
 		uint32_t    StatusCode = 0;
 		std::string Error;
 		std::string Content;
+		std::string ETag;
 		//std::unordered_map<std::string, std::string> Headers;
 
 		///----------------------------------------------------------------------------------------------------

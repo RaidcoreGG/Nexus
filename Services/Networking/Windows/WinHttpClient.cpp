@@ -232,6 +232,19 @@ namespace Raidcore::Services
 		HttpResponse_t result{};
 		int64_t contentLength = -1;
 
+		/* Copied, since storing the response may replace the cache entry. */
+		HttpResponse_t stale{};
+		bool hasStale = false;
+
+		if (this->Cache)
+		{
+			if (HttpResponse_t* staleResult = this->Cache->RetrieveStale(query))
+			{
+				stale = *staleResult;
+				hasStale = true;
+			}
+		}
+
 		auto append = [&result](const char* aData, size_t aLength)
 		{
 			result.Content.append(aData, aLength);
@@ -239,7 +252,7 @@ namespace Raidcore::Services
 		};
 
 		result.Time = Core::Time::GetTimestamp();
-		bool success = this->Perform(query, append, result, contentLength);
+		bool success = this->Perform(query, append, result, contentLength, hasStale ? stale.ETag : "");
 
 		if (success && !this->BearerToken.empty() && result.StatusCode == 401)
 		{
@@ -249,10 +262,17 @@ namespace Raidcore::Services
 
 			result = HttpResponse_t{};
 			result.Time = Core::Time::GetTimestamp();
-			success = this->Perform(query, append, result, contentLength);
+			success = this->Perform(query, append, result, contentLength, hasStale ? stale.ETag : "");
 		}
 
-		if (!success)
+		if (success && hasStale && result.StatusCode == 304)
+		{
+			this->LogDebug("Revalidated cached result for \"%s\".", query.c_str());
+
+			stale.Time = result.Time;
+			result = std::move(stale);
+		}
+		else if (!success)
 		{
 			result.Content.clear();
 			this->LogWarning(
@@ -262,7 +282,7 @@ namespace Raidcore::Services
 				result.Error.c_str()
 			);
 		}
-		else if (result.StatusCode >= 400)
+		else if (result.StatusCode >= 400 || result.StatusCode == 304)
 		{
 			result.Error = StatusCodeToMessage(result.StatusCode);
 		}
@@ -360,7 +380,8 @@ namespace Raidcore::Services
 		const std::string&                               aQuery,
 		const std::function<bool(const char*, size_t)>& aOnData,
 		HttpResponse_t&                                  aResponse,
-		int64_t&                                         aContentLength
+		int64_t&                                         aContentLength,
+		const std::string&                               aIfNoneMatch
 	)
 	{
 		aContentLength = -1;
@@ -439,6 +460,16 @@ namespace Raidcore::Services
 				}
 			}
 
+			if (!aIfNoneMatch.empty())
+			{
+				std::wstring header = L"If-None-Match: " + Core::Str::ToWString(aIfNoneMatch);
+
+				if (!::WinHttpAddRequestHeaders(request, header.c_str(), static_cast<DWORD>(-1), WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE))
+				{
+					return fail(GetWinHttpError(::GetLastError()));
+				}
+			}
+
 			if (!::WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)
 				|| !::WinHttpReceiveResponse(request, nullptr))
 			{
@@ -494,6 +525,12 @@ namespace Raidcore::Services
 			if (QueryHeader(request, WINHTTP_QUERY_CONTENT_LENGTH, contentLength))
 			{
 				aContentLength = _wcstoi64(contentLength.c_str(), nullptr, 10);
+			}
+
+			std::wstring etag;
+			if (QueryHeader(request, WINHTTP_QUERY_ETAG, etag))
+			{
+				aResponse.ETag = Core::Str::ToString(etag);
 			}
 
 			char buffer[16384];

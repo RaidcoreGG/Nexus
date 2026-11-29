@@ -44,7 +44,8 @@ namespace Raidcore::Services
 			{ "Time",       aResponse.Time       },
 			{ "StatusCode", aResponse.StatusCode },
 			{ "Error",      aResponse.Error      },
-			{ "Content",    aResponse.Content    }
+			{ "Content",    aResponse.Content    },
+			{ "ETag",       aResponse.ETag       }
 		};
 
 		Core::WriteFileAtomic(cachepath, cacheJSON.dump(1, '\t') + "\n");
@@ -52,101 +53,99 @@ namespace Raidcore::Services
 
 	HttpResponse_t* CHttpCache::Retrieve(std::string aQuery, int32_t aLifetimeOverride)
 	{
-		auto it = this->Entries.find(aQuery);
+		HttpResponse_t* entry = this->Load(aQuery);
+
+		if (!entry) { return nullptr; }
 
 		long long now = Core::Time::GetTimestamp();
 		uint32_t maxAge = aLifetimeOverride > -1 ? aLifetimeOverride : this->Lifetime;
 
-		/* Prepare disk cache path. */
-		std::filesystem::path cachepath = this->GetCachePath(aQuery);
-
-		/* Cache entry in memory. */
-		if (it != this->Entries.end())
+		if (now - entry->Time < maxAge)
 		{
-			/* Entry not expired. */
-			if (now - it->second.Time < maxAge)
-			{
-				return &it->second;
-			}
-			else
-			{
-				/* Entry is expired, delete accompanying file from disk. */
-				if (std::filesystem::exists(cachepath))
-				{
-					try
-					{
-						std::filesystem::remove(cachepath);
-					}
-					catch (...) {}
-				}
-
-				/* Remove the entry from memory as well. */
-				this->Entries.erase(aQuery);
-
-				return nullptr;
-			}
+			return entry;
 		}
 
-		/* Check if a cache entry is on disk. */
-		if (std::filesystem::exists(cachepath))
+		/* Expired entries with an ETag are kept, so the next request can revalidate them. */
+		if (entry->ETag.empty())
 		{
-			std::ifstream file(cachepath);
-
-			try
-			{
-				json cacheJSON = json::parse(file);
-				if (cacheJSON.is_null())
-				{
-					/* Jump into catch. */
-					throw "Json is null.";
-				}
-
-				if (!(cacheJSON.contains("Time")
-					&& cacheJSON.contains("StatusCode")
-					&& cacheJSON.contains("Error")
-					&& cacheJSON.contains("Content")))
-				{
-					/* Jump into catch. */
-					throw "Json is invalid format.";
-				}
-
-				HttpResponse_t cachedResponse{};
-				cacheJSON["Time"].get_to(cachedResponse.Time);
-				cacheJSON["StatusCode"].get_to(cachedResponse.StatusCode);
-				cacheJSON["Error"].get_to(cachedResponse.Error);
-				cacheJSON["Content"].get_to(cachedResponse.Content);
-
-				this->Entries.emplace(aQuery, cachedResponse);
-
-				auto it = this->Entries.find(aQuery);
-
-				if (it != this->Entries.end())
-				{
-					if (now - it->second.Time < maxAge)
-					{
-						return &it->second;
-					}
-				}
-			}
-			catch (...)
-			{
-				file.close();
-
-				/* Entry must be invalid, attempt deleting it. */
-				try
-				{
-					std::filesystem::remove(cachepath);
-				}
-				catch (...) {}
-			}
-
-			if (file.is_open())
-			{
-				file.close();
-			}
+			this->Remove(aQuery);
 		}
 
 		return nullptr;
+	}
+
+	HttpResponse_t* CHttpCache::RetrieveStale(std::string aQuery)
+	{
+		HttpResponse_t* entry = this->Load(aQuery);
+
+		if (!entry || entry->ETag.empty()) { return nullptr; }
+
+		return entry;
+	}
+
+	HttpResponse_t* CHttpCache::Load(const std::string& aQuery)
+	{
+		auto it = this->Entries.find(aQuery);
+
+		if (it != this->Entries.end())
+		{
+			return &it->second;
+		}
+
+		std::filesystem::path cachepath = this->GetCachePath(aQuery);
+
+		if (!std::filesystem::exists(cachepath))
+		{
+			return nullptr;
+		}
+
+		HttpResponse_t cachedResponse{};
+
+		try
+		{
+			std::ifstream file(cachepath);
+			json cacheJSON = json::parse(file);
+			file.close();
+
+			if (!(cacheJSON.is_object()
+				&& cacheJSON.contains("Time")
+				&& cacheJSON.contains("StatusCode")
+				&& cacheJSON.contains("Error")
+				&& cacheJSON.contains("Content")))
+			{
+				throw "Json is invalid format.";
+			}
+
+			cacheJSON["Time"].get_to(cachedResponse.Time);
+			cacheJSON["StatusCode"].get_to(cachedResponse.StatusCode);
+			cacheJSON["Error"].get_to(cachedResponse.Error);
+			cacheJSON["Content"].get_to(cachedResponse.Content);
+			cachedResponse.ETag = cacheJSON.value("ETag", "");
+		}
+		catch (...)
+		{
+			/* Entry must be invalid, attempt deleting it. */
+			try
+			{
+				std::filesystem::remove(cachepath);
+			}
+			catch (...) {}
+
+			return nullptr;
+		}
+
+		return &this->Entries.emplace(aQuery, std::move(cachedResponse)).first->second;
+	}
+
+	void CHttpCache::Remove(const std::string& aQuery)
+	{
+		this->Entries.erase(aQuery);
+
+		try
+		{
+			std::filesystem::remove(this->GetCachePath(aQuery));
+		}
+		catch (...) {}
 	}
 
 	void CHttpCache::Flush(bool aCleanupOnDisk)

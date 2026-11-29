@@ -97,12 +97,14 @@ namespace Raidcore::Services
 		/// 	Sends a GET request and streams the body to aOnData, which returns false to abort.
 		/// 	Sets StatusCode and, on a transport error, Error of aResponse. Returns false on a transport error.
 		/// 	aContentLength is -1 if the response has no Content-Length header.
+		/// 	aIfNoneMatch is sent as "If-None-Match" if not empty. The response ETag is stored in aResponse.
 		///----------------------------------------------------------------------------------------------------
 		bool Perform(
 			const std::string&                               aQuery,
 			const std::function<bool(const char*, size_t)>& aOnData,
 			HttpResponse_t&                                  aResponse,
-			int64_t&                                         aContentLength
+			int64_t&                                         aContentLength,
+			const std::string&                               aIfNoneMatch = ""
 		);
 
 		///----------------------------------------------------------------------------------------------------

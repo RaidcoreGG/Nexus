@@ -44,6 +44,12 @@ namespace Raidcore::Services
 		HttpResponse_t* Retrieve(std::string aQuery, int32_t aLifetimeOverride = -1);
 
 		///----------------------------------------------------------------------------------------------------
+		/// RetrieveStale:
+		/// 	Retrieves an expired web request response that carries an ETag, for revalidation.
+		///----------------------------------------------------------------------------------------------------
+		HttpResponse_t* RetrieveStale(std::string aQuery);
+
+		///----------------------------------------------------------------------------------------------------
 		/// Flush:
 		/// 	Flushes the cache. If specified also deletes the cache on disk.
 		///----------------------------------------------------------------------------------------------------
@@ -60,5 +66,17 @@ namespace Raidcore::Services
 		/// 	Builds the full cache entry path given a query.
 		///----------------------------------------------------------------------------------------------------
 		std::filesystem::path GetCachePath(const std::string& aQuery);
+
+		///----------------------------------------------------------------------------------------------------
+		/// Load:
+		/// 	Returns the entry from memory or disk regardless of its age, nullptr if there is none.
+		///----------------------------------------------------------------------------------------------------
+		HttpResponse_t* Load(const std::string& aQuery);
+
+		///----------------------------------------------------------------------------------------------------
+		/// Remove:
+		/// 	Removes the entry from memory and disk.
+		///----------------------------------------------------------------------------------------------------
+		void Remove(const std::string& aQuery);
 	};
 }
