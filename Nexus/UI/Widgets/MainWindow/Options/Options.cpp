@@ -845,7 +845,7 @@ namespace Raidcore::UI
 			/* sanity checks */
 			if (std::filesystem::is_directory(path)) { continue; }
 			if (std::filesystem::file_size(path) == 0) { continue; }
-			if (Core::HasExtension(path, L".ttf"))
+			if (Core::HasExtension(path, L".ttf") || Core::HasExtension(path, L".otf"))
 			{
 				this->Fonts.push_back(path);
 			}
