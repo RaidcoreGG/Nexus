@@ -22,7 +22,7 @@
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Core/Logging/LogChannel.h"
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Host/GW2/Mumble/MblReader.h"
 #include "QaEnum.h"
 #include "QaShortcut.h"
@@ -170,18 +170,18 @@ namespace Raidcore::UI
 
 		public:
 		/* Declared last: they are destroyed first, before the state their change handlers touch. */
-		Core::CSetting<bool>                     VerticalLayout     { "QAVertical", false };
-		Core::CSetting<EQaVisibility>            Visibility         { "QAVisibility", EQaVisibility::AlwaysShow };
-		Core::CSetting<EQaPosition>              Location           { "QALocation", EQaPosition::Extend };
-		Core::CSetting<float>                    OffsetX            { "QAOffsetX", 0.0f };
-		Core::CSetting<float>                    OffsetY            { "QAOffsetY", 0.0f };
-		Core::CSetting<bool>                     OnlyShowOnHover    { "QAOnlyShowOnHover", false };
-		Core::CSetting<std::vector<std::string>> SuppressedShortcuts{ "QASuppressedIcons", {}, [this](const std::vector<std::string>& aSuppressedShortcuts)
+		Services::CSetting<bool>                     VerticalLayout     { "QAVertical", false };
+		Services::CSetting<EQaVisibility>            Visibility         { "QAVisibility", EQaVisibility::AlwaysShow };
+		Services::CSetting<EQaPosition>              Location           { "QALocation", EQaPosition::Extend };
+		Services::CSetting<float>                    OffsetX            { "QAOffsetX", 0.0f };
+		Services::CSetting<float>                    OffsetY            { "QAOffsetY", 0.0f };
+		Services::CSetting<bool>                     OnlyShowOnHover    { "QAOnlyShowOnHover", false };
+		Services::CSetting<std::vector<std::string>> SuppressedShortcuts{ "QASuppressedIcons", {}, [this](const std::vector<std::string>& aSuppressedShortcuts)
 		{
 			this->ApplySuppression(aSuppressedShortcuts);
 		} };
-		Core::CSetting<bool>                     NotifyChangelog    { "NotifyChangelog", false };
-		Core::CSetting<bool>                     DisableFestiveFlair{ "DisableFestiveFlair", false, [this](const bool& aDisableFestiveFlair)
+		Services::CSetting<bool>                     NotifyChangelog    { "NotifyChangelog", false };
+		Services::CSetting<bool>                     DisableFestiveFlair{ "DisableFestiveFlair", false, [this](const bool& aDisableFestiveFlair)
 		{
 			this->UpdateMenuIcon(aDisableFestiveFlair);
 		} };

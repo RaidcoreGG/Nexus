@@ -37,7 +37,7 @@ namespace Raidcore::GW2
 		{
 			std::string endpoint = Core::Url::GetEndpoint(url);
 
-			Engine::Networking::HttpResponse_t result = client->Get(endpoint);
+			Services::HttpResponse_t result = client->Get(endpoint);
 
 			if (!result.Success())
 			{
@@ -124,9 +124,9 @@ namespace Raidcore::GW2
 
 		if (Core::Str::Contains(downloadUrl, "https://github.com"))
 		{
-			Engine::Networking::CHttpClient* ghapiclient = GW2::CContext::GetContext()->GetHttpClient("https://api.github.com");
+			Services::CHttpClient* ghapiclient = GW2::CContext::GetContext()->GetHttpClient("https://api.github.com");
 
-			Engine::Networking::HttpResponse_t result = ghapiclient->Get("/repos" + Core::Url::GetEndpoint(downloadUrl) + "/releases/latest");
+			Services::HttpResponse_t result = ghapiclient->Get("/repos" + Core::Url::GetEndpoint(downloadUrl) + "/releases/latest");
 
 			if (!result.Success())
 			{
@@ -201,11 +201,11 @@ namespace Raidcore::GW2
 			filename = Core::Str::Normalize(addon.Name) + ".dll";
 		}
 
-		Engine::Networking::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient(downloadUrl, /*disablecache=*/ true);
+		Services::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient(downloadUrl, /*disablecache=*/ true);
 
 		std::string endpoint = Core::Url::GetEndpoint(downloadUrl);
 
-		Engine::Networking::HttpResponse_t result = client->Download(tmpPath, endpoint);
+		Services::HttpResponse_t result = client->Download(tmpPath, endpoint);
 
 		if (!result.Success())
 		{

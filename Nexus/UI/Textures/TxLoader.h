@@ -10,6 +10,7 @@
 
 #include <condition_variable>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <span>
@@ -17,11 +18,12 @@
 #include <windows.h>
 
 #include "Host/GW2/Hooks/HkNotify.h"
-#include "Core/Platform/Windows/Exe/ExePackFile.h"
+#include "Services/Resources/PackFile.h"
 #include "Services/Async/Clockwork/Dispatcher.h"
 
 #include "Engine/Cleanup/RefCleanerBase.h"
 #include "Core/Logging/LogChannel.h"
+#include "Services/Networking/HttpClient.h"
 #include "TxQueueEntry.h"
 #include "TxTexture.h"
 #include "UI/Renderer/RdrContext.h"
@@ -36,8 +38,13 @@ namespace Raidcore::UI
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	- aGetHttpClient: Returns the uncached shared client for a URL, so shutdown can stop remote downloads.
 		///----------------------------------------------------------------------------------------------------
-		CTextureLoader(UI::RenderContext_t* aRenderCtx, std::filesystem::path aOverridesDirectory);
+		CTextureLoader(
+			UI::RenderContext_t*                                  aRenderCtx,
+			std::filesystem::path                                 aOverridesDirectory,
+			std::function<Services::CHttpClient*(const std::string&)> aGetHttpClient
+		);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -88,7 +95,7 @@ namespace Raidcore::UI
 		/// GetOrCreate:
 		/// 	Returns a Texture_t* with the given identifier or creates it from a Nexus embedded file.
 		///----------------------------------------------------------------------------------------------------
-		Texture_t* GetOrCreate(const char* aIdentifier, const Core::Windows::CPackFile& aPackFile);
+		Texture_t* GetOrCreate(const char* aIdentifier, const Services::CPackFile& aPackFile);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreate:
@@ -119,7 +126,7 @@ namespace Raidcore::UI
 		/// Load:
 		/// 	Requests to load a texture from a Nexus embedded file and returns to the given callback.
 		///----------------------------------------------------------------------------------------------------
-		void Load(const char* aIdentifier, const Core::Windows::CPackFile& aPackFile, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing = false);
+		void Load(const char* aIdentifier, const Services::CPackFile& aPackFile, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing = false);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Load:
@@ -155,6 +162,8 @@ namespace Raidcore::UI
 		UI::RenderContext_t*                       RenderContext{ nullptr };
 
 		std::filesystem::path                  OverridesDirectory{};
+
+		std::function<Services::CHttpClient*(const std::string&)> GetHttpClient{};
 
 		mutable std::mutex                     Mutex{};
 		std::map<std::string, Texture_t*>      Registry{};

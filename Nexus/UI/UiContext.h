@@ -235,6 +235,6 @@ namespace Raidcore::UI
 		bool                    IsInvalid = true;
 
 		public:
-		Core::CSetting<bool>          EulaAccepted{ "AcceptEULA", false };
+		Services::CSetting<bool>          EulaAccepted{ "AcceptEULA", false };
 	};
 }

@@ -11,7 +11,7 @@
 #include "UiEnum.h"
 
 #include "Core/Logging/LogApi.h"
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 
 namespace Raidcore::UI
 {
@@ -38,6 +38,6 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void ApplyStyle(EUIStyle aStyle = EUIStyle::User, std::string aValue = "");
 
-		Core::CSetting<std::string> UserStyle{ "ImGuiStyle", "" };
+		Services::CSetting<std::string> UserStyle{ "ImGuiStyle", "" };
 	};
 }

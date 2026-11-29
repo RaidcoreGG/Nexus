@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <windows.h>
 
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Engine/Inputs/InputBinds/IbEnum.h"
 
 namespace Raidcore::UI
@@ -63,8 +63,8 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void FlushInput();
 
-		Core::CSetting<Engine::Input::EModifiers> RequiredModifiers{ "UI_Modifiers", Engine::Input::EModifiers::None };
-		Core::CSetting<bool>              FilterClicks     { "UI_ClickingRequiresModifiers", false };
+		Services::CSetting<Engine::Input::EModifiers> RequiredModifiers{ "UI_Modifiers", Engine::Input::EModifiers::None };
+		Services::CSetting<bool>              FilterClicks     { "UI_ClickingRequiresModifiers", false };
 
 		private:
 

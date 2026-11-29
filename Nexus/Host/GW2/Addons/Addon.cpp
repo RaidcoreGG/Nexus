@@ -1047,9 +1047,9 @@ namespace Raidcore::GW2
 
 		GW2::CContext* context = GW2::CContext::GetContext();
 
-		Engine::Networking::CHttpClient* client = context->GetHttpClient("https://api.github.com");
+		Services::CHttpClient* client = context->GetHttpClient("https://api.github.com");
 
-		Engine::Networking::HttpResponse_t response = client->Get("/repos" + Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + "/releases");
+		Services::HttpResponse_t response = client->Get("/repos" + Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + "/releases");
 
 		Config_t* config = this->GetConfig();
 
@@ -1127,9 +1127,9 @@ namespace Raidcore::GW2
 
 		GW2::CContext* context = GW2::CContext::GetContext();
 
-		Engine::Networking::CHttpClient* client = context->GetHttpClient(this->NexusAddonDefV1->GetUpdateLink());
+		Services::CHttpClient* client = context->GetHttpClient(this->NexusAddonDefV1->GetUpdateLink());
 
-		Engine::Networking::HttpResponse_t response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5");
+		Services::HttpResponse_t response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5");
 
 		if (!response.Success())
 		{
@@ -1295,9 +1295,9 @@ namespace Raidcore::GW2
 
 		GW2::CContext* context = GW2::CContext::GetContext();
 
-		Engine::Networking::CHttpClient* client = context->GetHttpClient(this->UpdateRemote);
+		Services::CHttpClient* client = context->GetHttpClient(this->UpdateRemote);
 
-		Engine::Networking::HttpResponse_t response = client->Download(tmpDownload, Core::Url::GetEndpoint(this->UpdateRemote));
+		Services::HttpResponse_t response = client->Download(tmpDownload, Core::Url::GetEndpoint(this->UpdateRemote));
 
 		if (!response.Success())
 		{

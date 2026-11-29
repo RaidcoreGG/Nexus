@@ -22,7 +22,7 @@
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Loader/Loader.h"
 #include "Core/Logging/LogApi.h"
-#include "Engine/Networking/WebRequests/WreClient.h"
+#include "Services/Networking/HttpClient.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
 #include "Host/GW2/Events/EvtRouter.h"
 #include "Host/GW2/Hooks/HkGameWindow.h"
@@ -83,7 +83,7 @@ namespace Raidcore::GW2
 
 		GW2::CMumbleReader* GetMumbleReader();
 
-		Engine::Networking::CHttpClient* GetHttpClient(std::string aURL, bool aDisableCache = false);
+		Services::CHttpClient* GetHttpClient(std::string aURL, bool aDisableCache = false);
 
 		///----------------------------------------------------------------------------------------------------
 		/// StopHttpClients:
@@ -105,7 +105,7 @@ namespace Raidcore::GW2
 		DWORD                               ModuleSize = 0;
 
 		std::mutex                          HttpClientMutex;
-		std::map<std::string, Engine::Networking::CHttpClient*> HttpClients;
+		std::map<std::string, Services::CHttpClient*> HttpClients;
 		bool                                IsHttpStopped = false;
 	};
 }

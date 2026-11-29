@@ -11,7 +11,7 @@
 #include <string>
 
 #include "CtlWindow.h"
-#include "Core/Platform/Windows/Exe/ExePackFile.h"
+#include "Services/Resources/PackFile.h"
 #include "UI/Textures/TxTexture.h"
 
 namespace Raidcore::UI
@@ -76,7 +76,7 @@ namespace Raidcore::UI
 		bool                     IsAnchored    {false};
 
 		std::string              IconIdentifier{};
-		const Core::Windows::CPackFile* IconEntry{};
+		const Services::CPackFile* IconEntry{};
 		Texture_t*               Tex_Icon      {};
 		Texture_t*               Tex_PopoutIcon{};
 

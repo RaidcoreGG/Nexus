@@ -28,7 +28,7 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	static std::shared_ptr<const LocaleAtlas_t> LoadFiles(const std::filesystem::path& aDirectory, const std::string& aLogChannel)
 	{
-		static constexpr std::pair<const char*, const Core::Windows::CPackFile*> s_EmbeddedLocales[] = {
+		static constexpr std::pair<const char*, const Services::CPackFile*> s_EmbeddedLocales[] = {
 			{ "en/DisplayStrings", &Resources::LocaleDisplayStringsEN }, { "en/GameBinds", &Resources::LocaleGameBindsEN }, { "en/InputBinds", &Resources::LocaleInputBindsEN },
 			{ "de/DisplayStrings", &Resources::LocaleDisplayStringsDE }, { "de/GameBinds", &Resources::LocaleGameBindsDE }, { "de/InputBinds", &Resources::LocaleInputBindsDE },
 			{ "fr/DisplayStrings", &Resources::LocaleDisplayStringsFR }, { "fr/GameBinds", &Resources::LocaleGameBindsFR }, { "fr/InputBinds", &Resources::LocaleInputBindsFR },

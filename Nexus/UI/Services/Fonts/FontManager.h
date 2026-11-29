@@ -22,8 +22,8 @@
 #include "imgui/imgui.h"
 
 #include "Core/Logging/LogChannel.h"
-#include "Core/Platform/Windows/Exe/ExePackFile.h"
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Resources/PackFile.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
 #include "FontNotify.h"
 
@@ -206,7 +206,7 @@ namespace Raidcore::UI
 		/// ReplaceFont:
 		/// 	Adds or replaces a Nexus font from a Nexus embedded file. See above.
 		///----------------------------------------------------------------------------------------------------
-		void ReplaceFont(const char* aIdentifier, float aFontSize, const Core::Windows::CPackFile& aPackFile, ImFontConfig* aConfig);
+		void ReplaceFont(const char* aIdentifier, float aFontSize, const Services::CPackFile& aPackFile, ImFontConfig* aConfig);
 
 		///----------------------------------------------------------------------------------------------------
 		/// ReplaceFont:
@@ -284,7 +284,7 @@ namespace Raidcore::UI
 		ManagedFont_t CreateManagedFont(std::string aIdentifier, float aFontSize, std::span<const uint8_t> aData, ImFontConfig* aConfig, bool aUseDeclaredRanges);
 
 		public:
-		Core::CSetting<float>       FontSize{ "FontSize", 15.0f };
-		Core::CSetting<std::string> UserFont{ "UserFont", "" };
+		Services::CSetting<float>       FontSize{ "FontSize", 15.0f };
+		Services::CSetting<std::string> UserFont{ "UserFont", "" };
 	};
 }

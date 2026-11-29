@@ -15,11 +15,8 @@
 #include <intrin.h>
 #include <psapi.h>
 
-#include "Services/Hooking/minhook/mh_hook.h"
-
 namespace Raidcore::Core::Windows
 {
-	typedef LPTOP_LEVEL_EXCEPTION_FILTER(WINAPI* SETUNHANDLEDEXCEPTIONFILTER)(LPTOP_LEVEL_EXCEPTION_FILTER aFilter);
 	typedef LONG(WINAPI* RTLGETVERSION)(PRTL_OSVERSIONINFOW aVersionInfo);
 
 	static CCrashHandler* s_CrashHandler{};
@@ -347,53 +344,34 @@ namespace Raidcore::Core::Windows
 
 		s_CrashHandler = this;
 
-		/* Filters set later, e.g. by ArcDPS, would replace ours. The hook keeps ours first and runs theirs after it. */
-		HMODULE kernelBase = ::GetModuleHandleW(L"kernelbase.dll");
-		this->SetFilterTarget = kernelBase ? ::GetProcAddress(kernelBase, "SetUnhandledExceptionFilter") : nullptr;
-		this->SetFilterOriginal = nullptr;
-
-		if (!this->SetFilterTarget ||
-			MH_CreateHook(this->SetFilterTarget, (LPVOID)&CCrashHandler::OnSetUnhandledExceptionFilter, &this->SetFilterOriginal) != EMHStatus::MH_OK ||
-			MH_EnableHook(this->SetFilterTarget) != EMHStatus::MH_OK)
-		{
-			this->SetFilterTarget = nullptr;
-			this->SetFilterOriginal = nullptr;
-		}
-
-		SETUNHANDLEDEXCEPTIONFILTER setFilter = this->SetFilterOriginal
-			? (SETUNHANDLEDEXCEPTIONFILTER)this->SetFilterOriginal
-			: ::SetUnhandledExceptionFilter;
+		this->SetFilter = ::SetUnhandledExceptionFilter;
 
 		/* Only reached by exceptions nobody handled. The previous filter, e.g. the game's, runs after ours. */
-		this->PrevFilter = setFilter(CCrashHandler::OnUnhandledException);
+		this->PrevFilter = this->SetFilter(CCrashHandler::OnUnhandledException);
 	}
 
 	CCrashHandler::~CCrashHandler()
 	{
-		SETUNHANDLEDEXCEPTIONFILTER setFilter = this->SetFilterOriginal
-			? (SETUNHANDLEDEXCEPTIONFILTER)this->SetFilterOriginal
-			: ::SetUnhandledExceptionFilter;
-
-		setFilter(this->PrevFilter);
+		this->SetFilter(this->PrevFilter);
 	}
 
-	void CCrashHandler::Reattach()
-	{
-		if (this->SetFilterTarget)
-		{
-			MH_EnableHook(this->SetFilterTarget);
-		}
-	}
-
-	/*static*/ LPTOP_LEVEL_EXCEPTION_FILTER WINAPI CCrashHandler::OnSetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER aFilter)
+	LPTOP_LEVEL_EXCEPTION_FILTER CCrashHandler::OnFilterReplaced(LPTOP_LEVEL_EXCEPTION_FILTER aFilter)
 	{
 		if (aFilter == CCrashHandler::OnUnhandledException)
 		{
-			return s_CrashHandler->PrevFilter;
+			return this->PrevFilter;
 		}
 
 		/* Returns the one stored before, never ours: a caller that chains to it would call back into us. */
-		return (LPTOP_LEVEL_EXCEPTION_FILTER)::InterlockedExchangePointer((PVOID volatile*)&s_CrashHandler->PrevFilter, (PVOID)aFilter);
+		return (LPTOP_LEVEL_EXCEPTION_FILTER)::InterlockedExchangePointer((PVOID volatile*)&this->PrevFilter, (PVOID)aFilter);
+	}
+
+	void CCrashHandler::SetOriginalSetFilter(SETUNHANDLEDEXCEPTIONFILTER aOriginal)
+	{
+		if (aOriginal)
+		{
+			this->SetFilter = aOriginal;
+		}
 	}
 
 	/*static*/ LONG WINAPI CCrashHandler::OnUnhandledException(EXCEPTION_POINTERS* aExcPointers)

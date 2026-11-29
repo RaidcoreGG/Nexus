@@ -28,8 +28,6 @@
     <ClCompile Include="Platform\Windows\Exe\ExeCrashHandler.cpp" />
     <ClCompile Include="Platform\Windows\Exe\ExeExports.cpp" />
     <ClCompile Include="Platform\Windows\Exe\ExeModule.cpp" />
-    <ClCompile Include="Platform\Windows\Exe\ExePackFile.cpp" />
-    <ClCompile Include="Preferences\PrefContext.cpp" />
     <ClInclude Include="Basics\Base64.h" />
     <ClInclude Include="Basics\Str.h" />
     <ClInclude Include="Logging\LogApi.h" />
@@ -50,17 +48,7 @@
     <ClInclude Include="Platform\Windows\Exe\ExeEnum.h" />
     <ClInclude Include="Platform\Windows\Exe\ExeExports.h" />
     <ClInclude Include="Platform\Windows\Exe\ExeModule.h" />
-    <ClInclude Include="Platform\Windows\Exe\ExePackFile.h" />
-    <ClInclude Include="Preferences\PrefContext.h" />
-    <ClInclude Include="Preferences\PrefSetting.h" />
-    <ClInclude Include="Preferences\PrefSettingBase.h" />
     <ClInclude Include="Versioning\Version.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Services\Services.vcxproj">
-      <Project>{1cd7af28-5916-440d-b5f5-e4d28644cf6f}</Project>
-      <LinkLibraryDependencies>false</LinkLibraryDependencies>
-    </ProjectReference>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>

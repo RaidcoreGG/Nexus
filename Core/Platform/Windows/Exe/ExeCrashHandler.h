@@ -16,6 +16,8 @@
 ///----------------------------------------------------------------------------------------------------
 namespace Raidcore::Core::Windows
 {
+	typedef LPTOP_LEVEL_EXCEPTION_FILTER(WINAPI* SETUNHANDLEDEXCEPTIONFILTER)(LPTOP_LEVEL_EXCEPTION_FILTER aFilter);
+
 	///----------------------------------------------------------------------------------------------------
 	/// StackEntry_t Struct
 	///----------------------------------------------------------------------------------------------------
@@ -47,17 +49,23 @@ namespace Raidcore::Core::Windows
 		~CCrashHandler();
 
 		///----------------------------------------------------------------------------------------------------
-		/// Reattach:
-		/// 	Re-enables the SetUnhandledExceptionFilter hook after all hooks were disabled.
+		/// OnFilterReplaced:
+		/// 	For a host that detours SetUnhandledExceptionFilter to keep this filter installed.
+		/// 	Stores aFilter to run after ours and returns what the detour should return.
 		///----------------------------------------------------------------------------------------------------
-		void Reattach();
+		LPTOP_LEVEL_EXCEPTION_FILTER OnFilterReplaced(LPTOP_LEVEL_EXCEPTION_FILTER aFilter);
+
+		///----------------------------------------------------------------------------------------------------
+		/// SetOriginalSetFilter:
+		/// 	Passes the original SetUnhandledExceptionFilter of such a detour, used to restore the previous filter.
+		///----------------------------------------------------------------------------------------------------
+		void SetOriginalSetFilter(SETUNHANDLEDEXCEPTIONFILTER aOriginal);
 
 		private:
 		char                         LogPath[MAX_PATH];
 		char                         StackPath[MAX_PATH];
 		LPTOP_LEVEL_EXCEPTION_FILTER PrevFilter;        /* Runs after ours: set before us, or the latest set after us. */
-		LPVOID                       SetFilterTarget;
-		LPVOID                       SetFilterOriginal;
+		SETUNHANDLEDEXCEPTIONFILTER  SetFilter;
 		SYSTEM_INFO                  SystemInfo;
 		DWORD                        MachineType;
 		StackEntry_t                 Callstack[64];
@@ -68,11 +76,5 @@ namespace Raidcore::Core::Windows
 		/// 	Logs the unhandled exception, then passes it to the previous filter.
 		///----------------------------------------------------------------------------------------------------
 		static LONG WINAPI OnUnhandledException(EXCEPTION_POINTERS* aExcPointers);
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnSetUnhandledExceptionFilter:
-		/// 	Detour that keeps our filter installed and stores the new one to run after ours.
-		///----------------------------------------------------------------------------------------------------
-		static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI OnSetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER aFilter);
 	};
 }

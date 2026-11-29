@@ -10,7 +10,7 @@
 
 #include <windows.h>
 
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
 
 namespace Raidcore::GW2
@@ -37,8 +37,8 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		UINT OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam) override;
 
-		Core::CSetting<bool> LockCursor { "CameraControl_LockCursor", false };
-		Core::CSetting<bool> ResetCursor{ "CameraControl_ResetCursor", false };
+		Services::CSetting<bool> LockCursor { "CameraControl_LockCursor", false };
+		Services::CSetting<bool> ResetCursor{ "CameraControl_ResetCursor", false };
 
 		private:
 		bool  IsConfining = false;

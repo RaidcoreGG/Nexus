@@ -14,7 +14,7 @@
 
 #include "imgui/imgui.h"
 
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Host/GW2/Addons/AddNotify.h"
 #include "AddonListing.h"
 #include "CmAddon.h"
@@ -105,11 +105,11 @@ namespace Raidcore::UI
 		void PopulateAddons();
 
 		/* Declared last: they are destroyed first, before the state their change handlers touch. */
-		Core::CSetting<EAddonsFilterFlags> Filter    { "AddonFilters", FILTER_INSTALLED, [this](const EAddonsFilterFlags&)
+		Services::CSetting<EAddonsFilterFlags> Filter    { "AddonFilters", FILTER_INSTALLED, [this](const EAddonsFilterFlags&)
 		{
 			this->Invalidate();
 			this->ClearContent();
 		} };
-		Core::CSetting<bool>               IsListMode{ "IsListMode", true };
+		Services::CSetting<bool>               IsListMode{ "IsListMode", true };
 	};
 }

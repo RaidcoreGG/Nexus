@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Host/GW2/Addons/API/NexusLink.h"
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include <windows.h>
 #include "Engine/DataLink/DlApi.h"
 #include "Host/GW2/Hooks/HkNotify.h"
@@ -93,7 +93,7 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void UpdateScaling();
 		public:
-		Core::CSetting<bool>    DpiScaling { "DPIScaling", true, [this](const bool&) { this->UpdateDPI(); } };
-		Core::CSetting<float>   LastUIScale{ "LastUIScale", GW2::SC_NORMAL };
+		Services::CSetting<bool>    DpiScaling { "DPIScaling", true, [this](const bool&) { this->UpdateDPI(); } };
+		Services::CSetting<float>   LastUIScale{ "LastUIScale", GW2::SC_NORMAL };
 	};
 }

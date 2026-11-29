@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "Core/Logging/LogChannel.h"
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "LoclAtlas.h"
@@ -151,7 +151,7 @@ namespace Raidcore::UI
 		void SelectActiveLanguage();
 
 		public:
-		Core::CSetting<std::string> Language{ "Language", "en", [this](const std::string& aLanguage)
+		Services::CSetting<std::string> Language{ "Language", "en", [this](const std::string& aLanguage)
 		{
 			this->SetLanguage(!aLanguage.empty() ? aLanguage : "en");
 		} };

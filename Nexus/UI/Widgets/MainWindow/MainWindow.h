@@ -11,7 +11,7 @@
 #include <mutex>
 #include <vector>
 
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Host/GW2/Addons/AddNotify.h"
 #include "UI/Controls/CtlSubWindow.h"
 #include "UI/Controls/CtlWindow.h"
@@ -61,6 +61,6 @@ namespace Raidcore::UI
 		Texture_t*               Tex_CloseIcon  {};
 
 		public:
-		Core::CSetting<bool>           ShowAddonsAfterGameUpdate{ "ShowAddonsWindowAfterDisableUntilUpdate", false };
+		Services::CSetting<bool>           ShowAddonsAfterGameUpdate{ "ShowAddonsWindowAfterDisableUntilUpdate", false };
 	};
 }

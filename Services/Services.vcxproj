@@ -22,6 +22,11 @@
     <ClCompile Include="Hooking\minhook\mh_disasm.cpp" />
     <ClCompile Include="Hooking\minhook\mh_hook.cpp" />
     <ClCompile Include="Hooking\minhook\mh_trampoline.cpp" />
+    <ClCompile Include="Networking\HttpCache.cpp" />
+    <ClCompile Include="Networking\HttpConst.cpp" />
+    <ClCompile Include="Networking\Windows\WinHttpClient.cpp" />
+    <ClCompile Include="Preferences\PrefContext.cpp" />
+    <ClCompile Include="Resources\PackFile.cpp" />
     <ClCompile Include="Xml\pugixml\pugixml.cpp" />
     <ClInclude Include="Async\Clockwork\Clockwork.h" />
     <ClInclude Include="Async\Clockwork\Dispatcher.h" />
@@ -36,8 +41,22 @@
     <ClInclude Include="Hooking\minhook\mh_hook.h" />
     <ClInclude Include="Hooking\minhook\mh_trampoline.h" />
     <ClInclude Include="Json\nlohmann\json.hpp" />
+    <ClInclude Include="Networking\HttpCache.h" />
+    <ClInclude Include="Networking\HttpClient.h" />
+    <ClInclude Include="Networking\HttpConst.h" />
+    <ClInclude Include="Networking\HttpResponse.h" />
+    <ClInclude Include="Preferences\PrefContext.h" />
+    <ClInclude Include="Preferences\PrefSetting.h" />
+    <ClInclude Include="Preferences\PrefSettingBase.h" />
+    <ClInclude Include="Resources\PackFile.h" />
     <ClInclude Include="Xml\pugixml\pugiconfig.hpp" />
     <ClInclude Include="Xml\pugixml\pugixml.hpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Core.vcxproj">
+      <Project>{2cf011e6-4447-4da3-bda8-56996565f702}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>

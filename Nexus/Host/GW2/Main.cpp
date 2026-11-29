@@ -16,6 +16,7 @@
 
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Hooks/Hooks.h"
+#include "Host/GW2/Hooks/HkCrashFilter.h"
 #include "Host/GW2/Index/Index.h"
 #include "Migrations/Migrations.h"
 #include "Core/Platform/Common/File.h"
@@ -23,7 +24,7 @@
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/Windows/LogConsole.h"
 #include "Core/Logging/LogWriter.h"
-#include "Core/Preferences/PrefContext.h"
+#include "Services/Preferences/PrefContext.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Multibox/Multibox.h"
 #include "Resources/Resources.h"
@@ -87,7 +88,7 @@ namespace Raidcore::GW2
 		Migrations::Run();
 
 		/* Loaded before the services that own settings exist; namespace-scope settings take the values here. */
-		Core::CPreferences::Get()->Init(GW2::Index(GW2::EPath::Settings));
+		Services::CPreferences::Get()->Init(GW2::Index(GW2::EPath::Settings));
 
 		MH_Initialize();
 		GW2::Hooks::HookIDXGISwapChain();
@@ -111,6 +112,7 @@ namespace Raidcore::GW2
 
 		/* Initialize crash handler. */
 		Core::Windows::CCrashHandler* crashhandler = ctx->GetCrashHandler();
+		GW2::Hooks::HookCrashFilter(crashhandler);
 
 		/* Initialize self updater here so it can lock this instance and update. */
 		GW2::CSelfUpdater* selfupdater = ctx->GetSelfUpdater();
@@ -217,7 +219,7 @@ namespace Raidcore::GW2
 		MH_DisableHook(MH_ALL_HOOKS);
 
 		/* Addons unloading below may still crash or reset the crash filter. */
-		ctx->GetCrashHandler()->Reattach();
+		GW2::Hooks::ReattachCrashFilter();
 
 		/* Requests in flight fail now, so joining the threads below does not wait on the network. */
 		ctx->StopHttpClients();

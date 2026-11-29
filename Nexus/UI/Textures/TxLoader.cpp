@@ -14,24 +14,29 @@
 #pragma warning(push, 0)
 #define STB_IMAGE_IMPLEMENTATION
 #include "Services/Encoding/stb/stb_image.h"
-#include "httplib/httplib.h"
 #pragma warning(pop)
 
 #include "Services/Async/Clockwork/Dispatcher.h"
-#include "Engine/Networking/WebRequests/WreClient.h"
 
 #include "Core/Platform/Common/Time.h"
 #include "Core/Networking/Url.h"
 
 namespace Raidcore::UI
 {
-	CTextureLoader::CTextureLoader(UI::RenderContext_t* aRenderCtx, std::filesystem::path aOverridesDirectory) : Engine::IRefCleaner("TextureLoader"), Core::ILogChannel("Textures")
+	CTextureLoader::CTextureLoader(
+		UI::RenderContext_t*                                  aRenderCtx,
+		std::filesystem::path                                 aOverridesDirectory,
+		std::function<Services::CHttpClient*(const std::string&)> aGetHttpClient
+	) : Engine::IRefCleaner("TextureLoader"), Core::ILogChannel("Textures")
 	{
 		assert(aRenderCtx);
+		assert(aGetHttpClient);
 
 		this->RenderContext = aRenderCtx;
 
 		this->OverridesDirectory = aOverridesDirectory;
+
+		this->GetHttpClient = std::move(aGetHttpClient);
 
 		this->TextureWorker = Clockwork::Dispatcher<void>{[this](Clockwork::CancellationToken aToken)
 		{
@@ -165,7 +170,7 @@ namespace Raidcore::UI
 		return result;
 	}
 
-	Texture_t* CTextureLoader::GetOrCreate(const char* aIdentifier, const Core::Windows::CPackFile& aPackFile)
+	Texture_t* CTextureLoader::GetOrCreate(const char* aIdentifier, const Services::CPackFile& aPackFile)
 	{
 		Texture_t* result = this->Get(aIdentifier);
 
@@ -234,12 +239,12 @@ namespace Raidcore::UI
 	void CTextureLoader::Load(const char* aIdentifier, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
 	{
 		/* A null type would make CPackFile look up a Nexus pack type in the addon module. */
-		std::span<const uint8_t> data = aResourceType ? Core::Windows::CPackFile(aResourceID, aResourceType, aModule).GetBytes() : std::span<const uint8_t>{};
+		std::span<const uint8_t> data = aResourceType ? Services::CPackFile(aResourceID, aResourceType, aModule).GetBytes() : std::span<const uint8_t>{};
 
 		this->Load(aIdentifier, data, aCallback, aIsShadowing);
 	}
 
-	void CTextureLoader::Load(const char* aIdentifier, const Core::Windows::CPackFile& aPackFile, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
+	void CTextureLoader::Load(const char* aIdentifier, const Services::CPackFile& aPackFile, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
 	{
 		this->Load(aIdentifier, aPackFile.GetBytes(), aCallback, aIsShadowing);
 	}
@@ -652,19 +657,11 @@ namespace Raidcore::UI
 				std::string remote = Core::Url::GetBase(qtex.DownloadURL);
 				std::string endpoint = Core::Url::GetEndpoint(qtex.DownloadURL);
 
-				httplib::Client client(remote);
-				client.enable_server_certificate_verification(true);
-				client.set_follow_location(true);
-				client.set_url_encode(false);
-				client.set_connection_timeout(Engine::Networking::HTTP_CONNECTION_TIMEOUT_SEC);
-				client.set_read_timeout(Engine::Networking::HTTP_READ_TIMEOUT_SEC);
-				client.set_write_timeout(Engine::Networking::HTTP_WRITE_TIMEOUT_SEC);
+				Services::HttpResponse_t result = this->GetHttpClient(remote)->Get(endpoint);
 
-				auto result = client.Get(endpoint);
-
-				if (!result)
+				if (!result.Success())
 				{
-					this->LogDebug("Error fetching %s%s (%s)\nError: %s", remote.c_str(), endpoint.c_str(), id.c_str(), httplib::to_string(result.error()).c_str());
+					this->LogDebug("Error fetching %s%s (%s)\nError: %s", remote.c_str(), endpoint.c_str(), id.c_str(), result.Error.c_str());
 
 					/* nullptr response on fail */
 					this->Dequeue(id.c_str());
@@ -673,9 +670,9 @@ namespace Raidcore::UI
 				}
 
 				// Status is not HTTP_OK
-				if (result->status != 200)
+				if (result.StatusCode != 200)
 				{
-					this->LogDebug("Status %d when fetching %s%s (%s) | %s", result->status, remote.c_str(), endpoint.c_str(), id.c_str(), httplib::to_string(result.error()).c_str());
+					this->LogDebug("Status %d when fetching %s%s (%s)", result.StatusCode, remote.c_str(), endpoint.c_str(), id.c_str());
 
 					/* nullptr response on fail */
 					this->Dequeue(id.c_str());
@@ -683,9 +680,9 @@ namespace Raidcore::UI
 					return;
 				}
 
-				size_t size = result->body.size();
+				size_t size = result.Content.size();
 				unsigned char* remote_data = new unsigned char[size];
-				std::memcpy(remote_data, result->body.c_str(), size);
+				std::memcpy(remote_data, result.Content.data(), size);
 
 				int width = 0;
 				int height = 0;

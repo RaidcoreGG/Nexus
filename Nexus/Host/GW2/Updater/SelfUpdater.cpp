@@ -41,10 +41,10 @@ namespace Raidcore::GW2
 		}
 
 		/* The client is not dependency injected, as we only create it on demand. */
-		Engine::Networking::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
+		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
 
 		/* Request version info, bypass cache. */
-		Engine::Networking::HttpResponse_t result = raidcoreapi->Get("/nexusversion", "", 0);
+		Services::HttpResponse_t result = raidcoreapi->Get("/nexusversion", "", 0);
 
 		if (!result.Success())
 		{
@@ -165,9 +165,9 @@ namespace Raidcore::GW2
 
 	bool CSelfUpdater::DownloadUpdate()
 	{
-		Engine::Networking::CHttpClient* githubclient = GW2::CContext::GetContext()->GetHttpClient("https://github.com", /*disablecache=*/ true);
+		Services::CHttpClient* githubclient = GW2::CContext::GetContext()->GetHttpClient("https://github.com", /*disablecache=*/ true);
 
-		Engine::Networking::HttpResponse_t ghresult = githubclient->Download(
+		Services::HttpResponse_t ghresult = githubclient->Download(
 			GW2::Index(GW2::EPath::NexusDLL_Update),
 			"/RaidcoreGG/Nexus/releases/latest/download/d3d11.dll"
 		);
@@ -183,9 +183,9 @@ namespace Raidcore::GW2
 			ghresult.Error.c_str()
 		);
 
-		Engine::Networking::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
+		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
 
-		Engine::Networking::HttpResponse_t fbresult = raidcoreapi->Download(
+		Services::HttpResponse_t fbresult = raidcoreapi->Download(
 			GW2::Index(GW2::EPath::NexusDLL_Update),
 			"/d3d11.dll"
 		);

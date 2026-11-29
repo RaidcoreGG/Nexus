@@ -87,7 +87,8 @@ namespace Raidcore::GW2
 	{
 		static UI::CTextureLoader s_TextureApi = UI::CTextureLoader(
 			this->GetRendererCtx(),
-			GW2::Index(GW2::EPath::DIR_TEXTURES)
+			GW2::Index(GW2::EPath::DIR_TEXTURES),
+			[this](const std::string& aURL) { return this->GetHttpClient(aURL, /*disablecache=*/ true); }
 		);
 		return &s_TextureApi;
 	}
@@ -195,7 +196,7 @@ namespace Raidcore::GW2
 		return &s_MumbleReader;
 	}
 
-	Engine::Networking::CHttpClient* CContext::GetHttpClient(std::string aURL, bool aDisableCache)
+	Services::CHttpClient* CContext::GetHttpClient(std::string aURL, bool aDisableCache)
 	{
 		const std::lock_guard<std::mutex> lock(this->HttpClientMutex);
 
@@ -224,9 +225,9 @@ namespace Raidcore::GW2
 			cacheLifetime = 60 * 60; // 60 minutes
 		}
 
-		Engine::Networking::CHttpClient* client = aDisableCache
-			? new Engine::Networking::CHttpClient(baseurl)
-			: new Engine::Networking::CHttpClient(baseurl, cachedir, cacheLifetime);
+		Services::CHttpClient* client = aDisableCache
+			? new Services::CHttpClient(baseurl)
+			: new Services::CHttpClient(baseurl, cachedir, cacheLifetime);
 
 		if (this->IsHttpStopped)
 		{

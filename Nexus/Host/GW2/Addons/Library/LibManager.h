@@ -14,7 +14,7 @@
 
 #include "Engine/Loader/Loader.h"
 #include "Core/Logging/LogChannel.h"
-#include "Engine/Networking/WebRequests/WreClient.h"
+#include "Services/Networking/HttpClient.h"
 #include "LibAddon.h"
 
 namespace Raidcore::GW2
@@ -63,7 +63,7 @@ namespace Raidcore::GW2
 		Engine::CLoader*                                      Loader = nullptr;
 
 		mutable std::mutex                            Mutex;
-		std::unordered_map<std::string, Engine::Networking::CHttpClient*> Sources;
+		std::unordered_map<std::string, Services::CHttpClient*> Sources;
 		std::vector<LibraryAddon_t>                   Addons;
 	};
 }

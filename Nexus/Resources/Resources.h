@@ -8,15 +8,15 @@
 
 #pragma once
 
-#include "Core/Platform/Windows/Exe/ExePackFile.h"
+#include "Services/Resources/PackFile.h"
 
 ///----------------------------------------------------------------------------------------------------
 /// Raidcore::Resources Namespace
 ///----------------------------------------------------------------------------------------------------
 namespace Raidcore::Resources
 {
-#define PACK_FILE(name, type, path) inline constexpr Raidcore::Core::Windows::CPackFile name{ #name, Raidcore::Core::Windows::EPackFileType::type };
-#define PACK_FILE_COMPRESSED(name, type, path) inline constexpr Raidcore::Core::Windows::CPackFile name{ #name, Raidcore::Core::Windows::EPackFileType::type, Raidcore::Core::Windows::EPackFileCompression::Gzip };
+#define PACK_FILE(name, type, path) inline constexpr Raidcore::Services::CPackFile name{ #name, Raidcore::Services::EPackFileType::type };
+#define PACK_FILE_COMPRESSED(name, type, path) inline constexpr Raidcore::Services::CPackFile name{ #name, Raidcore::Services::EPackFileType::type, Raidcore::Services::EPackFileCompression::Gzip };
 #include "Resources.inc"
 #undef PACK_FILE_COMPRESSED
 #undef PACK_FILE

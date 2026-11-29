@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <windows.h>
 
-#include "Core/Preferences/PrefSetting.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
 
 namespace Raidcore::UI
@@ -69,6 +69,6 @@ namespace Raidcore::UI
 		std::unordered_map<std::string, bool*> Registry;
 
 		public:
-		Core::CSetting<bool>                         Enabled{ "CloseOnEscape", true };
+		Services::CSetting<bool>                         Enabled{ "CloseOnEscape", true };
 	};
 }

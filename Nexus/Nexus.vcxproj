@@ -18,6 +18,7 @@
     <ClCompile Include="Host\GW2\Context.cpp" />
     <ClCompile Include="Host\GW2\Hooks\Hooks.cpp" />
     <ClCompile Include="Host\GW2\Events\EvtRouter.cpp" />
+    <ClCompile Include="Host\GW2\Hooks\HkCrashFilter.cpp" />
     <ClCompile Include="Host\GW2\Hooks\HkGameWindow.cpp" />
     <ClCompile Include="Host\GW2\Updater\SelfUpdater.cpp" />
     <ClCompile Include="Engine\Cleanup\RefCleanerBase.cpp" />
@@ -28,8 +29,6 @@
     <ClCompile Include="Engine\Loader\LdrAddonBase.cpp" />
     <ClCompile Include="Engine\Inputs\RawInput\RiMessage.cpp" />
     <ClCompile Include="Engine\Loader\Loader.cpp" />
-    <ClCompile Include="Engine\Networking\WebRequests\WreCache.cpp" />
-    <ClCompile Include="Engine\Networking\WebRequests\WreConst.cpp" />
     <ClCompile Include="Host\GW2\ArcDPS\ArcApi.cpp" />
     <ClCompile Include="Host\GW2\Build\BuildInfo.cpp" />
     <ClCompile Include="Host\GW2\Inputs\GameBinds\GbApi.cpp" />
@@ -38,7 +37,6 @@
     <ClCompile Include="Engine\Inputs\InputBinds\IbCapture.cpp" />
     <ClCompile Include="Engine\Inputs\InputBinds\IbConst.cpp" />
     <ClCompile Include="Host\GW2\Addons\API\ApiBuilder.cpp" />
-    <ClCompile Include="Engine\Networking\WebRequests\WreClient.cpp" />
     <ClCompile Include="Engine\DataLink\DlApi.cpp" />
     <ClCompile Include="Host\GW2\Mumble\MblConst.cpp" />
     <ClCompile Include="Host\GW2\Main.cpp" />
@@ -100,6 +98,7 @@
     <ClInclude Include="Host\GW2\Addons\Library\LibManager.h" />
     <ClInclude Include="Host\GW2\Context.h" />
     <ClInclude Include="Host\GW2\Hooks\HkConst.h" />
+    <ClInclude Include="Host\GW2\Hooks\HkCrashFilter.h" />
     <ClInclude Include="Host\GW2\Hooks\Hooks.h" />
     <ClInclude Include="Host\GW2\Hooks\HkNotify.h" />
     <ClInclude Include="Host\GW2\Events\EvtRouter.h" />
@@ -129,8 +128,6 @@
     <ClInclude Include="Engine\Loader\LdrEnum.h" />
     <ClInclude Include="Engine\Inputs\RawInput\RiMessage.h" />
     <ClInclude Include="Engine\Loader\Loader.h" />
-    <ClInclude Include="Engine\Networking\WebRequests\WreCache.h" />
-    <ClInclude Include="Engine\Networking\WebRequests\WreConst.h" />
     <ClInclude Include="Engine\Verifier.h" />
     <ClInclude Include="Engine\Cleanup\RefCleanerBase.h" />
     <ClInclude Include="Host\GW2\ArcDPS\ArcApi.h" />
@@ -152,8 +149,6 @@
     <ClInclude Include="Host\GW2\Addons\API\ApiBuilder.h" />
     <ClInclude Include="Host\GW2\Mumble\MblConst.h" />
     <ClInclude Include="Host\GW2\Mumble\MblExtensions.h" />
-    <ClInclude Include="Engine\Networking\WebRequests\WreClient.h" />
-    <ClInclude Include="Engine\Networking\WebRequests\WreResponse.h" />
     <ClInclude Include="Host\GW2\Addons\AddConst.h" />
     <ClInclude Include="Host\GW2\Addons\AddNotify.h" />
     <ClInclude Include="Engine\DataLink\DlApi.h" />
@@ -284,7 +279,6 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <TargetName>d3d11</TargetName>
-    <LibraryPath>$(SolutionDir)thirdparty\openssl\lib\VC\static;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
@@ -313,12 +307,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)tools\compress
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Link>
-      <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MTd.lib;libcrypto64MTd.lib</AdditionalDependencies>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;winhttp.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Link>
-      <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MT.lib;libcrypto64MT.lib</AdditionalDependencies>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;winhttp.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

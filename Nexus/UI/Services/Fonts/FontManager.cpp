@@ -809,7 +809,7 @@ namespace Raidcore::UI
 		else /* create new font */
 		{
 			/* get data */
-			std::span<const uint8_t> data = Core::Windows::CPackFile(aResourceID, aResourceType, aModule).GetBytes();
+			std::span<const uint8_t> data = Services::CPackFile(aResourceID, aResourceType, aModule).GetBytes();
 
 			/* call AddFontInternal with the memory buffer */
 			this->AddFontInternal(aIdentifier, aFontSize, data, aCallback, aConfig, true);
@@ -855,7 +855,7 @@ namespace Raidcore::UI
 		IM_FREE(buffer);
 	}
 
-	void CFontManager::ReplaceFont(const char* aIdentifier, float aFontSize, const Core::Windows::CPackFile& aPackFile, ImFontConfig* aConfig)
+	void CFontManager::ReplaceFont(const char* aIdentifier, float aFontSize, const Services::CPackFile& aPackFile, ImFontConfig* aConfig)
 	{
 		this->ReplaceFont(aIdentifier, aFontSize, aPackFile.GetBytes(), aConfig);
 	}
