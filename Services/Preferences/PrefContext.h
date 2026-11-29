@@ -68,7 +68,7 @@ namespace Raidcore::Services
 		std::filesystem::path                      Path;
 
 		std::mutex                                 Mutex;
-		json                                       Store;
+		json                                       Store         = json::object();
 		std::unordered_map<std::string, ISetting*> Registry;
 		bool                                       IsInitialized = false;
 		bool                                       IsDirty       = false;
