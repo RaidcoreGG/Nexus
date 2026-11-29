@@ -21,6 +21,41 @@ namespace Raidcore::Services
 	constexpr int     HTTP_MAX_REDIRECTS  = 10;
 	constexpr wchar_t HTTP_USER_AGENT[]   = L"Raidcore";
 	constexpr char    HTTP_STOPPED_ERROR[] = "Client stopped.";
+	constexpr size_t  HTTP_ERROR_BODY_MAX  = 512;
+
+	static std::string GetStatusError(uint32_t aStatusCode, const std::string& aBody)
+	{
+		std::string error = "HTTP " + std::to_string(aStatusCode) + " " + StatusCodeToMessage(aStatusCode);
+
+		std::string excerpt;
+
+		for (char c : aBody)
+		{
+			if (c == '\r' || c == '\n' || c == '\t') { c = ' '; }
+			if (static_cast<unsigned char>(c) < 0x20) { continue; }
+			if (c == ' ' && (excerpt.empty() || excerpt.back() == ' ')) { continue; }
+
+			excerpt += c;
+		}
+
+		while (!excerpt.empty() && excerpt.back() == ' ')
+		{
+			excerpt.pop_back();
+		}
+
+		if (excerpt.length() > HTTP_ERROR_BODY_MAX)
+		{
+			excerpt.resize(HTTP_ERROR_BODY_MAX);
+
+			/* Do not cut a UTF-8 sequence in half. */
+			while (!excerpt.empty() && (static_cast<unsigned char>(excerpt.back()) & 0xC0) == 0x80) { excerpt.pop_back(); }
+			if (!excerpt.empty() && (static_cast<unsigned char>(excerpt.back()) & 0x80)) { excerpt.pop_back(); }
+
+			excerpt += "...";
+		}
+
+		return excerpt.empty() ? error : error + ". Response: " + excerpt;
+	}
 
 	static std::string GetWinHttpError(DWORD aError)
 	{
@@ -284,7 +319,7 @@ namespace Raidcore::Services
 		}
 		else if (result.StatusCode >= 400 || result.StatusCode == 304)
 		{
-			result.Error = StatusCodeToMessage(result.StatusCode);
+			result.Error = GetStatusError(result.StatusCode, result.Content);
 		}
 
 		if (this->Cache)
@@ -328,9 +363,20 @@ namespace Raidcore::Services
 		}
 
 		int64_t contentLength = -1;
+		std::string errorBody;
 
 		auto write = [&](const char* aData, size_t aLength)
 		{
+			/* An error body is kept for the log instead of ending up in the file. */
+			if (result.StatusCode != 200)
+			{
+				if (errorBody.size() <= HTTP_ERROR_BODY_MAX)
+				{
+					errorBody.append(aData, (std::min)(aLength, HTTP_ERROR_BODY_MAX + 1 - errorBody.size()));
+				}
+				return !this->IsStopped;
+			}
+
 			if (!file.Write(aData, aLength)) { return false; }
 			bytesWritten += aLength;
 			return !this->IsStopped;
@@ -338,39 +384,30 @@ namespace Raidcore::Services
 
 		if (!this->Perform(query, write, result, contentLength))
 		{
-			this->DownloadCleanup(aOutPath, query);
+			this->DownloadCleanup(aOutPath, query, result.Error);
 			return result;
-		}
-
-		bool success = true;
-
-		if (bytesWritten == 0)
-		{
-			result.Error = "No bytes were written.";
-			success = false;
-		}
-
-		if (contentLength >= 0 && bytesWritten > 0 && bytesWritten != static_cast<uint64_t>(contentLength))
-		{
-			result.Error = "Content-Length / Bytes Written mismatch.";
-			success = false;
 		}
 
 		if (result.StatusCode != 200)
 		{
-			result.Error = "Non HTTP 200 response.";
-			success = false;
+			result.Error = GetStatusError(result.StatusCode, errorBody);
 		}
-
-		if (success && !file.Commit())
+		else if (bytesWritten == 0)
+		{
+			result.Error = "No bytes were written.";
+		}
+		else if (contentLength >= 0 && bytesWritten != static_cast<uint64_t>(contentLength))
+		{
+			result.Error = "Content-Length mismatch. Expected " + std::to_string(contentLength) + " bytes, received " + std::to_string(bytesWritten) + ".";
+		}
+		else if (!file.Commit())
 		{
 			result.Error = "IO Error: Could not replace file.";
-			success = false;
 		}
 
-		if (!success)
+		if (!result.Error.empty())
 		{
-			this->DownloadCleanup(aOutPath, query);
+			this->DownloadCleanup(aOutPath, query, result.Error);
 		}
 
 		return result;
@@ -560,13 +597,14 @@ namespace Raidcore::Services
 		}
 	}
 
-	void CHttpClient::DownloadCleanup(const std::filesystem::path& aOutPath, const std::string& aQuery)
+	void CHttpClient::DownloadCleanup(const std::filesystem::path& aOutPath, const std::string& aQuery, const std::string& aError)
 	{
 		this->LogWarning(
-			"[%s] Error downloading from \"%s\" to \"%s\".",
+			"[%s] Download \"%s\" to \"%s\" failed: %s",
 			this->BaseURL.c_str(),
 			aQuery.c_str(),
-			aOutPath.string().c_str()
+			aOutPath.filename().string().c_str(),
+			aError.c_str()
 		);
 
 		try

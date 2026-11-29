@@ -49,8 +49,7 @@ namespace Raidcore::GW2
 		if (!result.Success())
 		{
 			this->LogWarning(
-				"Failed to fetch Nexus version.\n\tStatus: %s\n\tError: %s",
-				result.Status().c_str(),
+				"Failed to fetch Nexus version.\n\tError: %s",
 				result.Error.c_str()
 			);
 			return this->RemoteVersion;
@@ -60,7 +59,7 @@ namespace Raidcore::GW2
 
 		if (versionJSON.is_null())
 		{
-			this->LogWarning("Failed to fetch Nexus version. JSON was null.");
+			this->LogWarning("Failed to fetch Nexus version. Response is not valid JSON.\n\tResponse: %.512s", result.Content.c_str());
 			return this->RemoteVersion;
 		}
 
@@ -70,7 +69,7 @@ namespace Raidcore::GW2
 			versionJSON["Build"].is_null() ||
 			versionJSON["Revision"].is_null())
 		{
-			this->LogWarning("Failed to fetch Nexus version. Incomplete version info.");
+			this->LogWarning("Failed to fetch Nexus version. Incomplete version info.\n\tResponse: %.512s", result.Content.c_str());
 			return this->RemoteVersion;
 		}
 
@@ -178,8 +177,7 @@ namespace Raidcore::GW2
 		}
 
 		this->LogWarning(
-			"Failed to download Nexus update from GitHub.\n\tStatus: %s\n\tError: %s",
-			ghresult.Status().empty() ? "(null)" : ghresult.Status().c_str(),
+			"Failed to download Nexus update from GitHub.\n\tError: %s",
 			ghresult.Error.c_str()
 		);
 
@@ -196,8 +194,7 @@ namespace Raidcore::GW2
 		}
 
 		this->LogWarning(
-			"Failed to download Nexus update from fallback. (Raidcore API)\n\tStatus: %s\n\tError: %s",
-			fbresult.Status().empty() ? "(null)" : fbresult.Status().c_str(),
+			"Failed to download Nexus update from fallback. (Raidcore API)\n\tError: %s",
 			fbresult.Error.c_str()
 		);
 
@@ -222,6 +219,12 @@ namespace Raidcore::GW2
 
 		/* Fetch the version and store it in the private member field. */
 		this->GetRemoteVersion();
+
+		if (this->RemoteVersion == Core::Version_t{})
+		{
+			this->LogWarning("Update check failed: Remote version unknown. (Current: %s)", currentVersion.string().c_str());
+			return;
+		}
 
 		if (this->RemoteVersion > currentVersion)
 		{
@@ -298,6 +301,6 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		this->LogInfo("Installed Build of Nexus is up-to-date.");
+		this->LogInfo("Installed Build of Nexus is up-to-date. (Current: %s) (Remote: %s)", currentVersion.string().c_str(), this->RemoteVersion.string().c_str());
 	}
 }

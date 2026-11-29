@@ -109,8 +109,8 @@ namespace Raidcore::Services
 
 		///----------------------------------------------------------------------------------------------------
 		/// DownloadCleanup:
-		/// 	Cleans up a file after a failed download.
+		/// 	Logs aError and cleans up a file after a failed download.
 		///----------------------------------------------------------------------------------------------------
-		void DownloadCleanup(const std::filesystem::path& aOutPath, const std::string& aQuery);
+		void DownloadCleanup(const std::filesystem::path& aOutPath, const std::string& aQuery, const std::string& aError);
 	};
 }

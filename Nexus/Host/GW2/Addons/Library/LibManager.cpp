@@ -52,9 +52,8 @@ namespace Raidcore::GW2
 			if (!result.Success())
 			{
 				this->LogWarning(
-					"Failed to fetch addon library from \"%s\".\n\tStatus: %s\n\tError: %s",
+					"Failed to fetch addon library from \"%s\".\n\tError: %s",
 					url.c_str(),
-					result.Status().c_str(),
 					result.Error.c_str()
 				);
 				continue;
@@ -254,9 +253,8 @@ namespace Raidcore::GW2
 		if (!result.Success())
 		{
 			this->LogWarning(
-				"Failed to download addon from \"%s\".\n\tStatus: %s\n\tError: %s",
+				"Failed to download addon from \"%s\".\n\tError: %s",
 				release.DownloadURL.c_str(),
-				result.Status().c_str(),
 				result.Error.c_str()
 			);
 			return false;
@@ -327,9 +325,8 @@ namespace Raidcore::GW2
 		if (!result.Success())
 		{
 			this->LogWarning(
-				"Failed to resolve addon download URL for \"%s\".\n\tStatus: %s\n\tError: %s",
+				"Failed to resolve addon download URL for \"%s\".\n\tError: %s",
 				repoUrl.c_str(),
-				result.Status().c_str(),
 				result.Error.c_str()
 			);
 			return false;

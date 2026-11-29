@@ -1131,11 +1131,20 @@ namespace Raidcore::GW2
 			this->UpdateRemoteSize   = target->Size;
 			this->Flags |= EAddonFlags::UpdateAvailable;
 
-			this->LogTrace(
-				"Update available for \"%s\".\n\tLocal: %s\n\tRemote: %s",
+			this->LogInfo(
+				"Update available for \"%s\" via library.\n\tLocal: %s\n\tRemote: %s",
 				this->Location.string().c_str(),
 				this->NexusAddonDefV1->Version.string().c_str(),
 				targetVersion.string().c_str()
+			);
+		}
+		else
+		{
+			this->LogDebug(
+				"No update for \"%s\" via library.\n\tLocal: %s\n\tRemote: %s",
+				this->Location.string().c_str(),
+				this->NexusAddonDefV1->Version.string().c_str(),
+				target ? targetVersion.string().c_str() : "(no release with a valid version tag)"
 			);
 		}
 
@@ -1213,11 +1222,20 @@ namespace Raidcore::GW2
 			this->UpdateRemote = targetUrl;
 			this->Flags |= EAddonFlags::UpdateAvailable;
 
-			this->LogTrace(
-				"Update available for \"%s\".\n\tLocal: %s\n\tRemote: %s",
+			this->LogInfo(
+				"Update available for \"%s\" via GitHub.\n\tLocal: %s\n\tRemote: %s",
 				this->Location.string().c_str(),
 				this->NexusAddonDefV1->Version.string().c_str(),
 				targetVersion.string().c_str()
+			);
+		}
+		else
+		{
+			this->LogDebug(
+				"No update for \"%s\" via GitHub.\n\tLocal: %s\n\tRemote: %s",
+				this->Location.string().c_str(),
+				this->NexusAddonDefV1->Version.string().c_str(),
+				targetVersion == Core::Version_t{} ? "(no release with a valid version tag and .dll asset)" : targetVersion.string().c_str()
 			);
 		}
 	}
@@ -1284,10 +1302,18 @@ namespace Raidcore::GW2
 			this->UpdateRemote = this->NexusAddonDefV1->UpdateLink;
 			this->Flags |= EAddonFlags::UpdateAvailable;
 
-			this->LogTrace(
-				"Update available for \"%s\".\n\tLocal: %s\n\tRemote: %s",
+			this->LogInfo(
+				"Update available for \"%s\" via direct link.\n\tLocal MD5: %s\n\tRemote MD5: %s",
 				this->Location.string().c_str(),
 				this->GetMD5().string().c_str(),
+				md5.string().c_str()
+			);
+		}
+		else
+		{
+			this->LogDebug(
+				"No update for \"%s\" via direct link.\n\tMD5: %s",
+				this->Location.string().c_str(),
 				md5.string().c_str()
 			);
 		}
@@ -1418,16 +1444,23 @@ namespace Raidcore::GW2
 		this->UpdateRemoteSize = 0;
 
 		std::error_code ec;
-		bool sizeMismatch = expectedSize > 0 && std::filesystem::file_size(tmpDownload, ec) != static_cast<uintmax_t>(expectedSize);
-		bool hashMismatch = !sizeMismatch && !expectedSHA256.empty()
-			&& Core::Crypt::ToHex(Core::Crypt::SHA256FromFile(tmpDownload)) != expectedSHA256;
+		uintmax_t actualSize = expectedSize > 0 ? std::filesystem::file_size(tmpDownload, ec) : 0;
+		bool sizeMismatch = expectedSize > 0 && actualSize != static_cast<uintmax_t>(expectedSize);
+		std::string actualSHA256 = !sizeMismatch && !expectedSHA256.empty()
+			? Core::Crypt::ToHex(Core::Crypt::SHA256FromFile(tmpDownload))
+			: "";
+		bool hashMismatch = !actualSHA256.empty() && actualSHA256 != expectedSHA256;
 
 		if (ec || sizeMismatch || hashMismatch)
 		{
 			this->LogWarning(
-				"Update failed: Download of \"%s\" does not match the listed release. (%s)",
+				"Update failed: Download of \"%s\" does not match the listed release. (%s)\n\tSize: expected %lld, got %llu\n\tSHA256: expected %s, got %s",
 				this->UpdateRemote.c_str(),
-				this->Location.string().c_str()
+				this->Location.string().c_str(),
+				expectedSize,
+				ec ? 0ull : static_cast<unsigned long long>(actualSize),
+				expectedSHA256.empty() ? "(none)" : expectedSHA256.c_str(),
+				actualSHA256.empty() ? "(not checked)" : actualSHA256.c_str()
 			);
 
 			try

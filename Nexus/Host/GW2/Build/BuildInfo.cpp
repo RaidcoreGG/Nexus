@@ -35,8 +35,7 @@ namespace Raidcore::GW2
 		{
 			Core::LogWarning(
 				"GW2 BuildInfo",
-				"Failed to fetch game build.\n\tStatus: %s\n\tError: %s",
-				result.Status().c_str(),
+				"Failed to fetch game build.\n\tError: %s",
 				result.Error.c_str()
 			);
 			return s_GameBuild;
