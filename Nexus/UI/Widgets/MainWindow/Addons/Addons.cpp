@@ -111,6 +111,12 @@ namespace Raidcore::UI
 		static UI::CTextureLoader* texapi   = ctx->GetTextureService();
 		static CAlerts*        alertctx = uictx->GetAlerts();
 
+		static Texture_t* s_FavoriteIcon    = texapi->GetOrCreate("ICON_FAVORITE",    Resources::IconFavorite);
+		static Texture_t* s_CanFavoriteIcon = texapi->GetOrCreate("ICON_CANFAVORITE", Resources::IconCanFavorite);
+
+		if (!s_FavoriteIcon)    { s_FavoriteIcon    = texapi->GetOrCreate("ICON_FAVORITE",    Resources::IconFavorite); }
+		if (!s_CanFavoriteIcon) { s_CanFavoriteIcon = texapi->GetOrCreate("ICON_CANFAVORITE", Resources::IconCanFavorite); }
+
 		/* For the status bar, data will be set within the child.*/
 		bool drawStatusBar = false;
 		ImVec2 statusBarPosBegin;
@@ -122,6 +128,8 @@ namespace Raidcore::UI
 		{
 			ImGuiWindow* wnd = ImGui::GetCurrentWindow();
 			drawlist = wnd->DrawList;
+			/* Must stay true while the favorite button is held, otherwise it vanishes before the click completes. */
+			bool isHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
 			statusBarPosBegin = ImVec2(wnd->Pos.x, wnd->Pos.y);
 			statusBarPosEnd = ImVec2(wnd->Pos.x + stateBarWidth, wnd->Pos.y + wnd->Size.y);
 			statusBarCol = ImColor(85, 85, 85, 255);
@@ -168,6 +176,25 @@ namespace Raidcore::UI
 				{
 					ImGui::PushItemWidth(infoAreaWidth);
 					ImGui::TextWrapped(aAddonData.GetDesc().c_str());
+				}
+
+				/* Favorite */
+				GW2::Config_t* config = aAddonData.Addon ? aAddonData.Addon->GetConfig() : nullptr;
+				Texture_t* favTex = (config && config->IsFavorite) ? s_FavoriteIcon : s_CanFavoriteIcon;
+
+				if (config && favTex && (config->IsFavorite || isHovered))
+				{
+					float btnSz = ImGui::GetFontSize() * 1.5f;
+
+					ImGui::SetCursorPos(ImVec2(infoAreaWidth - btnSz, 0));
+					ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+					if (ImGui::IconButton(favTex->Resource, ImVec2(btnSz, btnSz)))
+					{
+						config->IsFavorite = !config->IsFavorite;
+						cfgmgr->SaveConfigs();
+						this->Invalidate();
+					}
+					ImGui::PopStyleVar();
 				}
 			}
 			ImGui::EndChild();
@@ -231,6 +258,14 @@ namespace Raidcore::UI
 		if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
 		{
 			this->AddonContextMenu.SetContent(aAddonData);
+		}
+
+		if (drawStatusBar && aAddonData.IsHovered && ImGui::IsMouseHoveringRect(statusBarPosBegin, statusBarPosEnd)
+			&& aAddonData.Addon && aAddonData.Addon->IsVersionDisabled())
+		{
+			ImGui::BeginTooltip();
+			ImGui::TextUnformatted(Lang::Addons::DisabledUntilUpdateHint.Text());
+			ImGui::EndTooltip();
 		}
 	}
 

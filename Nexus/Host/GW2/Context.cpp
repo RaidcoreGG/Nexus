@@ -8,7 +8,9 @@
 
 #include "Context.h"
 
+#include <cstdint>
 #include <psapi.h>
+#include <stdexcept>
 
 #include "Build/Branch.h"
 #include "Core/Platform/Common/Path.h"
@@ -286,8 +288,15 @@ namespace Raidcore::GW2
 					{
 						try
 						{
-							uint32_t sig = std::stoi(addonsig, nullptr, 0);
-							cfgwhitelist.push_back(sig);
+							/* 64-bit parse accepts both negative decimal (legacy signed input) and unsigned hex. */
+							long long sig = std::stoll(addonsig, nullptr, 0);
+
+							if (sig < INT32_MIN || sig > UINT32_MAX)
+							{
+								throw std::out_of_range("signature exceeds 32 bits");
+							}
+
+							cfgwhitelist.push_back(static_cast<uint32_t>(sig));
 						}
 						catch (const std::invalid_argument& e)
 						{

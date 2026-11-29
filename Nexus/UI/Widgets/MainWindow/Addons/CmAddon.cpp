@@ -10,6 +10,7 @@
 
 #include "imgui/imgui.h"
 
+#include "Host/GW2/Context.h"
 #include "CtlAddonToggle.h"
 
 namespace Raidcore::UI
@@ -22,9 +23,13 @@ namespace Raidcore::UI
 			{
 				if (!this->Data->Addon->IsVersionDisabled())
 				{
-					if (ImGui::Selectable(Lang::Addons::DisableUntilUpdate.Text()))
+					GW2::Config_t* config = this->Data->Addon->GetConfig();
+
+					if (config && ImGui::Selectable(Lang::Addons::DisableUntilUpdate.Text()))
 					{
-						// TODO: Config disable version
+						config->DisableVersion = this->Data->Addon->GetMD5().string();
+						this->Data->Addon->Unload();
+						GW2::CContext::GetContext()->GetCfgMgr()->SaveConfigs();
 					}
 				}
 
