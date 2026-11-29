@@ -235,7 +235,11 @@ namespace Raidcore::GW2
 			);
 
 			/* Downloads the update to d3d11.dll.update. */
-			this->DownloadUpdate();
+			if (!this->DownloadUpdate())
+			{
+				this->LogWarning("Nexus update failed: Could not download the update. (Current: %s) (Remote: %s)", currentVersion.string().c_str(), this->RemoteVersion.string().c_str());
+				return;
+			}
 
 			/* Try renaming .dll to .dll.old. */
 			try
