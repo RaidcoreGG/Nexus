@@ -83,6 +83,12 @@
     <ClCompile Include="src\Core\Preferences\PrefContext.cpp" />
     <ClCompile Include="src\UI\Textures\TxLoader.cpp" />
     <ClCompile Include="thirdparty\pugixml\pugixml.cpp" />
+    <ClCompile Include="thirdparty\zlib\adler32.c" />
+    <ClCompile Include="thirdparty\zlib\crc32.c" />
+    <ClCompile Include="thirdparty\zlib\inffast.c" />
+    <ClCompile Include="thirdparty\zlib\inflate.c" />
+    <ClCompile Include="thirdparty\zlib\inftrees.c" />
+    <ClCompile Include="thirdparty\zlib\zutil.c" />
     <ClCompile Include="src\UI\Controls\CtlContextMenu.cpp" />
     <ClCompile Include="src\UI\Controls\CtlModal.cpp" />
     <ClCompile Include="src\UI\Controls\CtlSubWindow.cpp" />
@@ -529,12 +535,16 @@
       <ModuleDefinitionFile>src\Proxy\Proxy.def</ModuleDefinitionFile>
       <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MTd.lib;libcrypto64MTd.lib</AdditionalDependencies>
     </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir)Resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <PreBuildEvent>
       <Command>CALL "$(SolutionDir)Scripts\branch.bat" "$(SolutionDir)src"
 CALL "$(SolutionDir)Scripts\commithash.bat" "$(SolutionDir)src"
 CALL "$(SolutionDir)Scripts\version.bat" "$(SolutionDir)src"
 CALL "$(SolutionDir)Scripts\remoteurl.bat" "$(SolutionDir)src"
-powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\generate-locale-ids.ps1"</Command>
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\generate-locale-ids.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\compress-resources.ps1" -OutDir "$(IntDir)Resources"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>
@@ -569,12 +579,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\generat
       <ModuleDefinitionFile>src\Proxy\Proxy.def</ModuleDefinitionFile>
       <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MT.lib;libcrypto64MT.lib</AdditionalDependencies>
     </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir)Resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <PreBuildEvent>
       <Command>CALL "$(SolutionDir)Scripts\branch.bat" "$(SolutionDir)src"
 CALL "$(SolutionDir)Scripts\commithash.bat" "$(SolutionDir)src"
 CALL "$(SolutionDir)Scripts\version.bat" "$(SolutionDir)src"
 CALL "$(SolutionDir)Scripts\remoteurl.bat" "$(SolutionDir)src"
-powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\generate-locale-ids.ps1"</Command>
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\generate-locale-ids.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)tools\compress-resources.ps1" -OutDir "$(IntDir)Resources"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>

@@ -31,6 +31,15 @@ namespace Raidcore::Core::Windows
 	};
 
 	///----------------------------------------------------------------------------------------------------
+	/// EPackFileCompression Enumeration
+	///----------------------------------------------------------------------------------------------------
+	enum class EPackFileCompression : uint32_t
+	{
+		None,
+		Gzip
+	};
+
+	///----------------------------------------------------------------------------------------------------
 	/// CPackFile Class
 	/// 	A file embedded as a PE resource. Usable at any time, no initialization required.
 	///----------------------------------------------------------------------------------------------------
@@ -41,11 +50,12 @@ namespace Raidcore::Core::Windows
 		/// ctor
 		/// 	Named entry. A null module refers to the module this code is linked into.
 		///----------------------------------------------------------------------------------------------------
-		constexpr CPackFile(const char* aName, EPackFileType aType, HMODULE aModule = nullptr)
+		constexpr CPackFile(const char* aName, EPackFileType aType, EPackFileCompression aCompression = EPackFileCompression::None, HMODULE aModule = nullptr)
 		{
-			this->Name   = aName;
-			this->Type   = aType;
-			this->Module = aModule;
+			this->Name        = aName;
+			this->Type        = aType;
+			this->Compression = aCompression;
+			this->Module      = aModule;
 		}
 
 		///----------------------------------------------------------------------------------------------------
@@ -59,13 +69,15 @@ namespace Raidcore::Core::Windows
 		/// GetBytes:
 		/// 	Returns the contents of the entry, or an empty span if it does not exist.
 		/// 	The memory is owned by the module and stays valid as long as it is loaded.
+		/// 	Compressed entries are inflated on first access, later calls return the same memory.
 		///----------------------------------------------------------------------------------------------------
 		std::span<const uint8_t> GetBytes() const;
 
 		private:
-		LPCSTR        Name         = nullptr; /* String name, or an ID via MAKEINTRESOURCE. */
-		EPackFileType Type         = EPackFileType::Binary;
-		LPCSTR        ResourceType = nullptr; /* Overrides Type, set for entries by ID. */
-		HMODULE       Module       = nullptr;
+		LPCSTR               Name         = nullptr; /* String name, or an ID via MAKEINTRESOURCE. */
+		EPackFileType        Type         = EPackFileType::Binary;
+		EPackFileCompression Compression  = EPackFileCompression::None;
+		LPCSTR               ResourceType = nullptr; /* Overrides Type, set for entries by ID. */
+		HMODULE              Module       = nullptr;
 	};
 }
