@@ -19,7 +19,6 @@
 namespace Raidcore::Services
 {
 	constexpr int     HTTP_MAX_REDIRECTS  = 10;
-	constexpr wchar_t HTTP_USER_AGENT[]   = L"Raidcore";
 	constexpr char    HTTP_STOPPED_ERROR[] = "Client stopped.";
 	constexpr size_t  HTTP_ERROR_BODY_MAX  = 512;
 
@@ -117,7 +116,7 @@ namespace Raidcore::Services
 		return aStatusCode == 301 || aStatusCode == 302 || aStatusCode == 303 || aStatusCode == 307 || aStatusCode == 308;
 	}
 
-	CHttpClient::CHttpClient(std::string aBaseURL, std::filesystem::path aCacheDirectory, uint32_t aCacheLifetime) : Core::ILogChannel("Networking")
+	CHttpClient::CHttpClient(std::string aBaseURL, std::filesystem::path aCacheDirectory, uint32_t aCacheLifetime, std::string aUserAgent) : Core::ILogChannel("Networking")
 	{
 		this->BaseURL = Core::Url::GetBase(aBaseURL); /* Sanitize the URL. */
 
@@ -137,12 +136,14 @@ namespace Raidcore::Services
 			std::wstring host(components.lpszHostName, components.dwHostNameLength);
 			this->IsSecure = components.nScheme == INTERNET_SCHEME_HTTPS;
 
-			this->Session = ::WinHttpOpen(HTTP_USER_AGENT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+			std::wstring userAgent = Core::Str::ToWString(aUserAgent);
+
+			this->Session = ::WinHttpOpen(userAgent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
 
 			/* Automatic proxy needs Windows 8.1, older systems and some Wine versions reject it. */
 			if (!this->Session)
 			{
-				this->Session = ::WinHttpOpen(HTTP_USER_AGENT, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+				this->Session = ::WinHttpOpen(userAgent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
 			}
 
 			if (this->Session)
@@ -168,10 +169,11 @@ namespace Raidcore::Services
 		}
 
 		this->LogDebug(
-			"CHttpClient(BaseURL: %s, CacheDirectory: %s, CacheLifetime: %d)",
+			"CHttpClient(BaseURL: %s, CacheDirectory: %s, CacheLifetime: %d, UserAgent: %s)",
 			this->BaseURL.c_str(),
 			aCacheDirectory.string().c_str(),
-			aCacheLifetime
+			aCacheLifetime,
+			aUserAgent.c_str()
 		);
 
 		/* If caching is enabled. */

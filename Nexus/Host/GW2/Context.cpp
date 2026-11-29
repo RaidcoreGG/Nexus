@@ -227,9 +227,11 @@ namespace Raidcore::GW2
 			cacheLifetime = 60 * 60; // 60 minutes
 		}
 
+		std::string userAgent = "Raidcore/Nexus " + this->GetVersion().string();
+
 		Services::CHttpClient* client = aDisableCache
-			? new Services::CHttpClient(baseurl)
-			: new Services::CHttpClient(baseurl, cachedir, cacheLifetime);
+			? new Services::CHttpClient(baseurl, {}, 0, userAgent)
+			: new Services::CHttpClient(baseurl, cachedir, cacheLifetime, userAgent);
 
 		if (this->IsHttpStopped)
 		{

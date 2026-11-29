@@ -36,11 +36,13 @@ namespace Raidcore::Services
 		/// 	- aBaseURL: URL base for the client.
 		/// 	- aCacheDirectory: Directory which will contain the cached requests.
 		/// 	- aCacheLifetime: Lifetime of a cache entry in seconds.
+		/// 	- aUserAgent: Value of the "User-Agent" header sent with every request.
 		///----------------------------------------------------------------------------------------------------
 		CHttpClient(
 			std::string           aBaseURL,
 			std::filesystem::path aCacheDirectory = {},
-			uint32_t              aCacheLifetime  = 0
+			uint32_t              aCacheLifetime  = 0,
+			std::string           aUserAgent      = "Raidcore"
 		);
 
 		///----------------------------------------------------------------------------------------------------
