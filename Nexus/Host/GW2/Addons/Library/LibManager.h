@@ -10,6 +10,8 @@
 
 #include <mutex>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "Engine/Loader/Loader.h"
@@ -37,33 +39,72 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// Update:
-		/// 	Updates the library addon definitions from the available sources.
+		/// 	Updates the library addon definitions and categories from the available sources.
 		///----------------------------------------------------------------------------------------------------
 		void Update();
 
 		///----------------------------------------------------------------------------------------------------
 		/// AddSource:
-		/// 	Adds a source for library addons definitions.
+		/// 	Adds a source for library addons definitions. Entries listed by several sources are merged.
 		///----------------------------------------------------------------------------------------------------
 		void AddSource(std::string aURL);
 
 		///----------------------------------------------------------------------------------------------------
-		/// Install:
-		/// 	Installs the addon.
+		/// SetCategorySource:
+		/// 	Sets the source for the addon categories.
 		///----------------------------------------------------------------------------------------------------
-		void Install(uint32_t aSignature);
+		void SetCategorySource(std::string aURL);
+
+		///----------------------------------------------------------------------------------------------------
+		/// Install:
+		/// 	Installs the addons on a worker task, in the given order. Dependencies are not added.
+		///----------------------------------------------------------------------------------------------------
+		void Install(const std::vector<uint32_t>& aSignatures);
+
+		///----------------------------------------------------------------------------------------------------
+		/// IsInstalling:
+		/// 	Returns true if the addon is currently being installed.
+		///----------------------------------------------------------------------------------------------------
+		bool IsInstalling(uint32_t aSignature) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetLibrary:
-		/// 	Returns a copy of the library.
+		/// 	Returns a copy of the addons Nexus loads, everything except ArcDPS extensions.
 		///----------------------------------------------------------------------------------------------------
 		std::vector<LibraryAddon_t> GetLibrary() const;
 
-		private:
-		Engine::CLoader*                                      Loader = nullptr;
+		///----------------------------------------------------------------------------------------------------
+		/// GetExtensions:
+		/// 	Returns a copy of the addons that extend the given parent addon.
+		///----------------------------------------------------------------------------------------------------
+		std::vector<LibraryAddon_t> GetExtensions(uint32_t aParentSignature) const;
 
-		mutable std::mutex                            Mutex;
+		///----------------------------------------------------------------------------------------------------
+		/// GetCategories:
+		/// 	Returns a copy of the addon categories.
+		///----------------------------------------------------------------------------------------------------
+		std::vector<LibraryCategory_t> GetCategories() const;
+
+		private:
+		Engine::CLoader*                                        Loader = nullptr;
+
+		mutable std::mutex                                      Mutex;
 		std::unordered_map<std::string, Services::CHttpClient*> Sources;
-		std::vector<LibraryAddon_t>                   Addons;
+		std::string                                      CategorySource;
+		std::vector<LibraryAddon_t>                      Addons;
+		std::vector<LibraryCategory_t>                   Categories;
+		std::unordered_set<uint32_t>                     Installing;
+
+		///----------------------------------------------------------------------------------------------------
+		/// InstallInternal:
+		/// 	Downloads and installs the library entry. Blocking.
+		///----------------------------------------------------------------------------------------------------
+		bool InstallInternal(const LibraryAddon_t& aAddon);
+
+		///----------------------------------------------------------------------------------------------------
+		/// ResolveGitHubRelease:
+		/// 	Fallback for entries without a listed release, resolves the latest .dll asset via the GitHub API.
+		///----------------------------------------------------------------------------------------------------
+		bool ResolveGitHubRelease(const LibraryAddon_t& aAddon, LibraryRelease_t& aOutRelease);
 	};
 }

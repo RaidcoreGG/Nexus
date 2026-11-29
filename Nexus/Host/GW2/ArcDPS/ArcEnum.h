@@ -12,6 +12,9 @@
 
 namespace Raidcore::GW2::ArcDPS
 {
+	/* ArcDPS' addon signature, also the parent of its extensions in the addon library. */
+	constexpr uint32_t SIGNATURE = 0xFFF694D1;
+
 	///----------------------------------------------------------------------------------------------------
 	/// EAddExtResult Enumeration
 	///----------------------------------------------------------------------------------------------------

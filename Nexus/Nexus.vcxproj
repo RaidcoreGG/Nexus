@@ -49,6 +49,7 @@
     <ClCompile Include="Host\GW2\Mumble\MblReader.cpp" />
     <ClCompile Include="Proxy\PxyD3D11.cpp" />
     <ClCompile Include="UI\Textures\TxLoader.cpp" />
+    <ClCompile Include="UI\Controls\CtlBadge.cpp" />
     <ClCompile Include="UI\Controls\CtlContextMenu.cpp" />
     <ClCompile Include="UI\Controls\CtlModal.cpp" />
     <ClCompile Include="UI\Controls\CtlSubWindow.cpp" />
@@ -72,6 +73,7 @@
     <ClCompile Include="UI\Widgets\MainWindow\About\About.cpp" />
     <ClCompile Include="UI\Widgets\MainWindow\Addons\Addons.cpp" />
     <ClCompile Include="UI\Widgets\MainWindow\Addons\CmAddon.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Addons\InstallConfirmationModal.cpp" />
     <ClCompile Include="UI\Widgets\MainWindow\Addons\LoadConfirmationModal.cpp" />
     <ClCompile Include="UI\Widgets\MainWindow\Addons\UninstallConfirmationModal.cpp" />
     <ClCompile Include="UI\Widgets\MainWindow\Binds\Binds.cpp" />
@@ -173,6 +175,7 @@
     <ClInclude Include="UI\Textures\TxTexture.h" />
     <ClInclude Include="UI\Textures\TxLoader.h" />
     <ClInclude Include="UI\Controls\Control.h" />
+    <ClInclude Include="UI\Controls\CtlBadge.h" />
     <ClInclude Include="UI\Controls\CtlContextMenu.h" />
     <ClInclude Include="UI\Controls\CtlModal.h" />
     <ClInclude Include="UI\Controls\CtlSubWindow.h" />
@@ -206,6 +209,7 @@
     <ClInclude Include="UI\Widgets\MainWindow\Addons\Addons.h" />
     <ClInclude Include="UI\Widgets\MainWindow\Addons\CmAddon.h" />
     <ClInclude Include="UI\Widgets\MainWindow\Addons\CtlAddonToggle.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\InstallConfirmationModal.h" />
     <ClInclude Include="UI\Widgets\MainWindow\Addons\LoadConfirmationModal.h" />
     <ClInclude Include="UI\Widgets\MainWindow\Addons\UninstallConfirmationModal.h" />
     <ClInclude Include="UI\Widgets\MainWindow\Binds\Binds.h" />

@@ -30,33 +30,28 @@ namespace Raidcore::UI
 		std::unordered_map<std::string, UI::InputBindPacked_t> InputBinds;
 		UI::GUI_RENDER                                         OptionsRender;
 
-		bool                                               IsHovered;
+		/* Unix timestamp: the library's last update if listed, else when the file last changed. 0 if unknown. */
+		long long                                              LastUpdated = 0;
+
+		/* Another installed file has the same signature and this one is not loaded; the loader refuses it. */
+		bool                                                   IsDuplicate = false;
 
 		inline std::string GetUniqueID() const
 		{
-			/* Unique id. */
-			std::string id;
-
-			if (this->GetSig() != 0)
+			/* Installed addons by file: two files can carry the same signature (a duplicate), their rows,
+			   selection and buttons must not share an id. */
+			if (this->Addon)
 			{
-				/* Use addon signature. */
-				id = std::format("0x{:08X}", this->GetSig());
-			}
-			else
-			{
-				if (this->Addon)
-				{
-					/* Use addon file location. */
-					id = this->Addon->GetLocation().string();
-				}
-				else
-				{
-					/* This should not be possible. */
-					throw "Unreachable code.";
-				}
+				return this->Addon->GetLocation().string();
 			}
 
-			return id;
+			if (this->HasLibDef)
+			{
+				return std::format("0x{:08X}", this->LibraryDef.Signature);
+			}
+
+			/* This should not be possible. */
+			throw "Unreachable code.";
 		}
 
 		inline uint32_t GetSig() const

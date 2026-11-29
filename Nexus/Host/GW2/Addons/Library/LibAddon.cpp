@@ -8,59 +8,175 @@
 
 #include "LibAddon.h"
 
+#include <cstdio>
+#include <ctime>
+
+#include "Core/Basics/Str.h"
+
 namespace Raidcore::GW2
 {
-	constexpr const char* K_SIGNATURE   = "id";
-	constexpr const char* K_NAME        = "name";
-	constexpr const char* K_AUTHOR      = "author";
-	constexpr const char* K_DESCRIPTION = "description";
-	constexpr const char* K_DOWNLOADURL = "download";
-	constexpr const char* K_POLICY      = "addon_policy_tier";
-	constexpr const char* K_FILENAME    = "filename";
-
-	LibraryAddon_t::LibraryAddon_t(json& aJson)
+	template <typename T>
+	static void ReadValue(const json& aJson, const char* aKey, T& aOut)
 	{
-		this->Signature        = 0;
-		this->Name             = "(null)";
-		this->Author           = "(null)";
-		this->Description      = "(null)";
-		this->DownloadURL      = "(null)";
-		this->PolicyTier       = 0;
-		this->FriendlyFilename = "";
+		auto it = aJson.find(aKey);
 
-		if (!aJson[K_SIGNATURE].is_null())
+		if (it == aJson.end() || it->is_null()) { return; }
+
+		try
 		{
-			aJson[K_SIGNATURE].get_to(this->Signature);
+			it->get_to(aOut);
+		}
+		catch (...) {}
+	}
+
+	/* Parses "YYYY-MM-DDTHH:MM:SS[.fff](Z|+HH:MM|-HH:MM)" to a unix timestamp, 0 on failure. */
+	static long long ReadTimestamp(const json& aJson, const char* aKey)
+	{
+		std::string str;
+		ReadValue(aJson, aKey, str);
+
+		std::tm tm{};
+		if (sscanf_s(str.c_str(), "%d-%d-%dT%d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec) != 6)
+		{
+			return 0;
 		}
 
-		if (!aJson[K_NAME].is_null())
+		tm.tm_year -= 1900;
+		tm.tm_mon  -= 1;
+
+		long long timestamp = _mkgmtime(&tm);
+
+		if (timestamp < 0) { return 0; }
+
+		size_t tz = str.find_first_of("+-", 19);
+
+		if (tz != std::string::npos)
 		{
-			aJson[K_NAME].get_to(this->Name);
+			int hours = 0;
+			int minutes = 0;
+
+			if (sscanf_s(str.c_str() + tz + 1, "%d:%d", &hours, &minutes) == 2)
+			{
+				long long offset = (hours * 60LL + minutes) * 60LL;
+				timestamp += str[tz] == '+' ? -offset : offset;
+			}
 		}
 
-		if (!aJson[K_AUTHOR].is_null())
+		return timestamp;
+	}
+
+	LibraryRelease_t::LibraryRelease_t(const json& aJson)
+	{
+		ReadValue(aJson, "tag",          this->Tag);
+		ReadValue(aJson, "version",      this->Version);
+		ReadValue(aJson, "download_url", this->DownloadURL);
+		ReadValue(aJson, "file_name",    this->FileName);
+		ReadValue(aJson, "size",         this->Size);
+		ReadValue(aJson, "sha256",       this->SHA256);
+
+		this->SHA256 = Core::Str::ToLower(this->SHA256);
+	}
+
+	LibraryAddon_t::LibraryAddon_t(const json& aJson)
+	{
+		this->Name        = "(null)";
+		this->Author      = "(null)";
+		this->Description = "(null)";
+		this->DownloadURL = "(null)";
+
+		if (!aJson.is_object()) { return; }
+
+		ReadValue(aJson, "id",          this->Signature);
+		ReadValue(aJson, "name",        this->Name);
+		ReadValue(aJson, "author",      this->Author);
+		ReadValue(aJson, "description", this->Description);
+		ReadValue(aJson, "download",    this->DownloadURL);
+		ReadValue(aJson, "filename",    this->FriendlyFilename);
+		ReadValue(aJson, "tags",        this->Tags);
+		ReadValue(aJson, "parent",      this->Parent);
+
+		std::vector<std::string> classification;
+		ReadValue(aJson, "classification", classification);
+
+		for (const std::string& flag : classification)
 		{
-			aJson[K_AUTHOR].get_to(this->Author);
+			if      (flag == "MacroUsage")   { this->Classification = this->Classification | ELibraryClassification::MacroUsage;   }
+			else if (flag == "MemoryAccess") { this->Classification = this->Classification | ELibraryClassification::MemoryAccess; }
+			else if (flag == "GenAIUsage")   { this->Classification = this->Classification | ELibraryClassification::GenAIUsage;   }
 		}
 
-		if (!aJson[K_DESCRIPTION].is_null())
+		auto deps = aJson.find("dependencies");
+
+		if (deps != aJson.end() && deps->is_array())
 		{
-			aJson[K_DESCRIPTION].get_to(this->Description);
+			for (const json& dep : *deps)
+			{
+				if (!dep.is_object()) { continue; }
+
+				LibraryDependency_t dependency{};
+				ReadValue(dep, "id", dependency.Signature);
+
+				std::string type;
+				ReadValue(dep, "type", type);
+				dependency.IsRequired = type == "Required";
+
+				if (dependency.Signature != 0)
+				{
+					this->Dependencies.push_back(dependency);
+				}
+			}
 		}
 
-		if (!aJson[K_DOWNLOADURL].is_null())
+		auto release = aJson.find("latest_release");
+
+		if (release != aJson.end() && release->is_object())
 		{
-			aJson[K_DOWNLOADURL].get_to(this->DownloadURL);
+			this->LatestRelease = LibraryRelease_t(*release);
+			this->HasRelease = this->LatestRelease.IsValid();
 		}
 
-		if (!aJson[K_POLICY].is_null())
+		auto prerelease = aJson.find("latest_prerelease");
+
+		if (prerelease != aJson.end() && prerelease->is_object())
 		{
-			aJson[K_POLICY].get_to(this->PolicyTier);
+			this->LatestPrerelease = LibraryRelease_t(*prerelease);
+			this->HasPrerelease = this->LatestPrerelease.IsValid();
 		}
 
-		if (!aJson[K_FILENAME].is_null())
+		ReadValue(aJson, "download_count", this->DownloadCount);
+		this->CreationDate = ReadTimestamp(aJson, "creation_date");
+		this->LastUpdated  = ReadTimestamp(aJson, "last_updated");
+
+		ReadValue(aJson, "page_url",    this->PageURL);
+		ReadValue(aJson, "website_url", this->WebsiteURL);
+		ReadValue(aJson, "discord_url", this->DiscordURL);
+		ReadValue(aJson, "patreon_url", this->PatreonURL);
+		ReadValue(aJson, "kofi_url",    this->KofiURL);
+	}
+
+	LibraryCategory_t::LibraryCategory_t(const json& aJson)
+	{
+		if (!aJson.is_object()) { return; }
+
+		ReadValue(aJson, "name",        this->Name);
+		ReadValue(aJson, "slug",        this->Slug);
+		ReadValue(aJson, "description", this->Description);
+		ReadValue(aJson, "addon_count", this->AddonCount);
+		ReadValue(aJson, "page_url",    this->PageURL);
+
+		std::string color;
+		ReadValue(aJson, "color", color);
+
+		if (color.length() == 7 && color[0] == '#')
 		{
-			aJson[K_FILENAME].get_to(this->FriendlyFilename);
+			char* end = nullptr;
+			unsigned long value = strtoul(color.c_str() + 1, &end, 16);
+
+			if (end && *end == '\0')
+			{
+				this->Color = static_cast<uint32_t>(value);
+				this->HasColor = true;
+			}
 		}
 	}
 }

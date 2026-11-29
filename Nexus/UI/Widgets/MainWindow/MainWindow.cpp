@@ -76,7 +76,8 @@ namespace Raidcore::UI
 		GW2::CContext*             ctx    = GW2::CContext::GetContext();
 		Engine::Input::CInputBindApi* ibapi  = ctx->GetInputBindApi();
 
-		CAddonsWindow*  addonsWnd  = new CAddonsWindow();
+		CAddonsWindow*  addonsWnd  = new CAddonsWindow(EAddonsPage::Installed);
+		CAddonsWindow*  libraryWnd = new CAddonsWindow(EAddonsPage::Library);
 		COptionsWindow* optionsWnd = new COptionsWindow();
 		CBindsWindow*   bindsWNd   = new CBindsWindow();
 		CLogWindow*     logWnd     = new CLogWindow();
@@ -85,6 +86,7 @@ namespace Raidcore::UI
 		Core::CLogApi::Get()->Register(logWnd);
 
 		this->AddWindow(addonsWnd);
+		this->AddWindow(libraryWnd);
 		this->AddWindow(optionsWnd);
 		this->AddWindow(bindsWNd);
 		this->AddWindow(logWnd);

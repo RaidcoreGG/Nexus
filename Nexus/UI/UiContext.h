@@ -48,6 +48,9 @@ namespace Raidcore::UI
 	constexpr const char* KB_MUMBLEOVERLAY   = "KB_MUMBLEOVERLAY";
 	constexpr const char* KB_TOGGLEHIDEUI    = "KB_TOGGLEHIDEUI";
 
+	/* FONT_DEFAULT_BIG is the default font at this multiple of its size, the same ratio as the Menomonia fonts. */
+	constexpr float       FONT_BIG_SCALE     = 4.0f / 3.0f;
+
 	///----------------------------------------------------------------------------------------------------
 	/// CUiContext Class
 	///----------------------------------------------------------------------------------------------------
@@ -171,6 +174,12 @@ namespace Raidcore::UI
 		UI::CFontManager* GetFontManager();
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetFontDefaultBig:
+		/// 	Returns the default font at a heading size, nullptr until it is built.
+		///----------------------------------------------------------------------------------------------------
+		ImFont* GetFontDefaultBig();
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetEscapeClosingService:
 		/// 	Returns the escape-closing service.
 		///----------------------------------------------------------------------------------------------------
@@ -226,6 +235,7 @@ namespace Raidcore::UI
 
 		/* UI Services */
 		UI::CFontManager*           FontManager;
+		ImFont*                     FontDefaultBig = nullptr;
 		UI::CEscapeClosing*         EscapeClose;
 		UI::CScaling*               Scaling;
 		CUiInput*               Input;

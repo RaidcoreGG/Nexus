@@ -15,6 +15,7 @@
 #include <windows.h>
 
 #include "Host/GW2/Addons/API/ApiBuilder.h"
+#include "Host/GW2/Addons/Library/LibAddon.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
@@ -1009,6 +1010,23 @@ namespace Raidcore::GW2
 			return;
 		}
 
+		this->UpdateRemoteSHA256.clear();
+		this->UpdateRemoteSize = 0;
+
+		/* The library is the source of truth for listed addons, the provider and update link are the fallback. */
+		bool isSelfUpdating = this->NexusAddonDefV1->Provider == EUpdateProvider::Self;
+
+		if (!isSelfUpdating && this->CheckUpdateViaLibrary())
+		{
+			this->LastCheckedTimestamp = now;
+
+			if (this->IsUpdateAvailable() && this->ShouldUpdate())
+			{
+				this->Update();
+			}
+			return;
+		}
+
 		switch (this->NexusAddonDefV1->Provider)
 		{
 			case EUpdateProvider::Raidcore:
@@ -1039,6 +1057,89 @@ namespace Raidcore::GW2
 		{
 			this->Update();
 		}
+	}
+
+	bool CAddon::CheckUpdateViaLibrary()
+	{
+		GW2::CContext* context = GW2::CContext::GetContext();
+
+		Services::CHttpClient* client = context->GetHttpClient("https://api.raidcore.gg");
+
+		Services::HttpResponse_t response = client->Get(std::format("/addons/0x{:08X}", static_cast<uint32_t>(this->GetSignature())));
+
+		/* 404 means the addon is not listed. */
+		if (!response.Success())
+		{
+			if (response.StatusCode != 404)
+			{
+				this->LogWarning(
+					"Update check via the addon library failed for \"%s\".\n\tError: %s",
+					this->Location.string().c_str(),
+					response.Error.c_str()
+				);
+			}
+			return false;
+		}
+
+		LibraryAddon_t listing(response.ContentJSON());
+
+		if (listing.Signature != static_cast<uint32_t>(this->GetSignature()))
+		{
+			return false;
+		}
+
+		if (!listing.HasRelease && !listing.HasPrerelease)
+		{
+			this->LogDebug("Library lists no installable release, using the update link. (%s)", this->Location.string().c_str());
+			return false;
+		}
+
+		Config_t* config = this->GetConfig();
+
+		const LibraryRelease_t* target = nullptr;
+		Core::Version_t targetVersion{};
+
+		auto consider = [&](const LibraryRelease_t& aRelease)
+		{
+			try
+			{
+				Core::Version_t version(aRelease.Tag);
+
+				if (!target || version > targetVersion)
+				{
+					target = &aRelease;
+					targetVersion = version;
+				}
+			}
+			catch (...) {}
+		};
+
+		if (listing.HasRelease)
+		{
+			consider(listing.LatestRelease);
+		}
+
+		if (listing.HasPrerelease && config && config->AllowPreReleases)
+		{
+			consider(listing.LatestPrerelease);
+		}
+
+		if (target && targetVersion > this->NexusAddonDefV1->Version)
+		{
+			this->UpdateRemote       = target->DownloadURL;
+			this->UpdateRemoteSHA256 = target->SHA256;
+			this->UpdateRemoteSize   = target->Size;
+			this->Flags |= EAddonFlags::UpdateAvailable;
+
+			this->LogTrace(
+				"Update available for \"%s\".\n\tLocal: %s\n\tRemote: %s",
+				this->Location.string().c_str(),
+				this->NexusAddonDefV1->Version.string().c_str(),
+				targetVersion.string().c_str()
+			);
+		}
+
+		return true;
 	}
 
 	void CAddon::CheckUpdateViaGitHub()
@@ -1307,6 +1408,33 @@ namespace Raidcore::GW2
 				tmpDownload.string().c_str(),
 				response.Error.c_str()
 			);
+
+			return false;
+		}
+
+		std::string expectedSHA256 = this->UpdateRemoteSHA256;
+		int64_t expectedSize = this->UpdateRemoteSize;
+		this->UpdateRemoteSHA256.clear();
+		this->UpdateRemoteSize = 0;
+
+		std::error_code ec;
+		bool sizeMismatch = expectedSize > 0 && std::filesystem::file_size(tmpDownload, ec) != static_cast<uintmax_t>(expectedSize);
+		bool hashMismatch = !sizeMismatch && !expectedSHA256.empty()
+			&& Core::Crypt::ToHex(Core::Crypt::SHA256FromFile(tmpDownload)) != expectedSHA256;
+
+		if (ec || sizeMismatch || hashMismatch)
+		{
+			this->LogWarning(
+				"Update failed: Download of \"%s\" does not match the listed release. (%s)",
+				this->UpdateRemote.c_str(),
+				this->Location.string().c_str()
+			);
+
+			try
+			{
+				std::filesystem::remove(tmpDownload);
+			}
+			catch (...) {}
 
 			return false;
 		}

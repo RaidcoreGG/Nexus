@@ -418,6 +418,7 @@ namespace Raidcore::UI
 					imguictx->FontSize = fontSize;
 
 					fontMgr->ResizeFont("FONT_DEFAULT", imguictx->FontSize);
+					fontMgr->ResizeFont("FONT_DEFAULT_BIG", imguictx->FontSize * FONT_BIG_SCALE);
 				}
 				ImGui::EndGroupPanel();
 

@@ -9,6 +9,9 @@
 #pragma once
 
 #include <mutex>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <windows.h>
 
@@ -18,6 +21,7 @@
 #include "Host/GW2/Addons/AddNotify.h"
 #include "AddonListing.h"
 #include "CmAddon.h"
+#include "InstallConfirmationModal.h"
 #include "LoadConfirmationModal.h"
 #include "UI/Controls/CtlSubWindow.h"
 #include "UI/Widgets/MainWindow/Binds/BindSetterModal.h"
@@ -30,7 +34,7 @@ namespace Raidcore::UI
 		None,
 		ShowEnabled          = 1 << 0,
 		ShowDisabled         = 1 << 1,
-		ShowDownloadable     = 1 << 2
+		ShowDownloadable     = 1 << 2   /* Ignored, the library is its own tab. Kept so stored values stay valid. */
 	};
 	DEFINE_ENUM_FLAG_OPERATORS(EAddonsFilterFlags)
 
@@ -38,12 +42,37 @@ namespace Raidcore::UI
 		= EAddonsFilterFlags::ShowEnabled
 		| EAddonsFilterFlags::ShowDisabled;
 
-	constexpr EAddonsFilterFlags FILTER_LIBRARY = EAddonsFilterFlags::ShowDownloadable;
+	///----------------------------------------------------------------------------------------------------
+	/// EAddonsPage Enumeration
+	/// 	Which addons a CAddonsWindow lists: the installed ones or the library.
+	///----------------------------------------------------------------------------------------------------
+	enum class EAddonsPage
+	{
+		Installed,
+		Library
+	};
+
+	///----------------------------------------------------------------------------------------------------
+	/// EAddonsColumn Enumeration
+	/// 	Column ids of the addon tables, stored as the sort column. Do not renumber.
+	///----------------------------------------------------------------------------------------------------
+	enum class EAddonsColumn : int
+	{
+		Status,
+		Name,
+		Version,
+		Downloads,
+		Updated,
+		Added,
+		Action
+	};
+
+	constexpr const char* ADDON_POLICY_URL = "https://raidcore.gg/gw2/addon-policy";
 
 	class CAddonsWindow : public UI::ISubWindow, public GW2::IAddonStateNotifyHandler
 	{
 		public:
-		CAddonsWindow();
+		CAddonsWindow(EAddonsPage aPage);
 		~CAddonsWindow();
 		void Invalidate() override;
 
@@ -52,16 +81,33 @@ namespace Raidcore::UI
 		void OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature) override;
 
 		private:
+		/* Declared first: the settings below take their keys from it. */
+		const EAddonsPage           Page;
+
+		std::string                 SearchBuffer = std::string(400, '\0');
+		ImVec2                      FilterBarSize  = ImVec2(0, 1); /* Height measured each frame; 0 would fill the page. */
+		ImVec2                      ActionsBarSize = ImVec2(0, 1);
+
 		CBindSetterModal            BindSetterModal;
 		CUninstallConfirmationModal UninstallConfirmationModal;
 		CLoadConfirmationModal      LoadConfirmationModal;
+		CInstallConfirmationModal   InstallConfirmationModal;
 		CAddonContextMenu           AddonContextMenu;
 
 		std::string                 SearchTerm;
 		std::vector<AddonListing_t> Addons;
 		uint32_t                    AddonsAmtUnfiltered;
 
-		/* Details */
+		/* Library lookups, refreshed by PopulateAddons. */
+		bool                                                    HasLibrary = false;
+		std::vector<GW2::LibraryCategory_t>                     Categories;
+		std::unordered_map<uint32_t, GW2::LibraryAddon_t>       LibraryEntries;
+
+		std::unordered_set<std::string>                         CategoryFilter;
+		std::unordered_map<std::string, int>                    CategoryCounts; /* Of this page's addons, before filtering. */
+		std::string                                             SelectedID;
+
+		/* The selected installed addon with its binds and options, for its configuration. */
 		std::mutex                  Mutex;
 		bool                        HasContent = false;
 		AddonListing_t              AddonData = {};
@@ -69,7 +115,80 @@ namespace Raidcore::UI
 		void SetContent(AddonListing_t& aAddonData);
 		void ClearContent();
 
-		void AddonItem(AddonListing_t& aAddonData, float aWidth);
+		///----------------------------------------------------------------------------------------------------
+		/// RenderSortBar:
+		/// 	Renders the sort options of the page, click the active one to reverse it.
+		///----------------------------------------------------------------------------------------------------
+		void RenderSortBar();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderLibraryCard:
+		/// 	Renders a library addon as a card: name, version, classification, author, downloads, last update,
+		/// 	description, install and more info.
+		///----------------------------------------------------------------------------------------------------
+		void RenderLibraryCard(AddonListing_t& aAddonData, float aWidth);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderSideList:
+		/// 	Renders the installed addons as a short list to select from.
+		///----------------------------------------------------------------------------------------------------
+		void RenderSideList();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderDetails:
+		/// 	Renders the page of the selected installed addon: header with actions, badges and links, then
+		/// 	tabs for general info and management, the addon's own settings and its keybinds.
+		///----------------------------------------------------------------------------------------------------
+		void RenderDetails();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderBadges:
+		/// 	Renders the state and classification badges of an addon in one row, nothing if there are none.
+		///----------------------------------------------------------------------------------------------------
+		void RenderBadges(const AddonListing_t& aAddonData);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderMeta:
+		/// 	Renders download count and last update of an addon, one line each.
+		///----------------------------------------------------------------------------------------------------
+		void RenderMeta(const AddonListing_t& aAddonData);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderPrimaryAction:
+		/// 	Renders the load/unload or install button of an addon, nothing if it has none.
+		///----------------------------------------------------------------------------------------------------
+		void RenderPrimaryAction(AddonListing_t& aAddonData, float aWidth);
+
+		///----------------------------------------------------------------------------------------------------
+		/// FindSelected:
+		/// 	Returns the listing of the selected addon in the shown lists, nullptr if it is not shown.
+		///----------------------------------------------------------------------------------------------------
+		AddonListing_t* FindSelected();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderGeneralTab:
+		/// 	Renders the general tab of an installed addon: description, dependencies and management
+		/// 	(update mode, pre-releases, disable until update, uninstall).
+		///----------------------------------------------------------------------------------------------------
+		void RenderGeneralTab(AddonListing_t& aListing);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderCategories:
+		/// 	Renders the categories as toggleable badges, with the description of a single selected one.
+		///----------------------------------------------------------------------------------------------------
+		void RenderCategories();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetRequiredDependencies:
+		/// 	Returns the localized "Requires: ..." text, empty if the addon has no required dependencies.
+		///----------------------------------------------------------------------------------------------------
+		std::string GetRequiredDependencies(const GW2::LibraryAddon_t& aLibraryDef) const;
+
+		///----------------------------------------------------------------------------------------------------
+		/// RequestInstall:
+		/// 	Installs the addon, or asks first if it has dependencies that are not installed.
+		///----------------------------------------------------------------------------------------------------
+		void RequestInstall(const GW2::LibraryAddon_t& aLibraryDef);
 
 		void RenderContent() override;
 
@@ -82,15 +201,9 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderBody:
-		/// 	Renders the addons list or details view of the addons window.
+		/// 	Renders the addons table and the pane of the selected addon.
 		///----------------------------------------------------------------------------------------------------
 		void RenderBody(ImVec2 aSize);
-
-		///----------------------------------------------------------------------------------------------------
-		/// RenderDetails:
-		/// 	Renders the details view of a target addon.
-		///----------------------------------------------------------------------------------------------------
-		void RenderDetails();
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderActionsBar:
@@ -104,12 +217,20 @@ namespace Raidcore::UI
 
 		void PopulateAddons();
 
-		/* Declared last: they are destroyed first, before the state their change handlers touch. */
-		Services::CSetting<EAddonsFilterFlags> Filter    { "AddonFilters", FILTER_INSTALLED, [this](const EAddonsFilterFlags&)
+		/* Declared last: they are destroyed first, before the state their change handlers touch.
+		   Keyed per page, a setting key may only have one owner. */
+		Services::CSetting<EAddonsFilterFlags> Filter        { this->Page == EAddonsPage::Library ? "LibraryFilters" : "AddonFilters", FILTER_INSTALLED, [this](const EAddonsFilterFlags&)
 		{
 			this->Invalidate();
 			this->ClearContent();
 		} };
-		Services::CSetting<bool>               IsListMode{ "IsListMode", true };
+		Services::CSetting<EAddonsColumn>      SortColumn    {
+			this->Page == EAddonsPage::Library ? "AddonsLibrarySortColumn" : "AddonsInstalledSortColumn",
+			this->Page == EAddonsPage::Library ? EAddonsColumn::Downloads : EAddonsColumn::Name
+		};
+		Services::CSetting<bool>               SortDescending{
+			this->Page == EAddonsPage::Library ? "AddonsLibrarySortDescending" : "AddonsInstalledSortDescending",
+			this->Page == EAddonsPage::Library
+		};
 	};
 }

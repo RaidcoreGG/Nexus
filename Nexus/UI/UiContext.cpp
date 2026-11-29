@@ -315,6 +315,12 @@ namespace Raidcore::UI
 			return;
 		}
 
+		if (id == "FONT_DEFAULT_BIG")
+		{
+			this->FontDefaultBig = aFont;
+			return;
+		}
+
 		GW2::NexusLinkData_t* nexusLink = static_cast<GW2::NexusLinkData_t*>(this->DataLink->GetResource(GW2::DL_NEXUS_LINK));
 
 		if (!nexusLink) { return; }
@@ -362,6 +368,11 @@ namespace Raidcore::UI
 	UI::CFontManager* CUiContext::GetFontManager()
 	{
 		return this->FontManager;
+	}
+
+	ImFont* CUiContext::GetFontDefaultBig()
+	{
+		return this->FontDefaultBig;
 	}
 
 	UI::CMainWindow* CUiContext::GetMainWindow()
@@ -466,6 +477,16 @@ namespace Raidcore::UI
 		if (!hasUserFont)
 		{
 			this->FontManager->ResizeFont("FONT_DEFAULT", storedFontSz);
+		}
+
+		/* Same face as FONT_DEFAULT, so headings keep the user's font. */
+		if (hasUserFont)
+		{
+			this->FontManager->ReplaceFont("FONT_DEFAULT_BIG", storedFontSz * FONT_BIG_SCALE, fontPath.string().c_str(), nullptr);
+		}
+		else
+		{
+			this->FontManager->ReplaceFont("FONT_DEFAULT_BIG", storedFontSz * FONT_BIG_SCALE, Resources::FontInter, nullptr);
 		}
 
 		ImFontConfig config;

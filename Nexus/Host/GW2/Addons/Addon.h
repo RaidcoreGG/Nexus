@@ -218,6 +218,8 @@ namespace Raidcore::GW2
 		long long                LastCheckedTimestamp = 0;
 		std::filesystem::path    UpdateLocal;
 		std::string              UpdateRemote;
+		std::string              UpdateRemoteSHA256;  /* Lowercase hex, verified after download if set. */
+		int64_t                  UpdateRemoteSize     = 0;
 
 		///----------------------------------------------------------------------------------------------------
 		/// ProcessActions:
@@ -254,6 +256,13 @@ namespace Raidcore::GW2
 		/// 	Updates via GitHub.
 		///----------------------------------------------------------------------------------------------------
 		void CheckUpdateViaGitHub();
+
+		///----------------------------------------------------------------------------------------------------
+		/// CheckUpdateViaLibrary:
+		/// 	Checks the addon against the latest releases the addon library lists for its signature.
+		/// 	Returns false if it is not listed or has no installable release, so the caller falls back to the provider.
+		///----------------------------------------------------------------------------------------------------
+		bool CheckUpdateViaLibrary();
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateViaDirect:

@@ -162,6 +162,7 @@ namespace Raidcore::GW2
 			GW2::CLibraryMgr* libmgr = ctx->GetAddonLibrary();
 			libmgr->AddSource("https://api.raidcore.gg/addonlibrary");
 			libmgr->AddSource("https://api.raidcore.gg/arcdpslibrary");
+			libmgr->SetCategorySource("https://api.raidcore.gg/addons/categories");
 			libmgr->Update();
 		});
 
