@@ -10,6 +10,7 @@
 
 #include <map>
 
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
@@ -71,7 +72,7 @@ namespace Raidcore::UI
 
 		if (ImGui::BeginTabBar("BindsTabBar", ImGuiTabBarFlags_None))
 		{
-			if (ImGui::BeginTabItem("Nexus"))
+			if (ImGui::BeginTabItem(ICON_FA_KEYBOARD "  Nexus"))
 			{
 				if (ImGui::BeginChild("Content", ImVec2(ImGui::GetWindowContentRegionWidth(), 0.0f), false, ImGuiWindowFlags_NoBackground))
 				{
@@ -92,7 +93,7 @@ namespace Raidcore::UI
 				ImGui::EndTabItem();
 			}
 
-			if (ImGui::BeginTabItem("Guild Wars 2"))
+			if (ImGui::BeginTabItem(ICON_FA_GAMEPAD "  Guild Wars 2"))
 			{
 				if (ImGui::BeginChild("Content", ImVec2(ImGui::GetWindowContentRegionWidth(), 0.0f), false, ImGuiWindowFlags_NoBackground))
 				{

@@ -56,6 +56,13 @@ namespace ImGui
 		}
 	}
 
+	static bool BeginIconTabItem(const char* icon, const char* label, bool* p_open = NULL, ImGuiTabItemFlags flags = 0)
+	{
+		char buf[256];
+		ImFormatString(buf, IM_ARRAYSIZE(buf), "%s  %s", icon, label);
+		return ImGui::BeginTabItem(buf, p_open, flags);
+	}
+
 	static void ToggleButton(const char* label, bool* p_toggle, const ImVec2& size_arg = ImVec2(0,0))
 	{
 		if (ImGui::Button(label, size_arg)) { *p_toggle = !*p_toggle; }

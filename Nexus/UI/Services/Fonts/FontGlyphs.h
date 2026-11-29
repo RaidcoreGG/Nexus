@@ -29,6 +29,13 @@ namespace Raidcore::UI
 	std::vector<uint64_t> GetRenderableGlyphs(const uint8_t* aData, int aFontNo);
 
 	///----------------------------------------------------------------------------------------------------
+	/// GetCenteringOffsetY:
+	/// 	Returns the GlyphOffset.y that centers the em box of aMerged at aMergedSize on the line of aFont
+	/// 	at aFontSize, the way ImGui places merged glyphs. 0 if a font cannot be read.
+	///----------------------------------------------------------------------------------------------------
+	float GetCenteringOffsetY(const uint8_t* aFont, int aFontNo, float aFontSize, const uint8_t* aMerged, float aMergedSize);
+
+	///----------------------------------------------------------------------------------------------------
 	/// AddPlaceholderGlyphs:
 	/// 	Gives every renderable codepoint the font has no glyph for an invisible placeholder glyph that
 	/// 	encodes the codepoint in its texture coordinates, so drawing it can be found in the draw data.

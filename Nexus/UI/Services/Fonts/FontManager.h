@@ -47,6 +47,29 @@ namespace Raidcore::UI
 	};
 
 	///----------------------------------------------------------------------------------------------------
+	/// FallbackStyle_t Struct
+	/// 	How a fallback font is merged into the fonts.
+	///----------------------------------------------------------------------------------------------------
+	struct FallbackStyle_t
+	{
+		float   SizeScale      = 1.0f;  /* Of the size of the font it is merged into. */
+		bool    IsFixedWidth   = false; /* Every glyph advances by at least the merged size, e.g. icons. */
+		bool    IsCentered     = false; /* Centered on the line instead of sharing the baseline. */
+		int     OversampleH    = 1;     /* CJK at UI sizes gains nothing from more, it triples build time and atlas size. */
+		ImWchar FirstCodepoint = 0;     /* Only glyphs within First to Last are taken, 0 to 0 takes all. */
+		ImWchar LastCodepoint  = 0;
+	};
+
+	///----------------------------------------------------------------------------------------------------
+	/// FallbackFont_t Struct
+	///----------------------------------------------------------------------------------------------------
+	struct FallbackFont_t
+	{
+		std::shared_ptr<const std::vector<uint8_t>> Data;
+		FallbackStyle_t                             Style;
+	};
+
+	///----------------------------------------------------------------------------------------------------
 	/// FontAtlas_t Struct
 	/// 	One atlas: a font and the fonts merged into it. Keeps the font data and glyph ranges alive, the
 	/// 	atlas points into them. Later builds reuse it as long as its key, built from its inputs, is the same.
@@ -149,6 +172,12 @@ namespace Raidcore::UI
 		void AddFallbackFont(const std::filesystem::path& aPath);
 
 		///----------------------------------------------------------------------------------------------------
+		/// AddFallbackFont:
+		/// 	Merges a Nexus embedded font into every font, see above, merged with aStyle.
+		///----------------------------------------------------------------------------------------------------
+		void AddFallbackFont(const Services::CPackFile& aPackFile, const FallbackStyle_t& aStyle);
+
+		///----------------------------------------------------------------------------------------------------
 		/// CreateDeviceObjects:
 		/// 	Uploads the textures of every atlas except io.Fonts and frees their pixels.
 		/// 	The textures survive resizes; on another device the atlases are built again.
@@ -237,7 +266,7 @@ namespace Raidcore::UI
 		std::vector<ManagedFont_t> Registry;
 		bool                       IsFontAtlasBuilt = false;
 
-		std::vector<std::shared_ptr<const std::vector<uint8_t>>> FallbackFonts;
+		std::vector<FallbackFont_t> FallbackFonts;
 
 		/* Render thread only. Ranges is replaced, never changed, so an unchanged pointer means unchanged ranges. */
 		ImFontGlyphRangesBuilder                    TextGlyphs;

@@ -10,6 +10,7 @@
 
 #include <shellapi.h>
 
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
@@ -80,7 +81,7 @@ namespace Raidcore::UI
 		static UI::CLocalization* langApi = uictx->GetLocalization();
 		static CQuickAccess* qactx = uictx->GetQuickAccess();
 
-		if (ImGui::BeginTabItem(Lang::Options::General.Text()))
+		if (ImGui::BeginIconTabItem(ICON_FA_GEAR, Lang::Options::General.Text()))
 		{
 			if (ImGui::BeginChild("Content", ImVec2(ImGui::GetWindowContentRegionWidth(), 0.0f), false, ImGuiWindowFlags_NoBackground))
 			{
@@ -371,7 +372,7 @@ namespace Raidcore::UI
 		UI::CUiContext* uictx = ctx->GetUIContext();
 		UI::CFontManager* fontMgr = uictx->GetFontManager();
 
-		if (ImGui::BeginTabItem(Lang::Options::Style.Text()))
+		if (ImGui::BeginIconTabItem(ICON_FA_PALETTE, Lang::Options::Style.Text()))
 		{
 			if (ImGui::BeginChild("Content", ImVec2(ImGui::GetWindowContentRegionWidth(), 0.0f), false, ImGuiWindowFlags_NoBackground))
 			{
@@ -535,7 +536,7 @@ namespace Raidcore::UI
 					{
 						if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_None))
 						{
-							if (ImGui::BeginTabItem(Lang::Options::StyleEditor::Sizes.Text()))
+							if (ImGui::BeginIconTabItem(ICON_FA_RULER_COMBINED, Lang::Options::StyleEditor::Sizes.Text()))
 							{
 								ImGui::TextUnformatted(Lang::Options::StyleEditor::Main.Text());
 								if (ImGui::SliderFloat2("WindowPadding", (float*)&style.WindowPadding, 0.0f, 20.0f, "%.0f"))
@@ -697,7 +698,7 @@ namespace Raidcore::UI
 								ImGui::EndTabItem();
 							}
 
-							if (ImGui::BeginTabItem(Lang::Options::StyleEditor::Colors.Text()))
+							if (ImGui::BeginIconTabItem(ICON_FA_PAINTBRUSH, Lang::Options::StyleEditor::Colors.Text()))
 							{
 								static ImGuiTextFilter filter;
 								filter.Draw(Lang::Options::StyleEditor::FilterColors.Text(), ImGui::GetFontSize() * 16);
@@ -722,7 +723,7 @@ namespace Raidcore::UI
 								ImGui::EndTabItem();
 							}
 
-							if (ImGui::BeginTabItem(Lang::Options::StyleEditor::Rendering.Text()))
+							if (ImGui::BeginIconTabItem(ICON_FA_BEZIER_CURVE,Lang::Options::StyleEditor::Rendering.Text()))
 							{
 								ImGui::Checkbox(Lang::Options::StyleEditor::AaLines.Text(), &style.AntiAliasedLines);
 								ImGui::SameLine();

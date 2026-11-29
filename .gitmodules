@@ -16,3 +16,6 @@
 [submodule "Services/Compression/zlib"]
 	path = Services/Compression/zlib
 	url = https://github.com/madler/zlib
+[submodule "thirdparty/imgui/FontAwesome"]
+	path = thirdparty/imgui/FontAwesome
+	url = https://github.com/RaidcoreGG/Nexus-imgui18000-icons.git

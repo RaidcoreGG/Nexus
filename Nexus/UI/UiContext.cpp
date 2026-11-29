@@ -15,6 +15,8 @@
 #include <string_view>
 #include <vector>
 
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
+#include "imgui/FontAwesome/IconsFontAwesome7Brands.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_impl_dx11.h"
 #include "imgui/imgui_impl_win32.h"
@@ -421,6 +423,20 @@ namespace Raidcore::UI
 		std::filesystem::path fontPath{};
 
 		this->FontManager->SetGlyphCache(GW2::Index(GW2::EPath::GlyphCache));
+
+		/* Before the system fonts: they have glyphs of their own in the private use area. */
+		FallbackStyle_t iconStyle{};
+		iconStyle.SizeScale      = 0.85f;
+		iconStyle.IsFixedWidth   = true;
+		iconStyle.IsCentered     = true;
+		iconStyle.OversampleH    = 3; /* Thin strokes fall apart without it; icons are few glyphs, so it costs little. */
+		iconStyle.FirstCodepoint = ICON_MIN_FA;
+		iconStyle.LastCodepoint  = ICON_MAX_16_FA;
+		this->FontManager->AddFallbackFont(Resources::FontAwesome7Solid, iconStyle);
+
+		iconStyle.FirstCodepoint = ICON_MIN_FAB;
+		iconStyle.LastCodepoint  = ICON_MAX_16_FAB;
+		this->FontManager->AddFallbackFont(Resources::FontAwesome7Brands, iconStyle);
 
 		/* None of the embedded fonts has CJK glyphs. System fonts are not redistributed and add nothing to the binary. */
 		wchar_t windowsDir[MAX_PATH]{};

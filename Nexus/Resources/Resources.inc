@@ -24,6 +24,8 @@ PACK_FILE(IconLeafVariant3,          Image, "Resources\\Images\\MainWindow\\Leaf
 PACK_FILE_COMPRESSED(FontMenomonia,             Font,  "Resources\\Fonts\\Menomonia.ttf")
 PACK_FILE_COMPRESSED(FontFiraSans,              Font,  "Resources\\Fonts\\FiraSans.ttf")
 PACK_FILE_COMPRESSED(FontInter,                 Font,  "Resources\\Fonts\\Inter.ttf")
+PACK_FILE_COMPRESSED(FontAwesome7Solid,         Font,  "Resources\\Fonts\\FontAwesome-7.3.1-Solid.otf")
+PACK_FILE_COMPRESSED(FontAwesome7Brands,        Font,  "Resources\\Fonts\\FontAwesome-7.3.1-Brands.otf")
 
 /* QuickAccess */
 PACK_FILE(IconNexus,                 Image, "Resources\\Images\\QuickAccess\\Nexus.png")

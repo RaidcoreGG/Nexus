@@ -66,6 +66,26 @@ namespace Raidcore::UI
 		return renderable;
 	}
 
+	float GetCenteringOffsetY(const uint8_t* aFont, int aFontNo, float aFontSize, const uint8_t* aMerged, float aMergedSize)
+	{
+		stbtt_fontinfo font{};
+		stbtt_fontinfo merged{};
+		int fontOffset = stbtt_GetFontOffsetForIndex(aFont, aFontNo);
+		int mergedOffset = stbtt_GetFontOffsetForIndex(aMerged, 0);
+		if (fontOffset < 0 || mergedOffset < 0 || !stbtt_InitFont(&font, aFont, fontOffset) || !stbtt_InitFont(&merged, aMerged, mergedOffset)) { return 0.0f; }
+
+		int ascent, descent, lineGap;
+		stbtt_GetFontVMetrics(&font, &ascent, &descent, &lineGap);
+		/* Same rounding as ImFontAtlasBuildWithStbTruetype, which puts merged baselines at the rounded ascent. */
+		float baseline = IM_ROUND(ImFloor(ascent * stbtt_ScaleForPixelHeight(&font, aFontSize) + (ascent > 0 ? 1.0f : -1.0f)));
+
+		int mergedAscent, mergedDescent, mergedLineGap;
+		stbtt_GetFontVMetrics(&merged, &mergedAscent, &mergedDescent, &mergedLineGap);
+		float mergedCenter = (mergedAscent + mergedDescent) * 0.5f * stbtt_ScaleForPixelHeight(&merged, aMergedSize);
+
+		return IM_ROUND(aFontSize * 0.5f - baseline + mergedCenter);
+	}
+
 	size_t AddPlaceholderGlyphs(ImFont* aFont, const std::vector<uint64_t>& aRenderable)
 	{
 		if (!aFont || aRenderable.empty()) { return 0; }

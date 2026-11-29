@@ -107,15 +107,53 @@ namespace Raidcore::UI
 	}
 
 	///----------------------------------------------------------------------------------------------------
+	/// AppendKey:
+	/// 	Appends a fallback font to an atlas key.
+	///----------------------------------------------------------------------------------------------------
+	static void AppendKey(std::string& aKey, const FallbackFont_t& aFallback)
+	{
+		AppendKey(aKey, aFallback.Data.get());
+		AppendKey(aKey, aFallback.Style.SizeScale);
+		AppendKey(aKey, aFallback.Style.IsFixedWidth);
+		AppendKey(aKey, aFallback.Style.IsCentered);
+		AppendKey(aKey, aFallback.Style.OversampleH);
+		AppendKey(aKey, aFallback.Style.FirstCodepoint);
+		AppendKey(aKey, aFallback.Style.LastCodepoint);
+	}
+
+	///----------------------------------------------------------------------------------------------------
+	/// ClampRanges:
+	/// 	Returns the part of the zero terminated ranges within aFirst to aLast, empty if there is none.
+	///----------------------------------------------------------------------------------------------------
+	static std::vector<ImWchar> ClampRanges(const ImWchar* aRanges, ImWchar aFirst, ImWchar aLast)
+	{
+		std::vector<ImWchar> clamped;
+
+		for (const ImWchar* range = aRanges; range[0]; range += 2)
+		{
+			ImWchar first = range[0] > aFirst ? range[0] : aFirst;
+			ImWchar last  = range[1] < aLast  ? range[1] : aLast;
+			if (first > last) { continue; }
+
+			clamped.push_back(first);
+			clamped.push_back(last);
+		}
+
+		if (!clamped.empty()) { clamped.push_back(0); }
+
+		return clamped;
+	}
+
+	///----------------------------------------------------------------------------------------------------
 	/// BuildAtlas:
 	/// 	Builds the atlas of one plan. Touches no ImGui context state, runs on a worker.
 	/// 	The fallback fonts are merged last, so the glyphs of the font and its own merges take precedence.
 	/// 	Every glyph the fonts could render but that is not in the set gets a placeholder.
 	///----------------------------------------------------------------------------------------------------
 	static std::unique_ptr<FontAtlas_t> BuildAtlas(
-		const FontPlan_t&                                               aPlan,
-		const std::vector<std::shared_ptr<const std::vector<uint8_t>>>& aFallbacks,
-		const RenderableGlyphs_t&                                       aRenderable
+		const FontPlan_t&                  aPlan,
+		const std::vector<FallbackFont_t>& aFallbacks,
+		const RenderableGlyphs_t&          aRenderable
 	)
 	{
 		std::unique_ptr<FontAtlas_t> entry = std::make_unique<FontAtlas_t>();
@@ -156,14 +194,30 @@ namespace Raidcore::UI
 
 		if (!aPlan.Fonts.empty())
 		{
-			for (const std::shared_ptr<const std::vector<uint8_t>>& fallback : aFallbacks)
+			for (const FallbackFont_t& fallback : aFallbacks)
 			{
+				const ImWchar* ranges = groupRanges;
+				if (fallback.Style.LastCodepoint)
+				{
+					std::vector<ImWchar> clamped = ClampRanges(groupRanges, fallback.Style.FirstCodepoint, fallback.Style.LastCodepoint);
+					if (clamped.empty()) { continue; }
+
+					std::shared_ptr<const std::vector<ImWchar>> kept = std::make_shared<const std::vector<ImWchar>>(std::move(clamped));
+					entry->KeepAlive.push_back(kept);
+					ranges = kept->data();
+				}
+
+				const FontPlanFont_t& base = aPlan.Fonts.front();
+				float size = base.Size * fallback.Style.SizeScale;
+
 				ImFontConfig config{};
 				config.MergeMode            = true;
 				config.FontDataOwnedByAtlas = false;
-				config.OversampleH          = 1; /* CJK at UI sizes gains nothing from it, it triples build time and atlas size. */
-				entry->Atlas->AddFontFromMemoryTTF(const_cast<uint8_t*>(fallback->data()), static_cast<int>(fallback->size()), aPlan.Fonts.front().Size, &config, groupRanges);
-				entry->KeepAlive.push_back(fallback);
+				config.OversampleH          = fallback.Style.OversampleH;
+				if (fallback.Style.IsFixedWidth) { config.GlyphMinAdvanceX = size; }
+				if (fallback.Style.IsCentered)   { config.GlyphOffset.y = GetCenteringOffsetY(base.Data->data(), base.Config.FontNo, base.Size, fallback.Data->data(), size); }
+				entry->Atlas->AddFontFromMemoryTTF(const_cast<uint8_t*>(fallback.Data->data()), static_cast<int>(fallback.Data->size()), size, &config, ranges);
+				entry->KeepAlive.push_back(fallback.Data);
 			}
 		}
 		else
@@ -177,25 +231,35 @@ namespace Raidcore::UI
 		if (!aPlan.Fonts.empty() && !entry->Atlas->Fonts.empty())
 		{
 			std::vector<uint64_t> renderable;
-			auto addRenderable = [&aRenderable, &renderable](const void* aData, int aFontNo)
+			auto addRenderable = [&aRenderable, &renderable](const void* aData, int aFontNo, unsigned int aFirst, unsigned int aLast)
 			{
 				auto it = aRenderable.find({ aData, aFontNo });
 				if (it == aRenderable.end()) { return; }
 
 				if (renderable.empty()) { renderable.resize(it->second.size(), 0); }
-				for (size_t i = 0; i < renderable.size(); i++)
+
+				if (!aLast)
 				{
-					renderable[i] |= it->second[i];
+					for (size_t i = 0; i < renderable.size(); i++)
+					{
+						renderable[i] |= it->second[i];
+					}
+					return;
+				}
+
+				for (unsigned int codepoint = aFirst; codepoint <= aLast && (codepoint >> 6) < renderable.size(); codepoint++)
+				{
+					renderable[codepoint >> 6] |= it->second[codepoint >> 6] & (1ull << (codepoint & 63));
 				}
 			};
 
 			for (const FontPlanFont_t& font : aPlan.Fonts)
 			{
-				addRenderable(font.Data.get(), font.Config.FontNo);
+				addRenderable(font.Data.get(), font.Config.FontNo, 0, 0);
 			}
-			for (const std::shared_ptr<const std::vector<uint8_t>>& fallback : aFallbacks)
+			for (const FallbackFont_t& fallback : aFallbacks)
 			{
-				addRenderable(fallback.get(), 0);
+				addRenderable(fallback.Data.get(), 0, fallback.Style.FirstCodepoint, fallback.Style.LastCodepoint);
 			}
 
 			entry->Placeholders = AddPlaceholderGlyphs(entry->Atlas->Fonts[0], renderable);
@@ -209,11 +273,11 @@ namespace Raidcore::UI
 	/// 	Builds the plans in parallel. Saves the collected glyphs first if aCachePath is set.
 	///----------------------------------------------------------------------------------------------------
 	static FontBuild_t BuildAtlases(
-		std::vector<std::string>                                 aKeys,
-		std::vector<FontPlan_t>                                  aPlans,
-		std::vector<std::shared_ptr<const std::vector<uint8_t>>> aFallbacks,
-		std::filesystem::path                                    aCachePath,
-		std::vector<ImWchar>                                     aCollected
+		std::vector<std::string>    aKeys,
+		std::vector<FontPlan_t>     aPlans,
+		std::vector<FallbackFont_t> aFallbacks,
+		std::filesystem::path       aCachePath,
+		std::vector<ImWchar>        aCollected
 	)
 	{
 		std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
@@ -238,9 +302,9 @@ namespace Raidcore::UI
 		}
 		if (!aPlans.empty())
 		{
-			for (const std::shared_ptr<const std::vector<uint8_t>>& fallback : aFallbacks)
+			for (const FallbackFont_t& fallback : aFallbacks)
 			{
-				addRenderable(fallback, 0);
+				addRenderable(fallback.Data, 0);
 			}
 		}
 
@@ -281,7 +345,7 @@ namespace Raidcore::UI
 		}
 
 		std::vector<FontPlanFont_t> fonts;
-		std::vector<std::shared_ptr<const std::vector<uint8_t>>> fallbacks;
+		std::vector<FallbackFont_t> fallbacks;
 
 		{
 			const std::lock_guard<std::mutex> lock(this->Mutex);
@@ -352,9 +416,9 @@ namespace Raidcore::UI
 			{
 				AppendKey(plan.Key, font);
 			}
-			for (const std::shared_ptr<const std::vector<uint8_t>>& fallback : fallbacks)
+			for (const FallbackFont_t& fallback : fallbacks)
 			{
-				AppendKey(plan.Key, fallback.get());
+				AppendKey(plan.Key, fallback);
 			}
 
 			keys.push_back(plan.Key);
@@ -613,7 +677,19 @@ namespace Raidcore::UI
 		if (data->empty()) { return; }
 
 		const std::lock_guard<std::mutex> lock(this->Mutex);
-		this->FallbackFonts.push_back(std::move(data));
+		this->FallbackFonts.push_back({ std::move(data), {} });
+		this->IsFontAtlasBuilt = false;
+	}
+
+	void CFontManager::AddFallbackFont(const Services::CPackFile& aPackFile, const FallbackStyle_t& aStyle)
+	{
+		std::span<const uint8_t> bytes = aPackFile.GetBytes();
+		if (bytes.empty()) { return; }
+
+		std::shared_ptr<const std::vector<uint8_t>> data = std::make_shared<const std::vector<uint8_t>>(bytes.begin(), bytes.end());
+
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+		this->FallbackFonts.push_back({ std::move(data), aStyle });
 		this->IsFontAtlasBuilt = false;
 	}
 
