@@ -26,7 +26,7 @@ namespace Raidcore::GW2
 		this->Description      = "(null)";
 		this->DownloadURL      = "(null)";
 		this->PolicyTier       = 0;
-		this->FriendlyFilename = "(null)";
+		this->FriendlyFilename = "";
 
 		if (!aJson[K_SIGNATURE].is_null())
 		{

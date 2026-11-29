@@ -116,9 +116,6 @@ namespace Raidcore::GW2
 			filename = addon.FriendlyFilename;
 		}
 
-		std::filesystem::path tmpPath    = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / filename);
-		std::filesystem::path targetPath = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_ADDONS) / filename);
-
 		/* If Github repository, resolve direct download url. */
 		std::string downloadUrl = addon.DownloadURL;
 
@@ -192,6 +189,7 @@ namespace Raidcore::GW2
 			catch (...)
 			{
 				this->LogWarning("Unknown error processing resolution of \"%s\".", downloadUrl.c_str());
+				return;
 			}
 		}
 
@@ -200,6 +198,9 @@ namespace Raidcore::GW2
 		{
 			filename = Core::Str::Normalize(addon.Name) + ".dll";
 		}
+
+		std::filesystem::path tmpPath    = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / filename);
+		std::filesystem::path targetPath = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_ADDONS) / filename);
 
 		Services::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient(downloadUrl, /*disablecache=*/ true);
 
