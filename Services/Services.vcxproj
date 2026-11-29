@@ -1,0 +1,70 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Async\Clockwork\Clockwork.cpp" />
+    <ClCompile Include="Compression\zlib\adler32.c" />
+    <ClCompile Include="Compression\zlib\crc32.c" />
+    <ClCompile Include="Compression\zlib\inffast.c" />
+    <ClCompile Include="Compression\zlib\inflate.c" />
+    <ClCompile Include="Compression\zlib\inftrees.c" />
+    <ClCompile Include="Compression\zlib\zutil.c" />
+    <ClCompile Include="Hooking\minhook\mh_buffer.cpp" />
+    <ClCompile Include="Hooking\minhook\mh_disasm.cpp" />
+    <ClCompile Include="Hooking\minhook\mh_hook.cpp" />
+    <ClCompile Include="Hooking\minhook\mh_trampoline.cpp" />
+    <ClCompile Include="Xml\pugixml\pugixml.cpp" />
+    <ClInclude Include="Async\Clockwork\Clockwork.h" />
+    <ClInclude Include="Async\Clockwork\Dispatcher.h" />
+    <ClInclude Include="Async\Clockwork\Tasks\CancellationToken.h" />
+    <ClInclude Include="Async\Clockwork\Tasks\ETaskPriority.h" />
+    <ClInclude Include="Async\Clockwork\Tasks\ScheduledTask.h" />
+    <ClInclude Include="Async\Clockwork\Tasks\Task.h" />
+    <ClInclude Include="Async\Clockwork\Tasks\TaskBase.h" />
+    <ClInclude Include="Encoding\stb\stb_image.h" />
+    <ClInclude Include="Hooking\minhook\mh_buffer.h" />
+    <ClInclude Include="Hooking\minhook\mh_disasm.h" />
+    <ClInclude Include="Hooking\minhook\mh_hook.h" />
+    <ClInclude Include="Hooking\minhook\mh_trampoline.h" />
+    <ClInclude Include="Json\nlohmann\json.hpp" />
+    <ClInclude Include="Xml\pugixml\pugiconfig.hpp" />
+    <ClInclude Include="Xml\pugixml\pugixml.hpp" />
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{1cd7af28-5916-440d-b5f5-e4d28644cf6f}</ProjectGuid>
+    <RootNamespace>Services</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Services</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

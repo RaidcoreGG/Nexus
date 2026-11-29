@@ -1,14 +1,14 @@
 [submodule "Scripts"]
 	path = Scripts
 	url = https://github.com/RaidcoreGG/build-scripts
-[submodule "res/Locales"]
-	path = res/Locales
+[submodule "Nexus/Resources/Locales"]
+	path = Nexus/Resources/Locales
 	url = https://github.com/RaidcoreGG/Nexus-Translations
-[submodule "src/Host/GW2/Mumble/Link"]
-	path = src/Host/GW2/Mumble/Link
+[submodule "Nexus/Host/GW2/Mumble/Link"]
+	path = Nexus/Host/GW2/Mumble/Link
 	url = https://github.com/RaidcoreGG/gw2-mumble-cpp
-[submodule "src/UI/ImAnimate"]
-	path = src/UI/ImAnimate
+[submodule "Nexus/UI/ImAnimate"]
+	path = Nexus/UI/ImAnimate
 	url = https://github.com/RaidcoreGG/ImAnimate
 [submodule "Services/Async/Clockwork"]
 	path = Services/Async/Clockwork

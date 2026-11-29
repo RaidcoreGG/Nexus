@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Basics\Base64.cpp" />
+    <ClCompile Include="Basics\Str.cpp" />
+    <ClCompile Include="Logging\LogApi.cpp" />
+    <ClCompile Include="Logging\LogBase.cpp" />
+    <ClCompile Include="Logging\LogConst.cpp" />
+    <ClCompile Include="Logging\LogWriter.cpp" />
+    <ClCompile Include="Logging\Windows\LogConsole.cpp" />
+    <ClCompile Include="Platform\Common\Path.cpp" />
+    <ClCompile Include="Platform\Common\Time.cpp" />
+    <ClCompile Include="Platform\Windows\Common\WinCmdLine.cpp" />
+    <ClCompile Include="Platform\Windows\Common\WinCrypt.cpp" />
+    <ClCompile Include="Platform\Windows\Common\WinFile.cpp" />
+    <ClCompile Include="Platform\Windows\Common\WinStr.cpp" />
+    <ClCompile Include="Platform\Windows\Common\WinTime.cpp" />
+    <ClCompile Include="Platform\Windows\Exe\ExeCrashHandler.cpp" />
+    <ClCompile Include="Platform\Windows\Exe\ExeExports.cpp" />
+    <ClCompile Include="Platform\Windows\Exe\ExeModule.cpp" />
+    <ClCompile Include="Platform\Windows\Exe\ExePackFile.cpp" />
+    <ClCompile Include="Preferences\PrefContext.cpp" />
+    <ClInclude Include="Basics\Base64.h" />
+    <ClInclude Include="Basics\Str.h" />
+    <ClInclude Include="Logging\LogApi.h" />
+    <ClInclude Include="Logging\LogBase.h" />
+    <ClInclude Include="Logging\LogChannel.h" />
+    <ClInclude Include="Logging\LogConst.h" />
+    <ClInclude Include="Logging\LogEnum.h" />
+    <ClInclude Include="Logging\LogMsg.h" />
+    <ClInclude Include="Logging\LogWriter.h" />
+    <ClInclude Include="Logging\Windows\LogConsole.h" />
+    <ClInclude Include="Networking\Url.h" />
+    <ClInclude Include="Platform\Common\CmdLine.h" />
+    <ClInclude Include="Platform\Common\Crypt.h" />
+    <ClInclude Include="Platform\Common\File.h" />
+    <ClInclude Include="Platform\Common\Path.h" />
+    <ClInclude Include="Platform\Common\Time.h" />
+    <ClInclude Include="Platform\Windows\Exe\ExeCrashHandler.h" />
+    <ClInclude Include="Platform\Windows\Exe\ExeEnum.h" />
+    <ClInclude Include="Platform\Windows\Exe\ExeExports.h" />
+    <ClInclude Include="Platform\Windows\Exe\ExeModule.h" />
+    <ClInclude Include="Platform\Windows\Exe\ExePackFile.h" />
+    <ClInclude Include="Preferences\PrefContext.h" />
+    <ClInclude Include="Preferences\PrefSetting.h" />
+    <ClInclude Include="Preferences\PrefSettingBase.h" />
+    <ClInclude Include="Versioning\Version.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Services\Services.vcxproj">
+      <Project>{1cd7af28-5916-440d-b5f5-e4d28644cf6f}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{2cf011e6-4447-4da3-bda8-56996565f702}</ProjectGuid>
+    <RootNamespace>Core</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Core</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

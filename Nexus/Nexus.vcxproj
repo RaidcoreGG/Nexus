@@ -1,0 +1,327 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Host\GW2\Addons\Addon.cpp" />
+    <ClCompile Include="Host\GW2\Addons\Config\CfgManager.cpp" />
+    <ClCompile Include="Host\GW2\Addons\Library\LibAddon.cpp" />
+    <ClCompile Include="Host\GW2\Addons\Library\LibManager.cpp" />
+    <ClCompile Include="Host\GW2\Context.cpp" />
+    <ClCompile Include="Host\GW2\Hooks\Hooks.cpp" />
+    <ClCompile Include="Host\GW2\Events\EvtRouter.cpp" />
+    <ClCompile Include="Host\GW2\Hooks\HkGameWindow.cpp" />
+    <ClCompile Include="Host\GW2\Updater\SelfUpdater.cpp" />
+    <ClCompile Include="Engine\Cleanup\RefCleanerBase.cpp" />
+    <ClCompile Include="Engine\Cleanup\RefCleanerContext.cpp" />
+    <ClCompile Include="Engine\Functions\FnRegistry.cpp" />
+    <ClCompile Include="Host\GW2\Index\Index.cpp" />
+    <ClCompile Include="Migrations\Migrations.cpp" />
+    <ClCompile Include="Engine\Loader\LdrAddonBase.cpp" />
+    <ClCompile Include="Engine\Inputs\RawInput\RiMessage.cpp" />
+    <ClCompile Include="Engine\Loader\Loader.cpp" />
+    <ClCompile Include="Engine\Networking\WebRequests\WreCache.cpp" />
+    <ClCompile Include="Engine\Networking\WebRequests\WreConst.cpp" />
+    <ClCompile Include="Host\GW2\ArcDPS\ArcApi.cpp" />
+    <ClCompile Include="Host\GW2\Build\BuildInfo.cpp" />
+    <ClCompile Include="Host\GW2\Inputs\GameBinds\GbApi.cpp" />
+    <ClCompile Include="Host\GW2\Inputs\MouseResetFix.cpp" />
+    <ClCompile Include="Host\GW2\Inputs\GameBinds\GbConst.cpp" />
+    <ClCompile Include="Engine\Inputs\InputBinds\IbCapture.cpp" />
+    <ClCompile Include="Engine\Inputs\InputBinds\IbConst.cpp" />
+    <ClCompile Include="Host\GW2\Addons\API\ApiBuilder.cpp" />
+    <ClCompile Include="Engine\Networking\WebRequests\WreClient.cpp" />
+    <ClCompile Include="Engine\DataLink\DlApi.cpp" />
+    <ClCompile Include="Host\GW2\Mumble\MblConst.cpp" />
+    <ClCompile Include="Host\GW2\Main.cpp" />
+    <ClCompile Include="Engine\Events\EvtApi.cpp" />
+    <ClCompile Include="Proxy\PxyD3D9.cpp" />
+    <ClCompile Include="Proxy\PxyDXGI.cpp" />
+    <ClCompile Include="UI\ImAnimate\ImAnimate.cpp" />
+    <ClCompile Include="Engine\Inputs\InputBinds\IbBind.cpp" />
+    <ClCompile Include="Engine\Inputs\InputBinds\IbApi.cpp" />
+    <ClCompile Include="Host\GW2\Multibox\Multibox.cpp" />
+    <ClCompile Include="Host\GW2\Mumble\MblReader.cpp" />
+    <ClCompile Include="Proxy\PxyD3D11.cpp" />
+    <ClCompile Include="UI\Textures\TxLoader.cpp" />
+    <ClCompile Include="UI\Controls\CtlContextMenu.cpp" />
+    <ClCompile Include="UI\Controls\CtlModal.cpp" />
+    <ClCompile Include="UI\Controls\CtlSubWindow.cpp" />
+    <ClCompile Include="UI\Controls\CtlWindow.cpp" />
+    <ClCompile Include="UI\Overlay\MumbleInspector\MumbleInspector.cpp" />
+    <ClCompile Include="UI\Services\Fonts\FontManager.cpp" />
+    <ClCompile Include="UI\Services\Fonts\FontGlyphs.cpp" />
+    <ClCompile Include="UI\Services\Localization\LoclApi.cpp" />
+    <ClCompile Include="UI\Services\Localization\LoclAtlas.cpp" />
+    <ClCompile Include="UI\Services\Localization\LoclView.cpp" />
+    <ClCompile Include="UI\Services\QoL\EscapeClosing.cpp" />
+    <ClCompile Include="UI\UiBinds.cpp" />
+    <ClCompile Include="UI\UiContext.cpp" />
+    <ClCompile Include="UI\UiInput.cpp" />
+    <ClCompile Include="UI\UiRender.cpp" />
+    <ClCompile Include="UI\Services\Scaling\Scaling.cpp" />
+    <ClCompile Include="UI\UiStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Alerts\Alerts.cpp" />
+    <ClCompile Include="UI\Widgets\EULA\LicenseAgreementModal.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\About\About.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Addons\Addons.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Addons\CmAddon.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Addons\LoadConfirmationModal.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Addons\UninstallConfirmationModal.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Binds\Binds.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Binds\BindSetterModal.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Log\Log.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\MainWindow.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Options\ExportStyleModal.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Options\ImportStyleModal.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\Options\Options.cpp" />
+    <ClCompile Include="UI\Widgets\MainWindow\SnowflakeMgr.cpp" />
+    <ClCompile Include="UI\Widgets\QuickAccess\QaConst.cpp" />
+    <ClCompile Include="UI\Widgets\QuickAccess\QaShortcut.cpp" />
+    <ClCompile Include="UI\Widgets\QuickAccess\QuickAccess.cpp" />
+    <ClCompile Include="Engine\Inputs\RawInput\RiApi.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Host\GW2\Addons\AddEnum.h" />
+    <ClInclude Include="Host\GW2\Addons\Addon.h" />
+    <ClInclude Include="Host\GW2\Addons\Config\CfgEnum.h" />
+    <ClInclude Include="Host\GW2\Addons\Config\CfgManager.h" />
+    <ClInclude Include="Host\GW2\Addons\Config\Config.h" />
+    <ClInclude Include="Host\GW2\Addons\Definitions\DefEnum.h" />
+    <ClInclude Include="Host\GW2\Addons\Library\LibAddon.h" />
+    <ClInclude Include="Host\GW2\Addons\Library\LibManager.h" />
+    <ClInclude Include="Host\GW2\Context.h" />
+    <ClInclude Include="Host\GW2\Hooks\HkConst.h" />
+    <ClInclude Include="Host\GW2\Hooks\Hooks.h" />
+    <ClInclude Include="Host\GW2\Hooks\HkNotify.h" />
+    <ClInclude Include="Host\GW2\Events\EvtRouter.h" />
+    <ClInclude Include="Host\GW2\Hooks\HkGameWindow.h" />
+    <ClInclude Include="Proxy\Proxy.h" />
+    <ClInclude Include="Proxy\PxyD3D11.h" />
+    <ClInclude Include="Proxy\PxyD3D9.h" />
+    <ClInclude Include="Proxy\PxyDXGI.h" />
+    <ClInclude Include="Proxy\PxyEnum.h" />
+    <ClInclude Include="Host\GW2\Updater\SelfUpdater.h" />
+    <ClInclude Include="Engine\Cleanup\RefCleanerContext.h" />
+    <ClInclude Include="Engine\Events\EvtData.h" />
+    <ClInclude Include="Engine\Functions\FnEntry.h" />
+    <ClInclude Include="Engine\Functions\FnRegistry.h" />
+    <ClInclude Include="Host\GW2\Index\IdxEnum.h" />
+    <ClInclude Include="Host\GW2\Index\Index.h" />
+    <ClInclude Include="Migrations\Migrations.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiV1.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiV2.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiV3.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiV4.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiV5.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiV6.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiNext.h" />
+    <ClInclude Include="Engine\Loader\LdrAddonBase.h" />
+    <ClInclude Include="Engine\Loader\LdrChecksum.h" />
+    <ClInclude Include="Engine\Loader\LdrEnum.h" />
+    <ClInclude Include="Engine\Inputs\RawInput\RiMessage.h" />
+    <ClInclude Include="Engine\Loader\Loader.h" />
+    <ClInclude Include="Engine\Networking\WebRequests\WreCache.h" />
+    <ClInclude Include="Engine\Networking\WebRequests\WreConst.h" />
+    <ClInclude Include="Engine\Verifier.h" />
+    <ClInclude Include="Engine\Cleanup\RefCleanerBase.h" />
+    <ClInclude Include="Host\GW2\ArcDPS\ArcApi.h" />
+    <ClInclude Include="Host\GW2\ArcDPS\ArcEnum.h" />
+    <ClInclude Include="Host\GW2\ArcDPS\ArcExtensionDef.h" />
+    <ClInclude Include="Host\GW2\Build\BuildInfo.h" />
+    <ClInclude Include="Host\GW2\Inputs\MouseResetFix.h" />
+    <ClInclude Include="UI\Renderer\RdrContext.h" />
+    <ClInclude Include="UI\Renderer\RdrMetrics.h" />
+    <ClInclude Include="UI\Renderer\RdrWindow.h" />
+    <ClInclude Include="Host\GW2\Inputs\GameBinds\GbEnum.h" />
+    <ClInclude Include="Host\GW2\Inputs\GameBinds\GbConst.h" />
+    <ClInclude Include="Host\GW2\Inputs\GameBinds\GbApi.h" />
+    <ClInclude Include="Host\GW2\Inputs\GameBinds\GbNotify.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbCapture.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbConst.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbEnum.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbMapping.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiBuilder.h" />
+    <ClInclude Include="Host\GW2\Mumble\MblConst.h" />
+    <ClInclude Include="Host\GW2\Mumble\MblExtensions.h" />
+    <ClInclude Include="Engine\Networking\WebRequests\WreClient.h" />
+    <ClInclude Include="Engine\Networking\WebRequests\WreResponse.h" />
+    <ClInclude Include="Host\GW2\Addons\AddConst.h" />
+    <ClInclude Include="Host\GW2\Addons\AddNotify.h" />
+    <ClInclude Include="Engine\DataLink\DlApi.h" />
+    <ClInclude Include="Engine\DataLink\DlEnum.h" />
+    <ClInclude Include="Engine\DataLink\DlLinkedResource.h" />
+    <ClInclude Include="Engine\Events\EvtApi.h" />
+    <ClInclude Include="Engine\Events\EvtSubscriber.h" />
+    <ClInclude Include="UI\Textures\TxEnum.h" />
+    <ClInclude Include="UI\ImAnimate\ImAnimate.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbBind.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbApi.h" />
+    <ClInclude Include="Engine\Inputs\InputBinds\IbNotify.h" />
+    <ClInclude Include="Host\GW2\Addons\API\NexusLink.h" />
+    <ClInclude Include="Host\GW2\Main.h" />
+    <ClInclude Include="Host\GW2\Multibox\Multibox.h" />
+    <ClInclude Include="Host\GW2\Mumble\Link\Mumble.h" />
+    <ClInclude Include="Host\GW2\Addons\Definitions\AddonDefV1.h" />
+    <ClInclude Include="Host\GW2\Addons\API\ApiBase.h" />
+    <ClInclude Include="Host\GW2\Mumble\MblReader.h" />
+    <ClInclude Include="Host\GW2\Mumble\MblNotify.h" />
+    <ClInclude Include="Resources\Resources.h" />
+    <ClInclude Include="UI\Textures\TxQueueEntry.h" />
+    <ClInclude Include="UI\Textures\TxTexture.h" />
+    <ClInclude Include="UI\Textures\TxLoader.h" />
+    <ClInclude Include="UI\Controls\Control.h" />
+    <ClInclude Include="UI\Controls\CtlContextMenu.h" />
+    <ClInclude Include="UI\Controls\CtlModal.h" />
+    <ClInclude Include="UI\Controls\CtlSubWindow.h" />
+    <ClInclude Include="UI\Controls\CtlWindow.h" />
+    <ClInclude Include="UI\UiBinds.h" />
+    <ClInclude Include="UI\UiEnum.h" />
+    <ClInclude Include="UI\Overlay\MumbleInspector\MumbleInspector.h" />
+    <ClInclude Include="UI\Services\Fonts\FontManager.h" />
+    <ClInclude Include="UI\Services\Fonts\FontNotify.h" />
+    <ClInclude Include="UI\Services\Fonts\FontGlyphs.h" />
+    <ClInclude Include="UI\Services\Localization\LoclApi.h" />
+    <ClInclude Include="UI\Services\Localization\LoclNotify.h" />
+    <ClInclude Include="UI\Services\Localization\LoclAtlas.h" />
+    <ClInclude Include="UI\Services\Localization\LoclView.h" />
+    <ClInclude Include="UI\Services\Localization\LoclText.h" />
+    <ClInclude Include="UI\Services\Localization\LoclTextIds.h" />
+    <ClInclude Include="UI\Services\Localization\LoclQueuedText.h" />
+    <ClInclude Include="UI\Services\QoL\EscapeClosing.h" />
+    <ClInclude Include="UI\UiContext.h" />
+    <ClInclude Include="UI\UiInput.h" />
+    <ClInclude Include="UI\UiRender.h" />
+    <ClInclude Include="UI\Services\Scaling\Scaling.h" />
+    <ClInclude Include="UI\UiStyle.h" />
+    <ClInclude Include="UI\Widgets\Alerts\AlEnum.h" />
+    <ClInclude Include="UI\Widgets\Alerts\Alerts.h" />
+    <ClInclude Include="UI\Widgets\Alerts\AlMessage.h" />
+    <ClInclude Include="UI\Widgets\EULA\LicenseAgreementModal.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\About\About.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\AddonListing.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\Addons.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\CmAddon.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\CtlAddonToggle.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\LoadConfirmationModal.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Addons\UninstallConfirmationModal.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Binds\Binds.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Binds\BindSetterModal.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Log\Log.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\MainWindow.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Options\ExportStyleModal.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Options\ImportStyleModal.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\Options\Options.h" />
+    <ClInclude Include="UI\Widgets\MainWindow\SnowflakeMgr.h" />
+    <ClInclude Include="UI\Widgets\QuickAccess\QaConst.h" />
+    <ClInclude Include="UI\Widgets\QuickAccess\QaEnum.h" />
+    <ClInclude Include="UI\Widgets\QuickAccess\QaShortcut.h" />
+    <ClInclude Include="UI\Widgets\QuickAccess\QuickAccess.h" />
+    <ClInclude Include="Engine\Inputs\RawInput\RiApi.h" />
+    <ClInclude Include="Engine\Inputs\RawInput\WndProcNotify.h" />
+    <ClInclude Include="Engine\Notifier\Notifier.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resources\Nexus.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Resources.inc" />
+    <None Include="Proxy\Proxy.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Build\Build.vcxproj">
+      <Project>{4b1ceaba-6790-4db5-953a-cec78178f8a0}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="..\Core\Core.vcxproj">
+      <Project>{2cf011e6-4447-4da3-bda8-56996565f702}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\thirdparty\imgui\ImGui.vcxproj">
+      <Project>{ff246c54-e77d-42da-8908-f49a42a63619}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Services\Services.vcxproj">
+      <Project>{1cd7af28-5916-440d-b5f5-e4d28644cf6f}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{70b0e807-04cf-46a6-b838-7904e154581e}</ProjectGuid>
+    <RootNamespace>Nexus</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Nexus</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <TargetName>d3d11</TargetName>
+    <LibraryPath>$(SolutionDir)thirdparty\openssl\lib\VC\static;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <RunCodeAnalysis>false</RunCodeAnalysis>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>NEXUS_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Resources;$(SolutionDir)thirdparty\imgui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableUAC>false</EnableUAC>
+      <ModuleDefinitionFile>Proxy\Proxy.def</ModuleDefinitionFile>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir);$(IntDir)Resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <PreBuildEvent>
+      <Command>powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)tools\generate-locale-ids.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)tools\compress-resources.ps1" -OutDir "$(IntDir)Resources"</Command>
+    </PreBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Link>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MTd.lib;libcrypto64MTd.lib</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Link>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;crypt32.lib;DbgHelp.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MT.lib;libcrypto64MT.lib</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

@@ -13,9 +13,9 @@ bld/
 # Visual Studio 2015/2017 cache/options directory
 .vs/
 
-src/Branch.h
-src/CommitHash.h
-src/Version.h
-src/Remote.h
-src/UI/Services/Localization/LoclTextIds.h
+Build/Branch.h
+Build/CommitHash.h
+Build/Version.h
+Build/Remote.h
+Nexus/UI/Services/Localization/LoclTextIds.h
 *.user
