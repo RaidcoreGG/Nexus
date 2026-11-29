@@ -54,6 +54,10 @@ namespace Raidcore::GW2::Hooks
 			this->RenderContext->SwapChain->GetDesc(&swapChainDesc);
 
 			this->RenderContext->Window.Handle = swapChainDesc.OutputWindow;
+
+			/* The game may never resize after creating its swap chain (e.g. under Wine), so the size has to be known now. */
+			this->SetSize(swapChainDesc.BufferDesc.Width, swapChainDesc.BufferDesc.Height);
+
 			Hooks::Target::WndProc = (WNDPROC)SetWindowLongPtr(this->RenderContext->Window.Handle, GWLP_WNDPROC, (LONG_PTR)Hooks::Detour::WndProc);
 
 			this->Loader->InitDirectoryUpdates(this->RenderContext->Window.Handle);
@@ -61,6 +65,11 @@ namespace Raidcore::GW2::Hooks
 	}
 
 	void CGameWindow::OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight)
+	{
+		this->SetSize(aWidth, aHeight);
+	}
+
+	void CGameWindow::SetSize(UINT aWidth, UINT aHeight)
 	{
 		this->RenderContext->Window.Width  = aWidth;
 		this->RenderContext->Window.Height = aHeight;

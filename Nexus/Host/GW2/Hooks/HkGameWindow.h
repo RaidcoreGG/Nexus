@@ -59,5 +59,11 @@ namespace Raidcore::GW2::Hooks
 		Engine::CLoader*         Loader;
 		Engine::CDataLinkApi*    DataLink;
 		Engine::CEventApi*       EventApi;
+
+		///----------------------------------------------------------------------------------------------------
+		/// SetSize:
+		/// 	Stores the window size on the render context and the NexusLink, then raises EV_WINDOW_RESIZED.
+		///----------------------------------------------------------------------------------------------------
+		void SetSize(UINT aWidth, UINT aHeight);
 	};
 }
