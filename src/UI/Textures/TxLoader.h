@@ -18,7 +18,7 @@
 
 #include "Host/GW2/Hooks/HkNotify.h"
 #include "Core/Platform/Windows/Exe/ExePackFile.h"
-#include "Engine/Clockwork/Dispatcher.h"
+#include "Services/Async/Clockwork/Dispatcher.h"
 
 #include "Engine/Cleanup/RefCleanerBase.h"
 #include "Core/Logging/LogChannel.h"

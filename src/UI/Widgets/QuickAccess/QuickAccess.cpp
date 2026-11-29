@@ -8,7 +8,7 @@
 
 #include "QuickAccess.h"
 
-#include "ImAnimate/ImAnimate.h"
+#include "UI/ImAnimate/ImAnimate.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "imgui/imgui_internal.h"
 

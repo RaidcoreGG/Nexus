@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "thirdparty/mumble/Mumble.h"
+#include "Host/GW2/Mumble/Link/Mumble.h"
 
 namespace Raidcore::GW2
 {

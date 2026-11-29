@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "zlib/zlib.h"
+#include "Services/Compression/zlib/zlib.h"
 
 /* Linker-provided base of the module this code is linked into, so no handle has to be stored. */
 extern "C" IMAGE_DOS_HEADER __ImageBase;

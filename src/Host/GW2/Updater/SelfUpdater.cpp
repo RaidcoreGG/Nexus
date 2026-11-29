@@ -9,7 +9,7 @@
 #include "SelfUpdater.h"
 
 #include "Host/GW2/Context.h"
-#include "Engine/Clockwork/Clockwork.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 #include "Host/GW2/Index/Index.h"
 #include "Core/Platform/Common/Path.h"
 

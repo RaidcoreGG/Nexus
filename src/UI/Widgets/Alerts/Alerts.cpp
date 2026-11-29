@@ -10,7 +10,7 @@
 
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
-#include "ImAnimate/ImAnimate.h"
+#include "UI/ImAnimate/ImAnimate.h"
 #include "Host/GW2/Context.h"
 
 namespace Raidcore::UI

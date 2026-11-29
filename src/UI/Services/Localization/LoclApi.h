@@ -18,7 +18,7 @@
 #include "Core/Logging/LogChannel.h"
 #include "Core/Preferences/PrefSetting.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
-#include "Engine/Clockwork/Clockwork.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 #include "LoclAtlas.h"
 #include "LoclNotify.h"
 #include "LoclQueuedText.h"

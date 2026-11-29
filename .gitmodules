@@ -4,15 +4,15 @@
 [submodule "res/Locales"]
 	path = res/Locales
 	url = https://github.com/RaidcoreGG/Nexus-Translations
-[submodule "thirdparty/Mumble"]
-	path = thirdparty/Mumble
+[submodule "src/Host/GW2/Mumble/Link"]
+	path = src/Host/GW2/Mumble/Link
 	url = https://github.com/RaidcoreGG/gw2-mumble-cpp
-[submodule "thirdparty/ImAnimate"]
-	path = thirdparty/ImAnimate
+[submodule "src/UI/ImAnimate"]
+	path = src/UI/ImAnimate
 	url = https://github.com/RaidcoreGG/ImAnimate
-[submodule "src/Engine/Clockwork"]
-	path = src/Engine/Clockwork
+[submodule "Services/Async/Clockwork"]
+	path = Services/Async/Clockwork
 	url = https://github.com/RaidcoreGG/Clockwork
-[submodule "thirdparty/zlib"]
-	path = thirdparty/zlib
+[submodule "Services/Compression/zlib"]
+	path = Services/Compression/zlib
 	url = https://github.com/madler/zlib

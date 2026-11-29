@@ -8,9 +8,9 @@
 
 #include "GbApi.h"
 
-#include "pugixml/pugixml.hpp"
+#include "Services/Xml/pugixml/pugixml.hpp"
 
-#include "Engine/Clockwork/Clockwork.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 
 #include "Host/GW2/Context.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"

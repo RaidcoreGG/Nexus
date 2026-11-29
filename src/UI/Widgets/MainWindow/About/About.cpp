@@ -11,7 +11,7 @@
 #include <shellapi.h>
 
 #include "imgui/imgui.h"
-#include "ImAnimate/ImAnimate.h"
+#include "UI/ImAnimate/ImAnimate.h"
 
 #include "Host/GW2/Context.h"
 #include "res/Resources.h"

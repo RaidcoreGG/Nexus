@@ -13,11 +13,11 @@
 
 #pragma warning(push, 0)
 #define STB_IMAGE_IMPLEMENTATION
-#include "stb/stb_image.h"
+#include "Services/Encoding/stb/stb_image.h"
 #include "httplib/httplib.h"
 #pragma warning(pop)
 
-#include "Engine/Clockwork/Dispatcher.h"
+#include "Services/Async/Clockwork/Dispatcher.h"
 #include "Engine/Networking/WebRequests/WreClient.h"
 
 #include "Core/Platform/Common/Time.h"

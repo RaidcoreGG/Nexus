@@ -9,7 +9,7 @@
 #include "LoclAtlas.h"
 
 #pragma warning(push, 0)
-#include "nlohmann/json.hpp"
+#include "Services/Json/nlohmann/json.hpp"
 #pragma warning(pop)
 using json = nlohmann::json;
 

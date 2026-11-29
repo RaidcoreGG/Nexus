@@ -12,7 +12,7 @@
 
 #include "minhook/mh_hook.h"
 
-#include "Engine/Clockwork/Clockwork.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Hooks/Hooks.h"

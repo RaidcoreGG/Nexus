@@ -11,7 +11,7 @@
 #include <string>
 #include <cmath>
 
-#include "thirdparty/mumble/Mumble.h"
+#include "Host/GW2/Mumble/Link/Mumble.h"
 
 ///----------------------------------------------------------------------------------------------------
 /// Mumble Namespace
