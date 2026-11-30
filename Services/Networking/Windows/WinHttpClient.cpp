@@ -135,6 +135,8 @@ namespace Raidcore::Services
 		{
 			std::wstring host(components.lpszHostName, components.dwHostNameLength);
 			this->IsSecure = components.nScheme == INTERNET_SCHEME_HTTPS;
+			this->Host     = host;
+			this->Port     = components.nPort;
 
 			std::wstring userAgent = Core::Str::ToWString(aUserAgent);
 
@@ -431,18 +433,37 @@ namespace Raidcore::Services
 			return false;
 		}
 
-		std::string path = aQuery;
+		std::string path     = aQuery;
+		bool        isSecure = this->IsSecure;
+
+		struct RedirectConnection_t
+		{
+			HINTERNET     Handle = nullptr;
+			std::wstring  Host;
+			INTERNET_PORT Port   = 0;
+
+			void Reset()
+			{
+				if (this->Handle)
+				{
+					::WinHttpCloseHandle(this->Handle);
+					this->Handle = nullptr;
+				}
+			}
+
+			~RedirectConnection_t() { this->Reset(); }
+		} redirectConnection;
 
 		for (int redirects = 0;; redirects++)
 		{
 			HINTERNET request = ::WinHttpOpenRequest(
-				this->Connection,
+				redirectConnection.Handle ? redirectConnection.Handle : this->Connection,
 				L"GET",
 				Core::Str::ToWString(path).c_str(),
 				nullptr,
 				WINHTTP_NO_REFERER,
 				WINHTTP_DEFAULT_ACCEPT_TYPES,
-				this->IsSecure ? WINHTTP_FLAG_SECURE : 0
+				isSecure ? WINHTTP_FLAG_SECURE : 0
 			);
 
 			if (!request)
@@ -480,14 +501,16 @@ namespace Raidcore::Services
 				return fail(HTTP_STOPPED_ERROR);
 			}
 
-			const bool hasToken = !this->BearerToken.empty();
+			/* Followed manually: keeps the token on this host, and Wine's WinHTTP loses the query of cross-host redirects. */
+			DWORD feature = WINHTTP_DISABLE_REDIRECTS;
 
-			if (hasToken)
+			if (!::WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &feature, sizeof(feature)))
 			{
-				/* Follow redirects manually, so the token never reaches another host. */
-				DWORD feature = WINHTTP_DISABLE_REDIRECTS;
-				::WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &feature, sizeof(feature));
+				return fail(GetWinHttpError(::GetLastError()));
+			}
 
+			if (!redirectConnection.Handle && !this->BearerToken.empty())
+			{
 				std::wstring header = L"Authorization: Bearer " + Core::Str::ToWString(this->BearerToken);
 				BOOL added = ::WinHttpAddRequestHeaders(request, header.c_str(), static_cast<DWORD>(-1), WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
 				DWORD error = ::GetLastError();
@@ -525,10 +548,10 @@ namespace Raidcore::Services
 
 			aResponse.StatusCode = status;
 
-			if (hasToken && IsRedirect(status))
+			if (IsRedirect(status))
 			{
 				std::wstring location;
-				std::string target = QueryHeader(request, WINHTTP_QUERY_LOCATION, location) ? Core::Str::ToString(location) : "";
+				bool hasLocation = QueryHeader(request, WINHTTP_QUERY_LOCATION, location) && !location.empty();
 
 				release();
 
@@ -538,25 +561,77 @@ namespace Raidcore::Services
 					return false;
 				}
 
-				if (target.starts_with('/') && !target.starts_with("//"))
+				if (!hasLocation)
 				{
-					path = target;
-				}
-				else if (!target.empty() && Core::Url::GetBase(target) == this->BaseURL)
-				{
-					path = target.substr(this->BaseURL.length());
-
-					if (path.empty())
-					{
-						path = "/";
-					}
-				}
-				else
-				{
-					aResponse.Error = "Redirect to another host refused while a bearer token is set.";
+					aResponse.Error = "Redirect without a Location header.";
 					return false;
 				}
 
+				if (location.starts_with(L"//"))
+				{
+					location = (isSecure ? L"https:" : L"http:") + location;
+				}
+				else if (location.starts_with(L'/'))
+				{
+					path = Core::Str::ToString(location);
+					continue;
+				}
+
+				URL_COMPONENTS components{};
+				components.dwStructSize      = sizeof(components);
+				components.dwHostNameLength  = static_cast<DWORD>(-1);
+				components.dwUrlPathLength   = static_cast<DWORD>(-1);
+				components.dwExtraInfoLength = static_cast<DWORD>(-1);
+
+				/* The location is not logged, it may carry signed access parameters. */
+				if (!::WinHttpCrackUrl(location.c_str(), static_cast<DWORD>(location.length()), 0, &components) || components.dwHostNameLength == 0)
+				{
+					aResponse.Error = "Redirect to an invalid location.";
+					return false;
+				}
+
+				const bool toSecure = components.nScheme == INTERNET_SCHEME_HTTPS;
+
+				if (isSecure && !toSecure)
+				{
+					aResponse.Error = "Redirect from HTTPS to HTTP refused.";
+					return false;
+				}
+
+				std::wstring toHost(components.lpszHostName, components.dwHostNameLength);
+				std::wstring toPath(components.lpszUrlPath, components.dwUrlPathLength);
+				toPath.append(components.lpszExtraInfo, components.dwExtraInfoLength);
+
+				path     = toPath.empty() ? "/" : Core::Str::ToString(toPath);
+				isSecure = toSecure;
+
+				auto isTarget = [&](const std::wstring& aHost, INTERNET_PORT aPort)
+				{
+					return aPort == components.nPort && ::_wcsicmp(aHost.c_str(), toHost.c_str()) == 0;
+				};
+
+				if (isTarget(this->Host, this->Port) && toSecure == this->IsSecure)
+				{
+					redirectConnection.Reset();
+					continue;
+				}
+
+				if (redirectConnection.Handle && isTarget(redirectConnection.Host, redirectConnection.Port))
+				{
+					continue;
+				}
+
+				redirectConnection.Reset();
+				redirectConnection.Handle = ::WinHttpConnect(this->Session, toHost.c_str(), components.nPort, 0);
+
+				if (!redirectConnection.Handle)
+				{
+					aResponse.Error = GetWinHttpError(::GetLastError());
+					return false;
+				}
+
+				redirectConnection.Host = toHost;
+				redirectConnection.Port = components.nPort;
 				continue;
 			}
 

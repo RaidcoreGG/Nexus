@@ -73,7 +73,7 @@ namespace Raidcore::Services
 		/// SetBearerToken:
 		/// 	Sends the token as "Authorization: Bearer" with every request.
 		/// 	The token is dropped for the rest of the session if the server rejects it with HTTP 401.
-		/// 	Redirects to another host are refused while a token is set.
+		/// 	The token is only sent to this client's host, redirects to another host follow without it.
 		///----------------------------------------------------------------------------------------------------
 		void SetBearerToken(const std::string& aToken);
 
@@ -88,6 +88,8 @@ namespace Raidcore::Services
 		void*            Session    = nullptr;
 		void*            Connection = nullptr;
 		bool             IsSecure   = false;
+		std::wstring     Host;
+		uint16_t         Port       = 0;
 
 		std::mutex       RequestMutex;
 		void*            Request    = nullptr;
@@ -97,6 +99,7 @@ namespace Raidcore::Services
 		///----------------------------------------------------------------------------------------------------
 		/// Perform:
 		/// 	Sends a GET request and streams the body to aOnData, which returns false to abort.
+		/// 	Follows redirects, also to other hosts. HTTPS to HTTP redirects are refused.
 		/// 	Sets StatusCode and, on a transport error, Error of aResponse. Returns false on a transport error.
 		/// 	aContentLength is -1 if the response has no Content-Length header.
 		/// 	aIfNoneMatch is sent as "If-None-Match" if not empty. The response ETag is stored in aResponse.
