@@ -8,6 +8,8 @@
 
 #include "SelfUpdater.h"
 
+#include <fstream>
+
 #include "Host/GW2/Context.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Host/GW2/Index/Index.h"
@@ -15,9 +17,56 @@
 
 namespace Raidcore::GW2
 {
+	/* "#RRGGBB" or "#RRGGBBAA" to 0xRRGGBBAA, 0 if missing or malformed. */
+	static uint32_t ParseHexColor(const json& aValue)
+	{
+		if (!aValue.is_string()) { return 0; }
+
+		std::string hex = aValue.get<std::string>();
+
+		if (!hex.empty() && hex[0] == '#') { hex.erase(0, 1); }
+
+		if (hex.size() != 6 && hex.size() != 8) { return 0; }
+
+		for (char c : hex)
+		{
+			if (!isxdigit(static_cast<unsigned char>(c))) { return 0; }
+		}
+
+		uint32_t value = static_cast<uint32_t>(std::stoul(hex, nullptr, 16));
+
+		return hex.size() == 6 ? (value << 8) | 0xFF : value;
+	}
+
+	static SystemMessage_t ParseSystemMessage(const json& aMessage)
+	{
+		SystemMessage_t msg{};
+
+		if (!aMessage.is_object()) { return msg; }
+
+		if (aMessage.contains("Id") && aMessage["Id"].is_string())     { aMessage["Id"].get_to(msg.Id); }
+		if (aMessage.contains("Text") && aMessage["Text"].is_string()) { aMessage["Text"].get_to(msg.Text); }
+
+		if (aMessage.contains("Gradient") && aMessage["Gradient"].is_array() && !aMessage["Gradient"].empty())
+		{
+			const json& gradient = aMessage["Gradient"];
+			msg.GradientFrom = ParseHexColor(gradient.front());
+			msg.GradientTo   = ParseHexColor(gradient.back());
+		}
+
+		if (aMessage.contains("TextColor"))
+		{
+			msg.TextColor = ParseHexColor(aMessage["TextColor"]);
+		}
+
+		msg.IsDismissible = aMessage.contains("Dismissible") && aMessage["Dismissible"].is_boolean() && aMessage["Dismissible"].get<bool>();
+
+		return msg;
+	}
+
 	CSelfUpdater::CSelfUpdater() : Core::ILogChannel("Updater")
 	{
-		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
+		Clockwork::Schedule(UPDATE_CHECK_INTERVAL, [this](Clockwork::CancellationToken aToken)
 		{
 			this->Run();
 		});
@@ -33,13 +82,8 @@ namespace Raidcore::GW2
 		}
 	}
 
-	const Core::Version_t& CSelfUpdater::GetRemoteVersion()
+	bool CSelfUpdater::FetchRemote()
 	{
-		if (this->RemoteVersion != Core::Version_t{})
-		{
-			return this->RemoteVersion;
-		}
-
 		/* The client is not dependency injected, as we only create it on demand. */
 		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
 
@@ -52,7 +96,7 @@ namespace Raidcore::GW2
 				"Failed to fetch Nexus version.\n\tError: %s",
 				result.Error.c_str()
 			);
-			return this->RemoteVersion;
+			return false;
 		}
 
 		json versionJSON = result.ContentJSON();
@@ -60,7 +104,7 @@ namespace Raidcore::GW2
 		if (versionJSON.is_null())
 		{
 			this->LogWarning("Failed to fetch Nexus version. Response is not valid JSON.\n\tResponse: %.512s", result.Content.c_str());
-			return this->RemoteVersion;
+			return false;
 		}
 
 		/* Extract the version. */
@@ -70,32 +114,118 @@ namespace Raidcore::GW2
 			versionJSON["Revision"].is_null())
 		{
 			this->LogWarning("Failed to fetch Nexus version. Incomplete version info.\n\tResponse: %.512s", result.Content.c_str());
-			return this->RemoteVersion;
+			return false;
 		}
 
-		versionJSON["Major"].get_to(this->RemoteVersion.Major);
-		versionJSON["Minor"].get_to(this->RemoteVersion.Minor);
-		versionJSON["Build"].get_to(this->RemoteVersion.Build);
-		versionJSON["Revision"].get_to(this->RemoteVersion.Revision);
+		Core::Version_t remoteVersion{};
+		versionJSON["Major"].get_to(remoteVersion.Major);
+		versionJSON["Minor"].get_to(remoteVersion.Minor);
+		versionJSON["Build"].get_to(remoteVersion.Build);
+		versionJSON["Revision"].get_to(remoteVersion.Revision);
 
-		/* Store the changelog. */
-		if (!versionJSON["Changelog"].is_null())
+		std::string changelog;
+
+		if (versionJSON["Changelog"].is_string())
 		{
-			versionJSON["Changelog"].get_to(this->Changelog);
+			versionJSON["Changelog"].get_to(changelog);
 		}
 
+		SystemMessage_t msg = versionJSON.contains("SystemMessage") ? ParseSystemMessage(versionJSON["SystemMessage"]) : SystemMessage_t{};
+
+		/* A message removed from the API disappears with the next check. */
+		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
+		this->RemoteVersion = remoteVersion;
+		this->Changelog     = changelog;
+		this->Message       = msg;
+		this->HasMessage    = !msg.Text.empty();
+
+		return true;
+	}
+
+	Core::Version_t CSelfUpdater::GetRemoteVersion()
+	{
+		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 		return this->RemoteVersion;
 	}
 
 	bool CSelfUpdater::IsUpdateAvailable()
 	{
-		return this->RemoteVersion > GW2::CContext::GetContext()->GetVersion();
+		return this->GetRemoteVersion() > GW2::CContext::GetContext()->GetVersion();
 	}
 
-	const std::string& CSelfUpdater::GetChangelog()
+	std::string CSelfUpdater::GetChangelog()
 	{
+		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 		return this->Changelog;
 	}
+
+	bool CSelfUpdater::GetSystemMessage(SystemMessage_t& aOutMessage)
+	{
+		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
+
+#ifdef _DEBUG
+		this->PollPreview();
+
+		if (this->HasPreview)
+		{
+			aOutMessage = this->PreviewMessage;
+			return true;
+		}
+#endif
+
+		if (!this->HasMessage) { return false; }
+
+		aOutMessage = this->Message;
+		return true;
+	}
+
+#ifdef _DEBUG
+	void CSelfUpdater::PollPreview()
+	{
+		auto now = std::chrono::steady_clock::now();
+
+		if (now - this->PreviewLastPoll < std::chrono::seconds(1)) { return; }
+
+		this->PreviewLastPoll = now;
+
+		std::filesystem::path path = GW2::Index(GW2::EPath::DIR_NEXUS) / "SystemMessagePreview.json";
+
+		std::error_code ec;
+		std::filesystem::file_time_type writeTime = std::filesystem::last_write_time(path, ec);
+
+		if (ec)
+		{
+			this->HasPreview       = false;
+			this->PreviewWriteTime = {};
+			return;
+		}
+
+		if (writeTime == this->PreviewWriteTime) { return; }
+
+		this->PreviewWriteTime = writeTime;
+
+		std::ifstream file(path);
+		json previewJSON = json::parse(file, nullptr, false);
+
+		/* Accepts the message object itself or a whole /nexusversion response. */
+		if (previewJSON.is_object() && previewJSON.contains("SystemMessage"))
+		{
+			previewJSON = previewJSON["SystemMessage"];
+		}
+
+		this->PreviewMessage = ParseSystemMessage(previewJSON);
+		this->HasPreview     = !this->PreviewMessage.Text.empty();
+
+		if (this->HasPreview)
+		{
+			this->LogInfo("Showing the system message preview file.");
+		}
+		else
+		{
+			this->LogWarning("System message preview file has no text or is not valid JSON.");
+		}
+	}
+#endif
 
 	bool CSelfUpdater::CreatePatchMutex()
 	{
@@ -112,7 +242,6 @@ namespace Raidcore::GW2
 				this->UpdateMutex = NULL;
 			}
 
-			this->LogInfo("Cannot patch Nexus, mutex locked.");
 			return false;
 		}
 
@@ -201,110 +330,137 @@ namespace Raidcore::GW2
 		return false;
 	}
 
-	void CSelfUpdater::Run()
+	bool CSelfUpdater::InstallUpdate(const Core::Version_t& aCurrent, const Core::Version_t& aRemote)
 	{
-		GW2::CContext* ctx = GW2::CContext::GetContext();
-
-		/* If the mutex creation failed, this is a nth game client instance, not the first. */
-		if (this->CreatePatchMutex() == false)
-		{
-			return;
-		}
-
-		/* Update check and perform logic below. */
-		const Core::Version_t& currentVersion = ctx->GetVersion();
-
 		/* These paths in theory should be protected by the mutex, but we safeguard them anyway. */
 		this->CleanupUpdateFiles();
 
-		/* Fetch the version and store it in the private member field. */
-		this->GetRemoteVersion();
+		/* Downloads the update to d3d11.dll.update. */
+		if (!this->DownloadUpdate())
+		{
+			this->LogWarning("Nexus update failed: Could not download the update. (Current: %s) (Remote: %s)", aCurrent.string().c_str(), aRemote.string().c_str());
+			return false;
+		}
 
-		if (this->RemoteVersion == Core::Version_t{})
+		/* Try renaming .dll to .dll.old. */
+		try
+		{
+			std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL), GW2::Index(GW2::EPath::NexusDLL_Old));
+		}
+		catch (std::filesystem::filesystem_error fErr)
+		{
+			this->LogWarning(
+				"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
+				GW2::Index(GW2::EPath::NexusDLL).string().c_str(),
+				GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str()
+			);
+			return false;
+		}
+
+		/* Try renaming .dll.update to .dll. */
+		try
+		{
+			std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Update), GW2::Index(GW2::EPath::NexusDLL));
+		}
+		catch (std::filesystem::filesystem_error fErr)
+		{
+			this->LogWarning(
+				"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
+				GW2::Index(GW2::EPath::NexusDLL_Update).string().c_str(),
+				GW2::Index(GW2::EPath::NexusDLL).string().c_str()
+			);
+
+			/* Try reverting .dll.old to .dll. */
+			try
+			{
+				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Old), GW2::Index(GW2::EPath::NexusDLL));
+			}
+			catch (std::filesystem::filesystem_error fErr)
+			{
+				this->LogWarning(
+					"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
+					GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str(),
+					GW2::Index(GW2::EPath::NexusDLL).string().c_str()
+				);
+				return false;
+			}
+
+			return false;
+		}
+
+		this->LogInfo(
+			"Successfully updated Nexus. Restart required to take effect. (Current: %s) (Remote: %s)",
+			aCurrent.string().c_str(),
+			aRemote.string().c_str()
+		);
+
+		return true;
+	}
+
+	void CSelfUpdater::Run()
+	{
+		/* A check that takes longer than the interval must not overlap the next one. */
+		std::unique_lock<std::mutex> runLock(this->RunMutex, std::try_to_lock);
+
+		if (!runLock.owns_lock()) { return; }
+
+		bool isFirstCheck = !this->HasChecked;
+		this->HasChecked  = true;
+
+		const Core::Version_t& currentVersion = GW2::CContext::GetContext()->GetVersion();
+
+		/* The first client takes the patch mutex at startup and clears the files of the last update. */
+		if (isFirstCheck && this->CreatePatchMutex())
+		{
+			this->CleanupUpdateFiles();
+		}
+
+		/* Every client fetches, so all of them have the changelog and the system message. */
+		if (!this->FetchRemote())
 		{
 			this->LogWarning("Update check failed: Remote version unknown. (Current: %s)", currentVersion.string().c_str());
 			return;
 		}
 
-		if (this->RemoteVersion > currentVersion)
+		Core::Version_t remoteVersion = this->GetRemoteVersion();
+
+		/* Already installed this session, waiting for the restart. */
+		Core::Version_t baseline = this->InstalledVersion > currentVersion ? this->InstalledVersion : currentVersion;
+
+		if (remoteVersion <= baseline)
 		{
-			this->LogInfo(
-				"Update available. (Current: %s) (Remote: %s)",
-				currentVersion.string().c_str(),
-				this->RemoteVersion.string().c_str()
-			);
-
-			/* Downloads the update to d3d11.dll.update. */
-			if (!this->DownloadUpdate())
+			if (isFirstCheck && remoteVersion < currentVersion)
 			{
-				this->LogWarning("Nexus update failed: Could not download the update. (Current: %s) (Remote: %s)", currentVersion.string().c_str(), this->RemoteVersion.string().c_str());
-				return;
-			}
-
-			/* Try renaming .dll to .dll.old. */
-			try
-			{
-				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL), GW2::Index(GW2::EPath::NexusDLL_Old));
-			}
-			catch (std::filesystem::filesystem_error fErr)
-			{
-				this->LogWarning(
-					"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
-					GW2::Index(GW2::EPath::NexusDLL).string().c_str(),
-					GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str()
+				this->LogInfo(
+					"Installed Build of Nexus is more up-to-date than remote. (Current: %s) (Remote: %s)",
+					currentVersion.string().c_str(),
+					remoteVersion.string().c_str()
 				);
-				return;
 			}
-
-			/* Try renaming .dll.update to .dll. */
-			try
+			else if (isFirstCheck)
 			{
-				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Update), GW2::Index(GW2::EPath::NexusDLL));
-			}
-			catch (std::filesystem::filesystem_error fErr)
-			{
-				this->LogWarning(
-					"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
-					GW2::Index(GW2::EPath::NexusDLL_Update).string().c_str(),
-					GW2::Index(GW2::EPath::NexusDLL).string().c_str()
-				);
-
-				/* Try reverting .dll.old to .dll. */
-				try
-				{
-					std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Old), GW2::Index(GW2::EPath::NexusDLL));
-				}
-				catch (std::filesystem::filesystem_error fErr)
-				{
-					this->LogWarning(
-						"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
-						GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str(),
-						GW2::Index(GW2::EPath::NexusDLL).string().c_str()
-					);
-					return;
-				}
-
-				return;
+				this->LogInfo("Installed Build of Nexus is up-to-date. (Current: %s) (Remote: %s)", currentVersion.string().c_str(), remoteVersion.string().c_str());
 			}
 
-			this->LogInfo(
-				"Successfully updated Nexus. Restart required to take effect. (Current: %s) (Remote: %s)",
-				currentVersion.string().c_str(),
-				this->RemoteVersion.string().c_str()
-			);
 			return;
 		}
 
-		if (this->RemoteVersion < currentVersion)
+		this->LogInfo(
+			"Update available. (Current: %s) (Remote: %s)",
+			currentVersion.string().c_str(),
+			remoteVersion.string().c_str()
+		);
+
+		/* Only the client holding the patch mutex patches. Retried each check, so another client takes over once it closes. */
+		if (!this->UpdateMutex && !this->CreatePatchMutex())
 		{
-			this->LogInfo(
-				"Installed Build of Nexus is more up-to-date than remote. (Current: %s) (Remote: %s)",
-				currentVersion.string().c_str(),
-				this->RemoteVersion.string().c_str()
-			);
+			this->LogInfo("Cannot patch Nexus, mutex locked.");
 			return;
 		}
 
-		this->LogInfo("Installed Build of Nexus is up-to-date. (Current: %s) (Remote: %s)", currentVersion.string().c_str(), this->RemoteVersion.string().c_str());
+		if (this->InstallUpdate(currentVersion, remoteVersion))
+		{
+			this->InstalledVersion = remoteVersion;
+		}
 	}
 }

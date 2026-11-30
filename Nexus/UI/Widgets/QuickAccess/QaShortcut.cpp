@@ -216,6 +216,18 @@ namespace Raidcore::UI
 		this->PopNotifcation(aKey);
 	}
 
+	Texture_t* CShortcutIcon::GetIcon()
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		if (!this->Icon)
+		{
+			this->Icon = this->TextureService->Get(this->IconID.c_str());
+		}
+
+		return this->Icon;
+	}
+
 	bool CShortcutIcon::IsActive() const
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);

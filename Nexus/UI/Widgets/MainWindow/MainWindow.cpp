@@ -8,7 +8,10 @@
 
 #include "MainWindow.h"
 
+#include <shellapi.h>
+
 #include "UI/ImAnimate/ImAnimate.h"
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 #include "imgui/imgui_internal.h"
@@ -16,6 +19,10 @@
 #include "Host/GW2/Context.h"
 #include "Resources/Resources.h"
 #include "SnowflakeMgr.h"
+#include "UI/Controls/CtlBanner.h"
+#include "UI/Controls/CtlGlyphButton.h"
+#include "UI/Controls/CtlPalette.h"
+#include "UI/Controls/CtlSideNav.h"
 #include "UI/Widgets/MainWindow/About/About.h"
 #include "UI/Widgets/MainWindow/Addons/Addons.h"
 #include "UI/Widgets/MainWindow/Binds/Binds.h"
@@ -200,196 +207,258 @@ namespace Raidcore::UI
 		float tagHeight = 55.f * (navItemWidth / 64.f);
 		float headerHeight = (padding.x * 2) + tagHeight;
 
-		bool poppedPadding = false;
-
 		float minWidth = 1000.f;
 		float minHeight = 600.f + headerHeight;
 
-		/* render main window */
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-		ImGui::SetNextWindowSize(ImVec2(minWidth, minHeight), ImGuiCond_FirstUseEver);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(minWidth * .5f, minHeight * .5f));
-		if (ImGui::Begin("Nexus", (bool*)0, Flags | (this->IsHandleHeld ? 0 : ImGuiWindowFlags_NoMove)))
+		static GW2::CContext* ctx = GW2::CContext::GetContext();
+
+		ID3D11ShaderResourceView* backdrop = this->BackgroundBlur.Get() ? ctx->GetUIContext()->GetBackdrop()->Request() : nullptr;
+
+		/* With a backdrop RenderBackdrop draws the background above the blur. */
+		if (backdrop)
 		{
-			static GW2::CContext* ctx = GW2::CContext::GetContext();
+			ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 0));
+		}
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(minWidth * .5f, minHeight * .5f));
+		ImGui::SetNextWindowSize(ImVec2(minWidth, minHeight), ImGuiCond_FirstUseEver);
+		bool isOpen = ImGui::Begin("Nexus", (bool*)0, Flags | (this->IsHandleHeld ? 0 : ImGuiWindowFlags_NoMove));
+		ImGui::PopStyleVar(2);
+
+		if (backdrop)
+		{
+			ImGui::PopStyleColor();
+		}
+
+		if (isOpen)
+		{
+			if (backdrop)
+			{
+				this->RenderBackdrop(backdrop);
+			}
+
+			/* Floating separator between the side nav and the content, it does not touch the window edges. */
+			/* Integer x: AddLine adds the half pixel itself, a fractional x blurs the line across two pixels. */
+			ImGuiWindow* wnd   = ImGui::GetCurrentWindow();
+			float        sepX  = IM_FLOOR(wnd->Pos.x + sidebarWidth);
+			float        sepSz = wnd->WindowBorderSize > 0.f ? wnd->WindowBorderSize : 1.f;
+			wnd->DrawList->AddLine(
+				ImVec2(sepX, wnd->Pos.y + padding.y),
+				ImVec2(sepX, wnd->Pos.y + wnd->Size.y - padding.y),
+				ImGui::GetColorU32(ImGuiCol_Border),
+				sepSz
+			);
 
 			float wndWidth = ImGui::GetWindowWidth();
 			float contentHeight = ImGui::GetWindowHeight() - headerHeight;
 			float contentWidth = wndWidth - sidebarWidth;
 
-			ImGui::PopStyleVar(2);
-			poppedPadding = true;
+			float pageY = headerHeight + padding.y;
 
-			ImGui::SetCursorPos(ImVec2(sidebarWidth + padding.x, headerHeight + padding.y));
-			if (ImGui::BeginChild("Page", ImVec2(contentWidth - (padding.x * 2), contentHeight - footerHeight - (padding.y * 2)), false, ImGuiWindowFlags_NoBackground))
+			ImGui::SetCursorPos(ImVec2(sidebarWidth + padding.x, pageY));
+			float messageHeight = this->RenderSystemMessage(contentWidth - (padding.x * 2));
+
+			if (messageHeight > 0.f)
+			{
+				pageY += messageHeight + padding.y;
+			}
+
+			ImGui::SetCursorPos(ImVec2(sidebarWidth + padding.x, pageY));
+			if (ImGui::BeginChild("Page", ImVec2(contentWidth - (padding.x * 2), ImGui::GetWindowHeight() - pageY - footerHeight - padding.y), false, ImGuiWindowFlags_NoBackground))
 			{
 				if (this->ActiveContent)
 				{
 					this->ActiveContent->Render();
 				}
-				else
-				{
-					//	this->RenderDashboard();
-				}
 			}
 			ImGui::EndChild();
 
 			ImGui::SetCursorPos(ImVec2(sidebarWidth, headerHeight + contentHeight - footerHeight));
-			if (ImGui::BeginChild("Footer", ImVec2(contentWidth, footerHeight), false, ImGuiWindowFlags_NoBackground))
-			{
-				ImGui::SetCursorPos(ImVec2(0, 0));
-				ImGui::Separator();
+			this->RenderFooter(contentWidth, footerHeight);
 
-				ImGui::SetCursorPos(ImVec2(((contentWidth - ImGui::CalcTextSize(reinterpret_cast<const char*>(u8"© 2021 - 2026 Raidcore")).x) / 2) - sidebarWidth, (footerHeight - ImGui::GetFontSize()) / 2));
-				ImGui::Text(reinterpret_cast<const char*>(u8"© 2021 - 2026 Raidcore"));
-			}
-			ImGui::EndChild();
-
-			ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetColorU32(ImGuiCol_TitleBgCollapsed));
 			ImGui::SetCursorPos(ImVec2(0, headerHeight));
-			if (ImGui::BeginChild("Sidebar", ImVec2(sidebarWidth, contentHeight), false, ImGuiWindowFlags_NoBackground))
-			{
-				float navX = padding.x;
-				float navY = padding.y;
+			this->RenderSidebar(sidebarWidth, contentHeight);
 
-				/* Dashboard Nav Item */
-				{
-					//ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-					//ImGui::SetCursorPos(ImVec2(navX, navY));
-					//if (ImGui::Selectable("##Dashboard",
-					//	this->ActiveContent == nullptr,
-					//	0,
-					//	navItemSz))
-					//{
-					//	this->ActiveContent = nullptr;
-					//}
-					//ImGui::PopStyleVar();
-
-					//if (this->Tex_DashboardIcon)
-					//{
-					//	ImGui::SetCursorPos(ImVec2(navX, navY));
-					//	ImGui::Image(Tex_DashboardIcon->Resource, ImVec2(navItemSz.y, navItemSz.y));
-					//}
-					//else
-					//{
-					//	CContext* ctx = CContext::GetContext();
-					//	this->Tex_DashboardIcon = ctx->GetTextureService()->GetOrCreate("ICON_DASHBOARD", Resources::IconDashboard);
-					//}
-
-					//ImGui::SetCursorPos(ImVec2(navX + navItemSz.y + padding.x, navY + ((navItemSz.y - ImGui::GetTextLineHeight()) / 2)));
-					//ImGui::TextColored(navTextCol, "Dashboard");
-
-					//navY += navItemSz.y + padding.y;
-				}
-
-				/* Dynamic Nav Items */
-				for (UI::ISubWindow* window : this->Windows)
-				{
-					ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-					ImGui::SetCursorPos(ImVec2(navX, navY));
-					if (ImGui::Selectable(("##" + window->GetName()).c_str(),
-						this->ActiveContent && this->ActiveContent->GetName() == window->GetName(),
-						0,
-						ImVec2(navItemWidth, navItemWidth)))
-					{
-						if (!window->IsPopOut())
-						{
-							this->ActiveContent = window;
-						}
-						else
-						{
-							std::string wndName = window->GetDisplayName();
-							ImGui::SetWindowFocus((wndName + "##" + window->GetName()).c_str());
-						}
-					}
-					ImGui::PopStyleVar();
-
-					ImGui::TooltipGeneric(window->GetDisplayName());
-
-					const Texture_t* icon = window->GetIcon();
-					if (icon)
-					{
-						ImGui::SetCursorPos(ImVec2(navX, navY));
-						ImGui::Image(icon->Resource, ImVec2(navItemWidth, navItemWidth));
-					}
-
-					navY += navItemWidth + padding.y;
-				}
-
-				/* vertical separator line */
-				ImGuiWindow* window = ImGui::GetCurrentWindow();
-
-				ImVec2 sepP1 = ImVec2(window->Pos.x + sidebarWidth - 1.0f, window->Pos.y);
-				ImVec2 sepP2 = ImVec2(window->Pos.x + sidebarWidth - 1.0f, window->Pos.y + contentHeight);
-
-				window->DrawList->AddLine(sepP1, sepP2, ImGui::GetColorU32(ImGuiCol_Separator));
-			}
-
-			ImGui::EndChild();
-			ImGui::PopStyleColor();
-
-			ImGui::PushStyleColor(ImGuiCol_ChildBg, style.Colors[ImGuiCol_TitleBgActive]);
 			ImGui::SetCursorPos(ImVec2(0, 0));
-			if (ImGui::BeginChild("Header", ImVec2(wndWidth, headerHeight), false, ImGuiWindowFlags_NoBackground))
-			{
-				if (this->Tex_RaidcoreTag)
-				{
-					float offset = style.WindowPadding.x;
-					ImGui::SetCursorPos(ImVec2(offset, offset));
-					ImGui::Image(this->Tex_RaidcoreTag->Resource, ImVec2(tagWidth, tagHeight));
-
-					ImVec2 titleSz = ImGui::CalcTextSize("Nexus");
-
-					ImGui::SetCursorPos(ImVec2(offset + offset + tagWidth, (headerHeight - titleSz.y) / 2.0f));
-					ImGui::Text("Nexus");
-
-					std::string v = ctx->GetVersion().string();
-
-					ImVec2 versionSz = ImGui::CalcTextSize(v.c_str());
-
-					//ImGui::SetCursorPos(ImVec2(navX, contentHeight - padding.y - (lineHeight * 2)));
-					ImGui::SetCursorPos(ImVec2(offset + offset + offset + tagWidth + titleSz.x, (headerHeight - versionSz.y) / 2.0f));
-					ImGui::TextDisabled(v.c_str());
-
-					//ImGui::SetCursorPos(ImVec2(navX, contentHeight - padding.y - lineHeight));
-					//ImGui::TextColored(colDisabled, ctx->GetBuild());
-
-				}
-				else
-				{
-					this->Tex_RaidcoreTag = ctx->GetTextureService()->GetOrCreate("RAIDCORE_TAG", Resources::IconRaidcore);
-				}
-
-				if (this->Tex_CloseIcon)
-				{
-					float tagHeight = headerHeight * .6f;
-					float offset = headerHeight * .2f;
-
-					ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
-					ImGui::SetCursorPos(ImVec2(wndWidth - tagHeight - offset, offset));
-					if (ImGui::ImageButton(this->Tex_CloseIcon->Resource, ImVec2(tagHeight, tagHeight)))
-					{
-						this->IsVisible = false;
-					}
-					ImGui::PopStyleVar();
-				}
-				else
-				{
-					this->Tex_CloseIcon = ctx->GetTextureService()->GetOrCreate("ICON_CLOSE", Resources::IconClose);
-				}
-			}
-			this->IsHandleHeld = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
-			ImGui::EndChild();
-			ImGui::PopStyleColor();
+			this->RenderHeader(wndWidth, headerHeight, tagWidth, tagHeight);
 
 			s_SnowflakeMgr.Update();
 		}
 		ImGui::End();
+	}
 
-		if (!poppedPadding)
+	void CMainWindow::RenderBackdrop(ID3D11ShaderResourceView* aBackdrop)
+	{
+		ImGuiWindow* wnd     = ImGui::GetCurrentWindow();
+		ImVec2       display = ImGui::GetIO().DisplaySize;
+		ImVec2       wndMin  = wnd->Pos;
+		ImVec2       wndMax  = ImVec2(wnd->Pos.x + wnd->Size.x, wnd->Pos.y + wnd->Size.y);
+
+		wnd->DrawList->PushClipRectFullScreen();
+		wnd->DrawList->AddImageRounded(
+			aBackdrop,
+			wndMin,
+			wndMax,
+			ImVec2(wndMin.x / display.x, wndMin.y / display.y),
+			ImVec2(wndMax.x / display.x, wndMax.y / display.y),
+			IM_COL32_WHITE,
+			wnd->WindowRounding
+		);
+		wnd->DrawList->AddRectFilled(wndMin, wndMax, ImGui::GetColorU32(ImGuiCol_WindowBg), wnd->WindowRounding);
+
+		/* The border was drawn by Begin, below the backdrop. */
+		if (wnd->WindowBorderSize > 0.f)
 		{
-			ImGui::PopStyleVar(2);
+			wnd->DrawList->AddRect(wndMin, wndMax, ImGui::GetColorU32(ImGuiCol_Border), wnd->WindowRounding, ImDrawCornerFlags_All, wnd->WindowBorderSize);
 		}
+
+		wnd->DrawList->PopClipRect();
+	}
+
+	void CMainWindow::RenderSidebar(float aWidth, float aHeight)
+	{
+		static UI::CUiContext* uictx = GW2::CContext::GetContext()->GetUIContext();
+
+		ImVec2 padding = ImGui::GetStyle().WindowPadding;
+
+		if (ImGui::BeginChild("Sidebar", ImVec2(aWidth, aHeight), false, ImGuiWindowFlags_NoBackground))
+		{
+			float navSize = aWidth - (padding.x * 2);
+			float navY    = padding.y;
+
+			ImFont* iconFont = uictx->GetFontDefaultBig();
+
+			for (UI::ISubWindow* window : this->Windows)
+			{
+				const char* glyph    = window->GetIconGlyph() ? window->GetIconGlyph() : ICON_FA_WINDOW_MAXIMIZE;
+				bool        isActive = this->ActiveContent && this->ActiveContent->GetName() == window->GetName();
+
+				ImGui::SetCursorPos(ImVec2(padding.x, navY));
+
+				if (iconFont) { ImGui::PushFont(iconFont); }
+				bool isClicked = SideNavIcon(("##" + window->GetName()).c_str(), glyph, nullptr, isActive, navSize);
+				if (iconFont) { ImGui::PopFont(); }
+
+				ImGui::TooltipGeneric(window->GetDisplayName());
+
+				if (isClicked)
+				{
+					if (!window->IsPopOut())
+					{
+						this->ActiveContent = window;
+					}
+					else
+					{
+						std::string wndName = window->GetDisplayName();
+						ImGui::SetWindowFocus((wndName + "##" + window->GetName()).c_str());
+					}
+				}
+
+				navY += navSize + padding.y;
+			}
+		}
+		ImGui::EndChild();
+	}
+
+	void CMainWindow::RenderHeader(float aWidth, float aHeight, float aTagWidth, float aTagHeight)
+	{
+		static GW2::CContext* ctx = GW2::CContext::GetContext();
+
+		ImGuiStyle& style = ImGui::GetStyle();
+
+		if (ImGui::BeginChild("Header", ImVec2(aWidth, aHeight), false, ImGuiWindowFlags_NoBackground))
+		{
+			float offset = style.WindowPadding.x;
+
+			if (this->Tex_RaidcoreTag)
+			{
+				ImGui::SetCursorPos(ImVec2(offset, offset));
+				ImGui::Image(this->Tex_RaidcoreTag->Resource, ImVec2(aTagWidth, aTagHeight));
+			}
+			else
+			{
+				this->Tex_RaidcoreTag = ctx->GetTextureService()->GetOrCreate("RAIDCORE_TAG", Resources::IconRaidcore);
+			}
+
+			ImVec2 titleSz = ImGui::CalcTextSize("Nexus");
+			ImGui::SetCursorPos(ImVec2(offset * 3 + aTagWidth, (aHeight - titleSz.y) / 2.0f));
+			ImGui::TextUnformatted("Nexus");
+
+			std::string version = ctx->GetVersion().string();
+			ImVec2 versionSz = ImGui::CalcTextSize(version.c_str());
+			ImGui::SetCursorPos(ImVec2(offset * 4 + aTagWidth + titleSz.x, (aHeight - versionSz.y) / 2.0f));
+			ImGui::TextDisabled("%s", version.c_str());
+
+			ImGui::SetCursorPos(ImVec2(aWidth - ImGui::GetFrameHeight() - offset, (aHeight - ImGui::GetFrameHeight()) / 2.0f));
+			if (GlyphButton(ICON_FA_XMARK))
+			{
+				this->IsVisible = false;
+			}
+		}
+		this->IsHandleHeld = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+		ImGui::EndChild();
+	}
+
+	float CMainWindow::RenderSystemMessage(float aWidth)
+	{
+		static GW2::CSelfUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
+
+		GW2::SystemMessage_t msg;
+
+		if (!selfupdater->GetSystemMessage(msg)) { return 0.f; }
+
+		/* A new id brings a dismissed message back. */
+		std::string key = !msg.Id.empty() ? msg.Id : msg.Text;
+
+		if (msg.IsDismissible && this->DismissedMessage.Get() == key) { return 0.f; }
+
+		auto toColor = [](uint32_t aRGBA, ImGuiCol aFallback)
+		{
+			return aRGBA
+				? ImGui::ColorConvertFloat4ToU32(PaletteColor(aRGBA >> 8, (aRGBA & 0xFF) / 255.f))
+				: ImGui::GetColorU32(aFallback);
+		};
+
+		bool isDismissed = false;
+
+		std::string url = Banner(
+			"SystemMessage",
+			msg.Text.c_str(),
+			aWidth,
+			toColor(msg.GradientFrom, ImGuiCol_Button),
+			toColor(msg.GradientTo ? msg.GradientTo : msg.GradientFrom, ImGuiCol_Button),
+			toColor(msg.TextColor, ImGuiCol_Text),
+			msg.IsDismissible ? &isDismissed : nullptr
+		);
+
+		float height = ImGui::GetItemRectSize().y;
+
+		/* The text comes from the API, only web links may be opened. */
+		if (url.starts_with("https://") || url.starts_with("http://"))
+		{
+			ShellExecuteA(0, 0, url.c_str(), 0, 0, SW_SHOW);
+		}
+
+		if (isDismissed)
+		{
+			this->DismissedMessage.Set(key);
+		}
+
+		return height;
+	}
+
+	void CMainWindow::RenderFooter(float aWidth, float aHeight)
+	{
+		static const char* s_Copyright = reinterpret_cast<const char*>(u8"© 2021 - 2026 Raidcore");
+
+		if (ImGui::BeginChild("Footer", ImVec2(aWidth, aHeight), false, ImGuiWindowFlags_NoBackground))
+		{
+			ImVec2 textSz = ImGui::CalcTextSize(s_Copyright);
+			ImGui::SetCursorPos(ImVec2((aWidth - textSz.x) / 2, (aHeight - textSz.y) / 2));
+			ImGui::TextUnformatted(s_Copyright);
+		}
+		ImGui::EndChild();
 	}
 
 	void CMainWindow::Invalidate()

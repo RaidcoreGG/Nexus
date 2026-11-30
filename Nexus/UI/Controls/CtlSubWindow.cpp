@@ -12,8 +12,9 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_internal.h"
 
-#include "Host/GW2/Context.h"
-#include "Resources/Resources.h"
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
+
+#include "CtlGlyphButton.h"
 
 namespace Raidcore::UI
 {
@@ -44,11 +45,11 @@ namespace Raidcore::UI
 
 		ImGuiStyle& style = ImGui::GetStyle();
 
-		float btnSz = ImGui::GetFontSize();
+		float btnSz = ImGui::GetFrameHeight();
 
 		ImGuiWindow* wnd = ImGui::GetCurrentWindow();
 
-		ImVec2 btnPos = ImVec2(width - (btnSz + (style.FramePadding.x * 2) + (this->IsPoppedOut ? style.WindowPadding.x : 0)) - (wnd->ScrollbarY ? wnd->ScrollbarSizes.x : 0), wnd->TitleBarHeight() + (this->IsPoppedOut ? style.WindowPadding.y : 0));
+		ImVec2 btnPos = ImVec2(width - (btnSz + (this->IsPoppedOut ? style.WindowPadding.x : 0)) - (wnd->ScrollbarY ? wnd->ScrollbarSizes.x : 0), wnd->TitleBarHeight() + (this->IsPoppedOut ? style.WindowPadding.y : 0));
 
 		this->RenderContent();
 
@@ -57,19 +58,13 @@ namespace Raidcore::UI
 			return;
 		}
 
-		if (!popout && this->Tex_PopoutIcon)
+		if (!popout)
 		{
 			ImGui::SetCursorPos(btnPos);
-			if (ImGui::ImageButton(this->Tex_PopoutIcon->Resource, ImVec2(btnSz, btnSz)))
+			if (GlyphButton(ICON_FA_UP_RIGHT_FROM_SQUARE, Lang::Window::PopOutHint.Text()))
 			{
 				this->IsPoppedOut = !this->IsPoppedOut;
 			}
-			ImGui::TooltipGeneric(Lang::Window::PopOutHint.Text());
-		}
-		else
-		{
-			GW2::CContext* ctx = GW2::CContext::GetContext();
-			this->Tex_PopoutIcon = ctx->GetTextureService()->GetOrCreate("ICON_POPOUT", Resources::IconPopout);
 		}
 
 		if (popout)
@@ -83,15 +78,9 @@ namespace Raidcore::UI
 		/* nop */
 	}
 
-	const Texture_t* ISubWindow::GetIcon()
+	const char* ISubWindow::GetIconGlyph()
 	{
-		if (!this->Tex_Icon && !this->IconIdentifier.empty() && this->IconEntry)
-		{
-			GW2::CContext* ctx = GW2::CContext::GetContext();
-			this->Tex_Icon = ctx->GetTextureService()->GetOrCreate(this->IconIdentifier.c_str(), *this->IconEntry);
-		}
-
-		return this->Tex_Icon;
+		return this->IconGlyph;
 	}
 
 	bool ISubWindow::IsPopOut()

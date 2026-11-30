@@ -125,6 +125,12 @@ namespace Raidcore::UI
 		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress) override;
 
 		///----------------------------------------------------------------------------------------------------
+		/// RenderPreview:
+		/// 	Renders the shortcuts in the bar's layout, hidden ones dimmed. Clicking one hides or shows it.
+		///----------------------------------------------------------------------------------------------------
+		void RenderPreview();
+
+		///----------------------------------------------------------------------------------------------------
 		/// OnAddonStateNotify:
 		/// 	Rechecks invalid shortcuts on addon state change.
 		///----------------------------------------------------------------------------------------------------
@@ -143,6 +149,12 @@ namespace Raidcore::UI
 		std::map<std::string, ContextItem_t>  OrphanedCallbacks  {};
 
 		float                                 Opacity            { 0.5f };
+
+		///----------------------------------------------------------------------------------------------------
+		/// CalcPosition:
+		/// 	Returns the top left of the bar on a screen of the given height at the given UI scaling.
+		///----------------------------------------------------------------------------------------------------
+		ImVec2 CalcPosition(float aScreenHeight, float aScaling) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// WhereAreMyParents:

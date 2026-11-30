@@ -22,7 +22,9 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	struct Snowflake_t
 	{
-		Texture_t* Texture_t;
+		Texture_t* Atlas;
+		ImVec2     UV0;
+		ImVec2     UV1;
 		float    Size;
 		float    X;
 		float    Y;
@@ -56,8 +58,8 @@ namespace Raidcore::UI
 
 		private:
 		bool IsPartyPooper = false;
-		bool IsItChristmas = false;
-		bool IsItHalloween = false;
+		bool  IsFestive = false;
+		float SnowRatio = 0.f; /* Share of snowflakes, the rest are leaves. */
 
 		std::unordered_map<ImGuiID, std::vector<Snowflake_t>> Snowflakes;
 	};

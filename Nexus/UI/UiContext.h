@@ -21,6 +21,7 @@
 #include "Core/Logging/LogChannel.h"
 #include "Host/GW2/Mumble/MblNotify.h"
 #include "Host/GW2/Mumble/MblReader.h"
+#include "UI/Renderer/RdrBackdrop.h"
 #include "UI/Renderer/RdrContext.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Fonts/FontNotify.h"
@@ -204,6 +205,12 @@ namespace Raidcore::UI
 		CUiInput* GetInput();
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetBackdrop:
+		/// 	Returns the blurred game frame for translucent windows.
+		///----------------------------------------------------------------------------------------------------
+		UI::CBackdrop* GetBackdrop();
+
+		///----------------------------------------------------------------------------------------------------
 		/// LoadFonts:
 		/// 	Loads the fonts.
 		///----------------------------------------------------------------------------------------------------
@@ -227,6 +234,7 @@ namespace Raidcore::UI
 
 		/* Rendering */
 		ID3D11RenderTargetView* RenderTargetView;
+		UI::CBackdrop           Backdrop{};
 
 		/* Windows/Widgets */
 		UI::CAlerts*                Alerts;

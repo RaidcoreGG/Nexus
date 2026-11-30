@@ -164,6 +164,8 @@ namespace Raidcore::UI
 		ImGui_ImplDX11_Shutdown();
 		ImGui_ImplWin32_Shutdown();
 
+		this->Backdrop.Release();
+
 		if (this->RenderTargetView)
 		{
 			this->RenderTargetView->Release();
@@ -269,6 +271,7 @@ namespace Raidcore::UI
 			ImGui::EndFrame();
 			ImGui::Render();
 			this->FontManager->CollectMissingGlyphs(ImGui::GetDrawData());
+			this->Backdrop.Process(this->RenderContext->Device, this->RenderContext->DeviceContext, this->RenderTargetView);
 			this->RenderContext->DeviceContext->OMSetRenderTargets(1, &this->RenderTargetView, NULL);
 			ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 		}
@@ -388,6 +391,11 @@ namespace Raidcore::UI
 	CUiInput* CUiContext::GetInput()
 	{
 		return this->Input;
+	}
+
+	UI::CBackdrop* CUiContext::GetBackdrop()
+	{
+		return &this->Backdrop;
 	}
 
 	UI::CEscapeClosing* CUiContext::GetEscapeClosingService()

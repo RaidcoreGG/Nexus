@@ -13,6 +13,10 @@
 
 namespace Raidcore::UI
 {
+	/* The game's own shortcuts in the top left, which Extend places the bar after. */
+	constexpr int   GW2_QUICKACCESS_ITEMS = 10;
+	constexpr float QA_ICON_SIZE          = 32.f;
+
 	///----------------------------------------------------------------------------------------------------
 	/// EQaVisibilityToText:
 	/// 	Returns the display string of a visibility setting.

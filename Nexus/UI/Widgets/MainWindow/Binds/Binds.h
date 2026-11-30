@@ -14,6 +14,7 @@
 
 #include "Host/GW2/Inputs/GameBinds/GbEnum.h"
 #include "Engine/Inputs/InputBinds/IbMapping.h"
+#include "UI/Controls/CtlPagedView.h"
 #include "UI/Controls/CtlSubWindow.h"
 #include "UI/UiBinds.h"
 #include "BindSetterModal.h"
@@ -28,13 +29,22 @@ namespace Raidcore::UI
 		void RenderSubWindows() override;
 
 		private:
-		CBindSetterModal                   BindSetterModal;
+		CBindSetterModal                         BindSetterModal;
 
 		std::vector<UI::InputBindCategory_t>     IBCategories;
 		std::vector<UI::GameInputBindCategory_t> GIBCategories;
 
-		void RenderInputBindsTable(std::unordered_map<std::string, UI::InputBindPacked_t>& aInputBinds);
-		void RenderGameInputBindsTable(std::unordered_map<GW2::EGameBinds, UI::GameInputBindPacked_t>& aInputBinds);
+		CPagedView                               Pages;
+
+		///----------------------------------------------------------------------------------------------------
+		/// BuildPages:
+		/// 	One page per Nexus/addon bind category, the game bind import and one page per game category.
+		///----------------------------------------------------------------------------------------------------
+		void BuildPages();
+
+		void RenderInputBinds(UI::InputBindCategory_t& aCategory);
+		void RenderGameBinds(UI::GameInputBindCategory_t& aCategory);
+		void RenderGameBindsImport();
 
 		void DeleteStaleBind(const std::string& aIdentifier);
 	};

@@ -8,13 +8,16 @@
 
 #include "SnowflakeMgr.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 #include "imgui/imgui_extensions.h"
 #include "imgui/imgui_internal.h"
 
 #include "Host/GW2/Context.h"
 #include "UI/ImAnimate/ImAnimate.h"
-#include "Resources/Resources.h"
 #include "Core/Platform/Common/Time.h"
+#include "Resources/Resources.h"
 #include "UI/UiContext.h"
 
 namespace Raidcore::UI
@@ -23,8 +26,16 @@ namespace Raidcore::UI
 	{
 		this->IsPartyPooper = GW2::CContext::GetContext()->GetUIContext()->GetQuickAccess()->DisableFestiveFlair.Get();
 
-		this->IsItChristmas = Core::Time::GetMonth() == 12 && !this->IsPartyPooper;
-		this->IsItHalloween = Core::Time::GetMonth() == 10 && !this->IsPartyPooper;
+		/* Leaves in October, snow in December, and November turns from one into the other day by day. */
+		switch (Core::Time::GetMonth())
+		{
+			case 10: { this->IsFestive = true; this->SnowRatio = 0.f; break; }
+			case 11: { this->IsFestive = true; this->SnowRatio = (std::min)(Core::Time::GetDay() / 30.f, 1.f); break; }
+			case 12: { this->IsFestive = true; this->SnowRatio = 1.f; break; }
+			default: break;
+		}
+
+		this->IsFestive = this->IsFestive && !this->IsPartyPooper;
 	}
 
 	ImVec2 Rotate(const ImVec2& aPoint, float aCosA, float aSinA)
@@ -32,44 +43,47 @@ namespace Raidcore::UI
 		return ImVec2(aPoint.x * aCosA - aPoint.y * aSinA, aPoint.x * aSinA + aPoint.y * aCosA);
 	}
 
-	void ImageRotated(ImTextureID aTextureIdentifier, ImVec2 aOrigin, ImVec2 aSize, float aAngle)
+	void ImageRotated(ImTextureID aTexture, ImVec2 aOrigin, ImVec2 aSize, float aAngle, ImVec2 aUV0, ImVec2 aUV1)
 	{
-		ImDrawList* draw_list = ImGui::GetWindowDrawList();
+		ImDrawList* drawList = ImGui::GetWindowDrawList();
 
-		// convert degrees to radians
 		aAngle *= 3.14159f / 180.0f;
 
-		float cos_a = cosf(aAngle);
-		float sin_a = sinf(aAngle);
+		float cosA = cosf(aAngle);
+		float sinA = sinf(aAngle);
+
 		ImVec2 pos[4] =
 		{
-			aOrigin + Rotate(ImVec2(-aSize.x * 0.5f, -aSize.y * 0.5f), cos_a, sin_a),
-			aOrigin + Rotate(ImVec2(+aSize.x * 0.5f, -aSize.y * 0.5f), cos_a, sin_a),
-			aOrigin + Rotate(ImVec2(+aSize.x * 0.5f, +aSize.y * 0.5f), cos_a, sin_a),
-			aOrigin + Rotate(ImVec2(-aSize.x * 0.5f, +aSize.y * 0.5f), cos_a, sin_a)
-		};
-		ImVec2 uvs[4] =
-		{
-			ImVec2(0.0f, 0.0f),
-			ImVec2(1.0f, 0.0f),
-			ImVec2(1.0f, 1.0f),
-			ImVec2(0.0f, 1.0f)
+			aOrigin + Rotate(ImVec2(-aSize.x * 0.5f, -aSize.y * 0.5f), cosA, sinA),
+			aOrigin + Rotate(ImVec2(+aSize.x * 0.5f, -aSize.y * 0.5f), cosA, sinA),
+			aOrigin + Rotate(ImVec2(+aSize.x * 0.5f, +aSize.y * 0.5f), cosA, sinA),
+			aOrigin + Rotate(ImVec2(-aSize.x * 0.5f, +aSize.y * 0.5f), cosA, sinA)
 		};
 
-		draw_list->AddImageQuad(aTextureIdentifier, pos[0], pos[1], pos[2], pos[3], uvs[0], uvs[1], uvs[2], uvs[3], (ImColor)ImVec4(1.f, 1.f, 1.f, 0.7f));
+		drawList->AddImageQuad(
+			aTexture,
+			pos[0], pos[1], pos[2], pos[3],
+			aUV0, ImVec2(aUV1.x, aUV0.y), aUV1, ImVec2(aUV0.x, aUV1.y),
+			(ImColor)ImVec4(1.f, 1.f, 1.f, 0.7f)
+		);
 	}
 
 	void CSnowflakeMgr::Update()
 	{
 
-		if (!(this->IsItChristmas || this->IsItHalloween)) { return; }
-
-		static GW2::CContext* ctx = GW2::CContext::GetContext();
-		static UI::CTextureLoader* texapi = ctx->GetTextureService();
+		if (!this->IsFestive) { return; }
 
 		ImGuiContext* imctx = ImGui::GetCurrentContext();
 
 		if (!imctx->CurrentWindow) { return; }
+
+		static UI::CTextureLoader* texapi = GW2::CContext::GetContext()->GetTextureService();
+
+		Texture_t* snow   = this->SnowRatio > 0.f ? texapi->GetOrCreate("SEASONAL_SNOWFLAKES", Resources::IconSnowflakes) : nullptr;
+		Texture_t* leaves = this->SnowRatio < 1.f ? texapi->GetOrCreate("SEASONAL_LEAVES", Resources::IconLeaves) : nullptr;
+
+		/* Loaded asynchronously, nothing to draw until the needed atlases are there. */
+		if ((this->SnowRatio > 0.f && !snow) || (this->SnowRatio < 1.f && !leaves)) { return; }
 
 		std::vector<Snowflake_t>& snowflakes = this->Snowflakes[imctx->CurrentWindow->ID];
 
@@ -87,37 +101,18 @@ namespace Raidcore::UI
 
 			while (snowflakes.size() < amtSnowflakes)
 			{
-				Texture_t* tex = nullptr;
+				/* Only one atlas is loaded at a ratio of 0 or 1, and rand() can reach RAND_MAX. */
+				Texture_t* atlas = !leaves ? snow : !snow ? leaves : (static_cast<float>(std::rand()) / RAND_MAX) < this->SnowRatio ? snow : leaves;
 
-				if (this->IsItChristmas)
-				{
-					static Texture_t* texSnowflake = nullptr;
-
-					if (!texSnowflake)
-					{
-						texSnowflake = texapi->GetOrCreate("SNOWFLAKE", Resources::IconSnowflake);
-						return;
-					}
-
-					tex = texSnowflake;
-				}
-				else if (this->IsItHalloween)
-				{
-					static Texture_t* texLeaves[3];
-
-					if (!(texLeaves[0] && texLeaves[1] && texLeaves[2]))
-					{
-						texLeaves[0] = texapi->GetOrCreate("LEAF_VARIANT1", Resources::IconLeafVariant1);
-						texLeaves[1] = texapi->GetOrCreate("LEAF_VARIANT2", Resources::IconLeafVariant2);
-						texLeaves[2] = texapi->GetOrCreate("LEAF_VARIANT3", Resources::IconLeafVariant3);
-						return;
-					}
-
-					tex = texLeaves[std::rand() % 3];
-				}
+				/* The atlas is a strip of square variants. */
+				int   cells = (std::max)(1, static_cast<int>(atlas->Width / (std::max)(atlas->Height, 1u)));
+				int   cell  = std::rand() % cells;
+				float cellW = 1.f / cells;
 
 				snowflakes.push_back(Snowflake_t{
-					tex, // texture
+					atlas,
+					ImVec2(cell * cellW, 0.f),
+					ImVec2((cell + 1) * cellW, 1.f),
 					(float)((ImGui::GetFontSize() / 2) + (std::rand() % (int)ImGui::GetFontSize())), // Size
 					(float)(std::rand() % (int)wndSize.x), //X
 					(float)(std::rand() % (int)wndSize.y), //Y
@@ -146,7 +141,7 @@ namespace Raidcore::UI
 
 			if (angleFixed < 0) angleFixed += 360;
 
-			ImageRotated(sf.Texture_t->Resource, ImVec2(wndPos.x + sf.X + sf.SwayOffset, wndPos.y + sf.Y), ImVec2(sf.Size, sf.Size), angleFixed);
+			ImageRotated(sf.Atlas->Resource, ImVec2(wndPos.x + sf.X + sf.SwayOffset, wndPos.y + sf.Y), ImVec2(sf.Size, sf.Size), angleFixed, sf.UV0, sf.UV1);
 
 			ImGui::Animate(-sf.Size, wndSize.y + sf.Size, sf.FallDuration, &sf.Y, ImAnimate::ECurve::Linear);
 

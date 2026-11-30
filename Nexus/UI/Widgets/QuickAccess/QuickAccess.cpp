@@ -18,10 +18,26 @@
 #include "UI/UIContext.h"
 #include "Core/Platform/Common/Time.h"
 
-#define GW2_QUICKACCESS_ITEMS 10;
-
 namespace Raidcore::UI
 {
+	ImVec2 CQuickAccess::CalcPosition(float aScreenHeight, float aScaling) const
+	{
+		ImVec2 pos = ImVec2(0.0f, 0.0f);
+
+		switch (this->Location.Get())
+		{
+			case EQaPosition::Extend: { pos.x = QA_ICON_SIZE * aScaling * GW2_QUICKACCESS_ITEMS; break; }
+			case EQaPosition::Under:  { pos.y = QA_ICON_SIZE * aScaling; break; }
+			case EQaPosition::Bottom: { pos.y = aScreenHeight - (QA_ICON_SIZE * 2 * aScaling); break; }
+			default: break;
+		}
+
+		pos.x += this->OffsetX.Get();
+		pos.y += this->OffsetY.Get();
+
+		return pos;
+	}
+
 	CQuickAccess::CQuickAccess(
 		Engine::CDataLinkApi*          aDataLink,
 		Engine::Input::CInputBindApi*  aInputBindApi,
@@ -132,38 +148,22 @@ namespace Raidcore::UI
 
 		uint32_t isActive = 0;
 
-		ImVec2 wndPos = ImVec2(0.0f, 0.0f);
+		static UI::RenderContext_t* renderer = GW2::CContext::GetContext()->GetRendererCtx();
+
+		ImVec2 wndPos = this->CalcPosition(static_cast<float>(renderer->Window.Height), this->NexusLink->Scaling);
 
 		bool isHoveringNative = false;
-		static float s_IconBaseSize = 32.f;
-		switch (this->Location.Get())
+
+		if (this->Location.Get() == EQaPosition::Extend)
 		{
-			case EQaPosition::Extend:
+			float nativeEnd = QA_ICON_SIZE * this->NexusLink->Scaling * GW2_QUICKACCESS_ITEMS;
+
+			ImVec2 mPos = ImGui::GetMousePos();
+			if (mPos.x != -FLT_MAX && mPos.y != -FLT_MAX && mPos.x < nativeEnd - this->OffsetX.Get() && mPos.y < this->NexusLink->Scaling * QA_ICON_SIZE)
 			{
-				wndPos.x += (s_IconBaseSize * this->NexusLink->Scaling) * GW2_QUICKACCESS_ITEMS;
-				ImVec2 mPos = ImGui::GetMousePos();
-				if (mPos.x != -FLT_MAX && mPos.y != -FLT_MAX && mPos.x < wndPos.x - this->OffsetX.Get() && mPos.y < this->NexusLink->Scaling * s_IconBaseSize)
-				{
-					isHoveringNative = true;
-				}
-				break;
-			}
-			case EQaPosition::Under:
-			{
-				wndPos.y += s_IconBaseSize * this->NexusLink->Scaling;
-				break;
-			}
-			case EQaPosition::Bottom:
-			{
-				GW2::CContext*        ctx      = GW2::CContext::GetContext();
-				UI::RenderContext_t* renderer = ctx->GetRendererCtx();
-				wndPos.y += renderer->Window.Height - (s_IconBaseSize * 2 * this->NexusLink->Scaling);
-				break;
+				isHoveringNative = true;
 			}
 		}
-
-		wndPos.x += this->OffsetX.Get();
-		wndPos.y += this->OffsetY.Get();
 
 		ImGuiWindowFlags flags
 			= ImGuiWindowFlags_AlwaysAutoResize

@@ -9,21 +9,37 @@
 #include "About.h"
 
 #include <shellapi.h>
+#include <sstream>
 
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
+#include "imgui/FontAwesome/IconsFontAwesome7Brands.h"
 #include "imgui/imgui.h"
-#include "UI/ImAnimate/ImAnimate.h"
 
+#include "Build/Remote.h"
 #include "Host/GW2/Context.h"
 #include "Resources/Resources.h"
+#include "UI/Controls/CtlSetting.h"
 
 namespace Raidcore::UI
 {
+	struct AboutLink_t
+	{
+		const char* Label;
+		const char* URL;
+	};
+
+	static const AboutLink_t s_Links[] =
+	{
+		{ ICON_FA_DISCORD " Discord",    "https://discord.gg/raidcore" },
+		{ ICON_FA_GLOBE   " raidcore.gg", "https://raidcore.gg"        },
+		{ ICON_FA_GITHUB  " GitHub",      REMOTE_URL                   }
+	};
+
 	CAboutBox::CAboutBox()
 	{
 		this->Name           = "About";
 		this->DisplayName    = Lang::Nav::About;
-		this->IconIdentifier = "ICON_ABOUT";
-		this->IconEntry      = &Resources::IconAbout;
+		this->IconGlyph      = ICON_FA_CIRCLE_INFO;
 		this->IsAnchored     = true;
 		this->IsHost         = true;
 	}
@@ -32,64 +48,114 @@ namespace Raidcore::UI
 	{
 		if (this->IsInvalid)
 		{
-			/* nop */
-
 			this->IsInvalid = false;
 		}
 
-		GW2::CContext*       ctx         = GW2::CContext::GetContext();
-		UI::CTextureLoader* texapi      = ctx->GetTextureService();
-		GW2::CSelfUpdater*   selfupdater = ctx->GetSelfUpdater();
+		static GW2::CSelfUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
 
-		if (ImGui::CollapsingHeader(Lang::Nav::About.Text(), ImGuiTreeNodeFlags_DefaultOpen))
+		this->RenderHeader();
+
+		ImGui::Spacing();
+
+		for (size_t i = 0; i < std::size(s_Links); i++)
 		{
-			/* banner is 640x152 size relative ot that */
-			float btnHeight = ImGui::GetFontSize() * 3.5f;
-			float btnWidth = btnHeight / 152.f * 640.f;
+			if (i > 0) { ImGui::SameLine(); }
 
-			ImGui::BeginGroup();
-
-			if (this->Tex_BannerDiscord)
+			if (ImGui::Button(s_Links[i].Label))
 			{
-				static float discordTint = 0.9f;
+				ShellExecuteA(0, 0, s_Links[i].URL, 0, 0, SW_SHOW);
+			}
+		}
 
-				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
-				if (ImGui::ImageButton(this->Tex_BannerDiscord->Resource,
-					ImVec2(btnWidth, btnHeight),
-					ImVec2(0, 0),
-					ImVec2(1, 1),
-					-1,
-					ImVec4(0, 0, 0, 0),
-					ImVec4(discordTint, discordTint, discordTint, 1)))
-				{
-					ShellExecuteA(0, 0, "https://discord.gg/raidcore", 0, 0, SW_SHOW);
-				}
-				ImGui::PopStyleVar();
+		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+		ImGui::TextWrapped("%s", Lang::About::DiscordHint.Text());
+		ImGui::PopStyleColor();
 
-				if (ImGui::IsItemHovered())
-				{
-					ImGui::Animate(0.9f, 1.0f, 100, &discordTint, ImAnimate::ECurve::InCubic);
-				}
-				else
-				{
-					ImGui::Animate(1.0f, 0.9f, 100, &discordTint, ImAnimate::ECurve::InCubic);
-				}
+		SectionHeader(Lang::Nav::Changelog.Text());
+
+		if (ImGui::BeginChild("Changelog", ImVec2(0.f, 0.f), true, ImGuiWindowFlags_AlwaysUseWindowPadding))
+		{
+			this->RenderChangelog(selfupdater->GetChangelog());
+		}
+		ImGui::EndChild();
+	}
+
+	void CAboutBox::RenderHeader()
+	{
+		static GW2::CContext* ctx = GW2::CContext::GetContext();
+
+		ImFont* titleFont = ctx->GetUIContext()->GetFontDefaultBig();
+
+		float titleHeight = titleFont ? titleFont->FontSize : ImGui::GetTextLineHeight();
+		float lineHeight  = ImGui::GetTextLineHeightWithSpacing();
+		float headerSize  = titleHeight + lineHeight * 2.f;
+
+		if (!this->Tex_RaidcoreTag)
+		{
+			this->Tex_RaidcoreTag = ctx->GetTextureService()->GetOrCreate("RAIDCORE_TAG", Resources::IconRaidcore);
+		}
+
+		ImGui::Spacing();
+
+		/* The tag is 128x110. */
+		if (this->Tex_RaidcoreTag)
+		{
+			ImGui::Image(this->Tex_RaidcoreTag->Resource, ImVec2(headerSize * 128.f / 110.f, headerSize));
+			ImGui::SameLine();
+		}
+
+		ImGui::BeginGroup();
+
+		if (titleFont) { ImGui::PushFont(titleFont); }
+		ImGui::TextUnformatted("Nexus");
+		if (titleFont) { ImGui::PopFont(); }
+
+		ImGui::TextDisabled("%s", ctx->GetVersion().string().c_str());
+		ImGui::TextDisabled("%s", ctx->GetBuild());
+
+		ImGui::EndGroup();
+	}
+
+	void CAboutBox::RenderChangelog(const std::string& aChangelog)
+	{
+		if (aChangelog.empty())
+		{
+			ImGui::TextDisabled("%s", Lang::Common::NothingHere.Text());
+			return;
+		}
+
+		/* Headings, bullets and paragraphs, the parts of the changelog's markdown worth showing. */
+		std::istringstream stream(aChangelog);
+		std::string        line;
+
+		while (std::getline(stream, line))
+		{
+			if (!line.empty() && line.back() == '\r') { line.pop_back(); }
+
+			size_t start = line.find_first_not_of(" \t");
+
+			if (start == std::string::npos)
+			{
+				ImGui::Spacing();
+				continue;
+			}
+
+			std::string text = line.substr(start);
+
+			if (text[0] == '#')
+			{
+				text.erase(0, text.find_first_not_of("# "));
+				SectionHeader(text.c_str());
+			}
+			else if (text.rfind("- ", 0) == 0 || text.rfind("* ", 0) == 0)
+			{
+				ImGui::Bullet();
+				ImGui::TextWrapped("%s", text.substr(2).c_str());
 			}
 			else
 			{
-				this->Tex_BannerDiscord = texapi->GetOrCreate("BANNER_DISCORD", Resources::BannerDiscord);
+				ImGui::TextWrapped("%s", text.c_str());
 			}
-
-			ImGui::SameLine();
-
-			ImGui::TextWrapped("%s", Lang::About::DiscordHint.Text());
-
-			ImGui::EndGroup();
-		}
-
-		if (ImGui::CollapsingHeader(Lang::Nav::Changelog.Text(), ImGuiTreeNodeFlags_DefaultOpen))
-		{
-			ImGui::TextWrapped(selfupdater->GetChangelog().c_str());
 		}
 	}
 }

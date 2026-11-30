@@ -10,10 +10,10 @@
 
 #include <regex>
 
+#include "imgui/FontAwesome/IconsFontAwesome7.h"
 #include "imgui/imgui_extensions.h"
 
 #include "Host/GW2/Context.h"
-#include "Resources/Resources.h"
 #include "Core/Logging/LogConst.h"
 
 namespace Raidcore::UI
@@ -61,8 +61,7 @@ namespace Raidcore::UI
 
 		this->Name           = "Log";
 		this->DisplayName    = Lang::Nav::Log;
-		this->IconIdentifier = "ICON_LOG";
-		this->IconEntry      = &Resources::IconLog;
+		this->IconGlyph      = ICON_FA_SCROLL;
 	}
 
 	void CLogWindow::RenderContent()

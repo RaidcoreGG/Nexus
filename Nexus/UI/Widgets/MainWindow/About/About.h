@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <string>
+
 #include "UI/Controls/CtlSubWindow.h"
 #include "UI/Textures/TxTexture.h"
 
@@ -20,6 +22,18 @@ namespace Raidcore::UI
 		void RenderContent() override;
 
 		private:
-		Texture_t* Tex_BannerDiscord = nullptr;
+		Texture_t* Tex_RaidcoreTag = nullptr;
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderHeader:
+		/// 	Renders the Raidcore tag, the name, version and build.
+		///----------------------------------------------------------------------------------------------------
+		void RenderHeader();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderChangelog:
+		/// 	Renders the changelog with its headings and bullets.
+		///----------------------------------------------------------------------------------------------------
+		void RenderChangelog(const std::string& aChangelog);
 	};
 }

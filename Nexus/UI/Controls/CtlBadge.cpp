@@ -12,27 +12,16 @@
 
 #include "imgui/imgui.h"
 
+#include "CtlPalette.h"
+
 namespace Raidcore::UI
 {
-	/* Mirrors site.badges.css and the --rc-* tokens of site.base.css. */
-	constexpr float    BADGE_FILL_ALPHA  = 0.3f;
-	constexpr uint32_t RC_IMPORTANT      = 0x8855EE;
-	constexpr uint32_t RC_WARNING        = 0xCC8800;
-	constexpr uint32_t RC_ERROR          = 0xAA0000;
-	constexpr uint32_t RC_SUCCESS        = 0x55AA66;
-	constexpr uint32_t RC_TEXT_MUTED     = 0xA7B0B6;
-	constexpr uint32_t RC_BG_CONTENT     = 0x101010;
-	constexpr float    RC_BG_CONTENT_A   = 0x88 / 255.f;
-	constexpr uint32_t RC_DARKGREY       = 0x555555;
+	/* Mirrors site.badges.css. */
+	constexpr float BADGE_FILL_ALPHA = 0.3f;
 
 	static ImU32 ToColor(uint32_t aRGB, float aAlpha = 1.f)
 	{
-		return ImGui::ColorConvertFloat4ToU32(ImVec4(
-			((aRGB >> 16) & 0xFF) / 255.f,
-			((aRGB >>  8) & 0xFF) / 255.f,
-			( aRGB        & 0xFF) / 255.f,
-			aAlpha
-		));
+		return ImGui::ColorConvertFloat4ToU32(PaletteColor(aRGB, aAlpha));
 	}
 
 	static std::string MakeLabel(const char* aIcon, const char* aLabel)
@@ -55,7 +44,7 @@ namespace Raidcore::UI
 		return Measure(MakeLabel(aIcon, aLabel), padding);
 	}
 
-	void Badge(const char* aIcon, const char* aLabel, EBadgeStyle aStyle, uint32_t aColor)
+	void DrawBadge(ImVec2 aMin, ImVec2 aMax, const char* aIcon, const char* aLabel, EBadgeStyle aStyle, uint32_t aColor)
 	{
 		ImU32 text;
 		ImU32 fill;
@@ -89,14 +78,27 @@ namespace Raidcore::UI
 		std::string label = MakeLabel(aIcon, aLabel);
 
 		ImVec2 padding;
-		ImVec2 size     = Measure(label, padding);
-		ImVec2 pos      = ImGui::GetCursorScreenPos();
-		ImVec2 end      = ImVec2(pos.x + size.x, pos.y + size.y);
+		Measure(label, padding);
+
+		float height = aMax.y - aMin.y;
+		float textY  = aMin.y + (height - ImGui::GetTextLineHeight()) / 2;
 
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
-		drawList->AddRectFilled(pos, end, fill, size.y / 2);
-		drawList->AddRect(pos, end, border, size.y / 2, ImDrawCornerFlags_All, 1.0f);
-		drawList->AddText(ImVec2(pos.x + padding.x, pos.y + padding.y), text, label.c_str());
+		drawList->AddRectFilled(aMin, aMax, fill, height / 2);
+		drawList->AddRect(aMin, aMax, border, height / 2, ImDrawCornerFlags_All, 1.0f);
+
+		drawList->PushClipRect(aMin, ImVec2(aMax.x - padding.x / 2, aMax.y), true);
+		drawList->AddText(ImVec2(aMin.x + padding.x, textY), text, label.c_str());
+		drawList->PopClipRect();
+	}
+
+	void Badge(const char* aIcon, const char* aLabel, EBadgeStyle aStyle, uint32_t aColor)
+	{
+		ImVec2 padding;
+		ImVec2 size = Measure(MakeLabel(aIcon, aLabel), padding);
+		ImVec2 pos  = ImGui::GetCursorScreenPos();
+
+		DrawBadge(pos, ImVec2(pos.x + size.x, pos.y + size.y), aIcon, aLabel, aStyle, aColor);
 
 		ImGui::Dummy(size);
 	}

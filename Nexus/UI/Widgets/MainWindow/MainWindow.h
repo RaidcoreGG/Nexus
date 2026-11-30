@@ -58,9 +58,41 @@ namespace Raidcore::UI
 
 		private:
 		Texture_t*               Tex_RaidcoreTag{};
-		Texture_t*               Tex_CloseIcon  {};
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderBackdrop:
+		/// 	Draws the blurred game behind the window and the window background over it.
+		///----------------------------------------------------------------------------------------------------
+		void RenderBackdrop(ID3D11ShaderResourceView* aBackdrop);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderSidebar:
+		/// 	Renders the page navigation on the left.
+		///----------------------------------------------------------------------------------------------------
+		void RenderSidebar(float aWidth, float aHeight);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderHeader:
+		/// 	Renders the tag, title, version and close button. Holding it moves the window.
+		///----------------------------------------------------------------------------------------------------
+		void RenderHeader(float aWidth, float aHeight, float aTagWidth, float aTagHeight);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderFooter:
+		/// 	Renders the copyright line.
+		///----------------------------------------------------------------------------------------------------
+		void RenderFooter(float aWidth, float aHeight);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderSystemMessage:
+		/// 	Renders the system message banner at the cursor, if there is one. Returns its height, else 0.
+		///----------------------------------------------------------------------------------------------------
+		float RenderSystemMessage(float aWidth);
+
+		Services::CSetting<std::string>    DismissedMessage{ "MainWindowDismissedMessage", "" };
 
 		public:
 		Services::CSetting<bool>           ShowAddonsAfterGameUpdate{ "ShowAddonsWindowAfterDisableUntilUpdate", false };
+		Services::CSetting<bool>           BackgroundBlur{ "MainWindowBackgroundBlur", true };
 	};
 }

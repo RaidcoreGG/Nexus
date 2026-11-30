@@ -11,7 +11,6 @@
 #include <string>
 
 #include "CtlWindow.h"
-#include "Services/Resources/PackFile.h"
 #include "UI/Textures/TxTexture.h"
 
 namespace Raidcore::UI
@@ -35,10 +34,10 @@ namespace Raidcore::UI
 		virtual void RenderSubWindows();
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetIcon:
-		/// 	Returns the icon of the window.
+		/// GetIconGlyph:
+		/// 	Returns the Font Awesome glyph (ICON_FA_*) of the window.
 		///----------------------------------------------------------------------------------------------------
-		const Texture_t* GetIcon();
+		const char* GetIconGlyph();
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsPopOut:
@@ -75,10 +74,7 @@ namespace Raidcore::UI
 		bool                     IsHost        {false};
 		bool                     IsAnchored    {false};
 
-		std::string              IconIdentifier{};
-		const Services::CPackFile* IconEntry{};
-		Texture_t*               Tex_Icon      {};
-		Texture_t*               Tex_PopoutIcon{};
+		const char*              IconGlyph     {};
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderContent:

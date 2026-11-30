@@ -12,6 +12,7 @@
 
 #include "Core/Logging/LogApi.h"
 #include "Services/Preferences/PrefSetting.h"
+#include "UI/Controls/CtlPalette.h"
 
 namespace Raidcore::UI
 {
@@ -39,5 +40,7 @@ namespace Raidcore::UI
 		void ApplyStyle(EUIStyle aStyle = EUIStyle::User, std::string aValue = "");
 
 		Services::CSetting<std::string> UserStyle{ "ImGuiStyle", "" };
+
+		CNexusColors                    NexusColors{};
 	};
 }

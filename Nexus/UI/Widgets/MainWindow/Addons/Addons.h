@@ -67,6 +67,17 @@ namespace Raidcore::UI
 		Action
 	};
 
+	///----------------------------------------------------------------------------------------------------
+	/// EClassificationFilter Enumeration
+	/// 	How the library treats addons with a classification, as on the website. Stored, do not renumber.
+	///----------------------------------------------------------------------------------------------------
+	enum class EClassificationFilter : int
+	{
+		Any,
+		Hide,
+		Only
+	};
+
 	constexpr const char* ADDON_POLICY_URL = "https://raidcore.gg/gw2/addon-policy";
 
 	class CAddonsWindow : public UI::ISubWindow, public GW2::IAddonStateNotifyHandler
@@ -103,7 +114,7 @@ namespace Raidcore::UI
 		std::vector<GW2::LibraryCategory_t>                     Categories;
 		std::unordered_map<uint32_t, GW2::LibraryAddon_t>       LibraryEntries;
 
-		std::unordered_set<std::string>                         CategoryFilter;
+		std::unordered_set<std::string>                         CategoryExcluded; /* Hidden categories, none means all are shown. */
 		std::unordered_map<std::string, int>                    CategoryCounts; /* Of this page's addons, before filtering. */
 		std::string                                             SelectedID;
 
@@ -111,6 +122,10 @@ namespace Raidcore::UI
 		std::mutex                  Mutex;
 		bool                        HasContent = false;
 		AddonListing_t              AddonData = {};
+
+		/* By value: AddonData.Addon dangles once its addon is destroyed, and state notifies come from addon threads. */
+		std::string                 ContentID;
+		uint32_t                    ContentSig = 0;
 
 		void SetContent(AddonListing_t& aAddonData);
 		void ClearContent();
@@ -173,10 +188,11 @@ namespace Raidcore::UI
 		void RenderGeneralTab(AddonListing_t& aListing);
 
 		///----------------------------------------------------------------------------------------------------
-		/// RenderCategories:
-		/// 	Renders the categories as toggleable badges, with the description of a single selected one.
+		/// RenderLibraryFilters:
+		/// 	Renders the filter panel of the library: a category checklist with toggle all, the description
+		/// 	of a single shown category, and any/hide/only per classification.
 		///----------------------------------------------------------------------------------------------------
-		void RenderCategories();
+		void RenderLibraryFilters();
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetRequiredDependencies:
@@ -232,5 +248,8 @@ namespace Raidcore::UI
 			this->Page == EAddonsPage::Library ? "AddonsLibrarySortDescending" : "AddonsInstalledSortDescending",
 			this->Page == EAddonsPage::Library
 		};
+		Services::CSetting<EClassificationFilter> FilterMacros      { this->Page == EAddonsPage::Library ? "LibraryFilterMacros"       : "AddonsFilterMacros",       EClassificationFilter::Any, [this](const EClassificationFilter&) { this->Invalidate(); } };
+		Services::CSetting<EClassificationFilter> FilterMemoryAccess{ this->Page == EAddonsPage::Library ? "LibraryFilterMemoryAccess" : "AddonsFilterMemoryAccess", EClassificationFilter::Any, [this](const EClassificationFilter&) { this->Invalidate(); } };
+		Services::CSetting<EClassificationFilter> FilterGenAI       { this->Page == EAddonsPage::Library ? "LibraryFilterGenAI"        : "AddonsFilterGenAI",        EClassificationFilter::Any, [this](const EClassificationFilter&) { this->Invalidate(); } };
 	};
 }

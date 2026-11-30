@@ -8,12 +8,14 @@
 
 #pragma once
 
-#include <vector>
-#include <filesystem>
-
+#include "UI/Controls/CtlPagedView.h"
 #include "UI/Controls/CtlSubWindow.h"
-#include "ExportStyleModal.h"
-#include "ImportStyleModal.h"
+#include "OptAppearance.h"
+#include "OptGeneral.h"
+#include "OptNexusColors.h"
+#include "OptQuickAccess.h"
+#include "OptStyleEditor.h"
+#include "OptStyleSession.h"
 
 namespace Raidcore::UI
 {
@@ -25,18 +27,14 @@ namespace Raidcore::UI
 		void RenderSubWindows() override;
 
 		private:
-		CExportStyleModal ExportModal;
-		CImportStyleModal ImportModal;
+		StyleSession_t      StyleSession{};
 
-		std::vector<std::filesystem::path> Fonts;
-		std::vector<std::filesystem::path> Styles;
+		COptGeneralPage     General{};
+		COptQuickAccessPage QuickAccess{};
+		COptAppearancePage  Appearance{ &StyleSession };
+		COptStyleEditor     StyleEditor{ &StyleSession };
+		COptNexusColorsPage NexusColors{};
 
-		bool HasUnsavedStyle = false;
-
-		void TabGeneral();
-		void TabStyle();
-
-		void PopulateFonts();
-		void PopulateStyles();
+		CPagedView          Pages{};
 	};
 }

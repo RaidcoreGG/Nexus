@@ -14,11 +14,9 @@
 
 PACK_FILE_COMPRESSED(ThirdPartyNotices,         Text,  "..\\THIRDPARTYSOFTWAREREADME.TXT")
 
-/* Seasonal */
-PACK_FILE(IconSnowflake,             Image, "Resources\\Images\\MainWindow\\SnowflakeShaded.png")
-PACK_FILE(IconLeafVariant1,          Image, "Resources\\Images\\MainWindow\\LeafShaded_Variant1.png")
-PACK_FILE(IconLeafVariant2,          Image, "Resources\\Images\\MainWindow\\LeafShaded_Variant2.png")
-PACK_FILE(IconLeafVariant3,          Image, "Resources\\Images\\MainWindow\\LeafShaded_Variant3.png")
+/* Seasonal: strips of square variants, one picked per flake. */
+PACK_FILE(IconSnowflakes,            Image, "Resources\\Images\\Seasonal\\Snowflakes.png")
+PACK_FILE(IconLeaves,                Image, "Resources\\Images\\Seasonal\\Leaves.png")
 
 /* Fonts */
 PACK_FILE_COMPRESSED(FontMenomonia,             Font,  "Resources\\Fonts\\Menomonia.ttf")
@@ -47,35 +45,8 @@ PACK_FILE(IconNotification9,         Image, "Resources\\Images\\QuickAccess\\Not
 PACK_FILE(IconNotificationX,         Image, "Resources\\Images\\QuickAccess\\NotificationTooMany.png")
 PACK_FILE(IconContextMenuAvailable,  Image, "Resources\\Images\\QuickAccess\\ContextMenu.png")
 
-/* MainWindow */
-PACK_FILE(IconAddons,                Image, "Resources\\Images\\MainWindow\\Pages\\AddonsShaded.png")
-PACK_FILE(IconOptions,               Image, "Resources\\Images\\MainWindow\\Pages\\SettingsShaded.png")
-PACK_FILE(IconBinds,                 Image, "Resources\\Images\\MainWindow\\Pages\\BindsShaded.png")
-PACK_FILE(IconLog,                   Image, "Resources\\Images\\MainWindow\\Pages\\LogShaded.png")
-PACK_FILE(IconDebug,                 Image, "Resources\\Images\\MainWindow\\Pages\\DebugShaded.png")
-PACK_FILE(IconDashboard,             Image, "Resources\\Images\\MainWindow\\Pages\\HomeShaded.png")
-PACK_FILE(IconAbout,                 Image, "Resources\\Images\\MainWindow\\Pages\\AboutShaded.png")
-
-/* Addon Policy Tiers */
-PACK_FILE(IconTierUnknown,           Image, "Resources\\Images\\MainWindow\\Pages\\Addons\\PolicyUnknown.png")
-PACK_FILE(IconTier1,                 Image, "Resources\\Images\\MainWindow\\Pages\\Addons\\PolicyTier1.png")
-PACK_FILE(IconTier2,                 Image, "Resources\\Images\\MainWindow\\Pages\\Addons\\PolicyTier2.png")
-PACK_FILE(IconTier3,                 Image, "Resources\\Images\\MainWindow\\Pages\\Addons\\PolicyTier3.png")
-
 /* Generic */
 PACK_FILE(IconRaidcore,              Image, "Resources\\Images\\MainWindow\\RaidcoreTag.png")
-PACK_FILE(IconPopout,                Image, "Resources\\Images\\MainWindow\\ExternalShaded.png")
-PACK_FILE(IconClose,                 Image, "Resources\\Images\\MainWindow\\CloseShaded.png")
-PACK_FILE(IconChevronRt,             Image, "Resources\\Images\\MainWindow\\ChevronRtShaded.png")
-PACK_FILE(IconList,                  Image, "Resources\\Images\\MainWindow\\ListShaded.png")
-PACK_FILE(IconTiles,                 Image, "Resources\\Images\\MainWindow\\TilesShaded.png")
-PACK_FILE(IconCanFavorite,           Image, "Resources\\Images\\MainWindow\\CanFavoriteShaded.png")
-PACK_FILE(IconFavorite,              Image, "Resources\\Images\\MainWindow\\FavoriteShaded.png")
-PACK_FILE(IconRefresh,               Image, "Resources\\Images\\MainWindow\\RefreshShaded.png")
-PACK_FILE(IconFilter,                Image, "Resources\\Images\\MainWindow\\FilterShaded.png")
-PACK_FILE(IconUpdate,                Image, "Resources\\Images\\MainWindow\\UpdateShaded.png")
-PACK_FILE(IconGitHub,                Image, "Resources\\Images\\MainWindow\\GitHubShaded.png")
-PACK_FILE(BannerDiscord,             Image, "Resources\\Images\\Social\\Banners\\Discord.png")
 
 /* Locales (primary) */
 PACK_FILE_COMPRESSED(LocaleDisplayStringsEN,    Text,  "Resources\\Locales\\en\\DisplayStrings.json")
