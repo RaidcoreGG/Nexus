@@ -82,10 +82,10 @@ namespace Raidcore::UI
 			{
 				if (aAddon->IsLoaded())
 				{
-					/* Addon is loaded -> Unload */
-					aAddon->Unload();
+					/* Addon is loaded -> Unload. Saved first, so the addon stays disabled if its Unload crashes. */
 					config->LastLoadState = !config->LastLoadState;
 					cfgmgr->SaveConfigs();
+					aAddon->Unload();
 				}
 				else
 				{

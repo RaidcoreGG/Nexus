@@ -321,13 +321,17 @@ namespace Raidcore::UI
 			if (disableUntilUpdate)
 			{
 				config->DisableVersion = addon->GetMD5().string();
-				addon->Unload();
 			}
 			else
 			{
 				config->DisableVersion.clear();
 			}
 			cfgmgr->SaveConfigs();
+
+			if (disableUntilUpdate)
+			{
+				addon->Unload();
+			}
 		}
 
 		ImGui::Spacing();

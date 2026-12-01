@@ -28,8 +28,8 @@ namespace Raidcore::UI
 					if (config && ImGui::Selectable(Lang::Addons::DisableUntilUpdate.Text()))
 					{
 						config->DisableVersion = this->Data->Addon->GetMD5().string();
-						this->Data->Addon->Unload();
 						GW2::CContext::GetContext()->GetCfgMgr()->SaveConfigs();
+						this->Data->Addon->Unload();
 					}
 				}
 
