@@ -57,7 +57,6 @@ namespace Raidcore::UI
 		void Update();
 
 		private:
-		bool IsPartyPooper = false;
 		bool  IsFestive = false;
 		float SnowRatio = 0.f; /* Share of snowflakes, the rest are leaves. */
 

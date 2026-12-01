@@ -24,8 +24,6 @@ namespace Raidcore::UI
 {
 	CSnowflakeMgr::CSnowflakeMgr()
 	{
-		this->IsPartyPooper = GW2::CContext::GetContext()->GetUIContext()->GetQuickAccess()->DisableFestiveFlair.Get();
-
 		/* Leaves in October, snow in December, and November turns from one into the other day by day. */
 		switch (Core::Time::GetMonth())
 		{
@@ -34,8 +32,6 @@ namespace Raidcore::UI
 			case 12: { this->IsFestive = true; this->SnowRatio = 1.f; break; }
 			default: break;
 		}
-
-		this->IsFestive = this->IsFestive && !this->IsPartyPooper;
 	}
 
 	ImVec2 Rotate(const ImVec2& aPoint, float aCosA, float aSinA)
@@ -70,8 +66,11 @@ namespace Raidcore::UI
 
 	void CSnowflakeMgr::Update()
 	{
-
 		if (!this->IsFestive) { return; }
+
+		static UI::CQuickAccess* qactx = GW2::CContext::GetContext()->GetUIContext()->GetQuickAccess();
+
+		if (qactx->DisableFestiveFlair.Get()) { return; }
 
 		ImGuiContext* imctx = ImGui::GetCurrentContext();
 
