@@ -8,6 +8,8 @@
 
 #include "Alerts.h"
 
+#include <algorithm>
+
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 #include "UI/ImAnimate/ImAnimate.h"
@@ -24,19 +26,66 @@ namespace Raidcore::UI
 		| ImGuiWindowFlags_NoSavedSettings
 		| ImGuiWindowFlags_NoBackground;
 
+	static bool IsSamePart(const AlertPart_t& aLeft, const AlertPart_t& aRight)
+	{
+		if (aLeft.index() != aRight.index()) { return false; }
+
+		if (const std::string* str = std::get_if<std::string>(&aLeft))
+		{
+			return *str == std::get<std::string>(aRight);
+		}
+
+		return std::get<CText>(aLeft).Key() == std::get<CText>(aRight).Key();
+	}
+
+	static bool IsSameMessage(const AlertMessage_t& aLeft, const AlertMessage_t& aRight)
+	{
+		return std::equal(aLeft.Parts.begin(), aLeft.Parts.end(), aRight.Parts.begin(), aRight.Parts.end(), IsSamePart);
+	}
+
+	/* Translating is UI thread only, so queued alerts keep their display strings until they are shown. */
+	static std::string GetMessageText(const AlertMessage_t& aAlert)
+	{
+		std::string text;
+
+		for (const AlertPart_t& part : aAlert.Parts)
+		{
+			if (const std::string* str = std::get_if<std::string>(&part))
+			{
+				text.append(*str);
+			}
+			else
+			{
+				text.append(std::get<CText>(part).Text());
+			}
+		}
+
+		return text;
+	}
+
 	CAlerts::CAlerts(Engine::CDataLinkApi* aDataLink)
 	{
 		this->NexusLink = (GW2::NexusLinkData_t*)aDataLink->GetResource("DL_NEXUS_LINK");
+
+		this->Attach(GW2::ADDONSTATE_PRIO_ALERTS);
+	}
+
+	CAlerts::~CAlerts()
+	{
+		this->Detach();
 	}
 
 	void CAlerts::Render()
 	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
 		if (this->Queue.size() > 0)
 		{
-			AlertMessage_t& alert = this->Queue.front();
+			AlertMessage_t& alert   = this->Queue.front();
+			std::string     message = GetMessageText(alert);
 
 			ImGui::PushFont((ImFont*)this->NexusLink->FontBig);
-			float width = ImGui::CalcTextSize(alert.Message.c_str()).x;
+			float width = ImGui::CalcTextSize(message.c_str()).x;
 
 			GW2::CContext*        ctx      = GW2::CContext::GetContext();
 			UI::RenderContext_t* renderer = ctx->GetRendererCtx();
@@ -56,7 +105,7 @@ namespace Raidcore::UI
 						msgCol = ImVec4(1.f, 0.f, 0.f, this->Opacity);
 						break;
 				}
-				ImGui::TextColoredOutlined(msgCol, "%s", alert.Message.c_str());
+				ImGui::TextColoredOutlined(msgCol, "%s", message.c_str());
 			}
 			ImGui::End();
 
@@ -81,18 +130,50 @@ namespace Raidcore::UI
 
 	void CAlerts::Notify(EAlertType aType, const char* aMessage)
 	{
-		if (aType == EAlertType::None) { return; }
+		AlertMessage_t alert{ aType };
+		alert.Parts.emplace_back(std::string(aMessage ? aMessage : ""));
+		this->Enqueue(std::move(alert));
+	}
+
+	void CAlerts::OnAddonVolatileDisabled(const std::string& aName)
+	{
+		if (!this->HasAlertedGameUpdate.exchange(true))
+		{
+			this->Notify(EAlertType::Info, Lang::Alert::DisabledGameUpdate, "\n", Lang::Alert::DisabledGameUpdateHint);
+		}
+
+		this->Notify(EAlertType::Info, aName, " ", Lang::Addons::WasDisabled);
+	}
+
+	void CAlerts::OnAddonLoadAfterRestart(const std::string& aName)
+	{
+		this->Notify(EAlertType::Info, aName, " ", Lang::Addons::LoadAfterRestart);
+	}
+
+	void CAlerts::OnAddonUpdatedRestart(const std::string& aName)
+	{
+		this->Notify(EAlertType::Info, aName, " ", Lang::Addons::UpdatedRestart);
+	}
+
+	void CAlerts::OnAddonUpdateAvailable(const std::string& aName)
+	{
+		this->Notify(EAlertType::Info, aName, ": ", Lang::Library::BadgeUpdate);
+	}
+
+	void CAlerts::Enqueue(AlertMessage_t&& aAlert)
+	{
+		if (aAlert.Type == EAlertType::None) { return; }
 
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
 		/* reset fade out if it's the same message */
-		if (this->Queue.size() > 0 && this->Queue.front().Message == aMessage)
+		if (this->Queue.size() > 0 && IsSameMessage(this->Queue.front(), aAlert))
 		{
 			this->Opacity = 1.0f;
 		}
 		else /* otherwise add it to the queue */
 		{
-			this->Queue.push_back(AlertMessage_t{aType, aMessage });
+			this->Queue.push_back(std::move(aAlert));
 		}
 	}
 }

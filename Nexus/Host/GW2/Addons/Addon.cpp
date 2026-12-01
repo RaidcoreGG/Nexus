@@ -876,6 +876,12 @@ namespace Raidcore::GW2
 			{
 				this->Flags |= EAddonFlags::StateLocked;
 				this->LogDebug("Canceled load. Only load on initial load. (%s)", this->Location.string().c_str());
+
+				if (this->Config->LastLoadState)
+				{
+					this->NotifyAddonLoadAfterRestart(this->GetName());
+				}
+
 				result = false;
 			}
 		}
@@ -897,6 +903,12 @@ namespace Raidcore::GW2
 			);
 			this->NotifyAddonState(EAddonStateNotify::VolatileDisabled, this->NexusAddonDefV1->Signature);
 			this->EventApi->Raise(EV_VOLATILE_ADDON_DISABLED, &this->NexusAddonDefV1->Signature);
+
+			if (this->Config->LastLoadState)
+			{
+				this->NotifyAddonVolatileDisabled(this->GetName());
+			}
+
 			result = false;
 		}
 
@@ -1039,11 +1051,7 @@ namespace Raidcore::GW2
 		if (!isSelfUpdating && this->CheckUpdateViaLibrary())
 		{
 			this->LastCheckedTimestamp = now;
-
-			if (this->IsUpdateAvailable() && this->ShouldUpdate())
-			{
-				this->Update();
-			}
+			this->OnUpdateChecked();
 			return;
 		}
 
@@ -1072,10 +1080,20 @@ namespace Raidcore::GW2
 		}
 
 		this->LastCheckedTimestamp = now;
+		this->OnUpdateChecked();
+	}
 
-		if (this->IsUpdateAvailable() && this->ShouldUpdate())
+	void CAddon::OnUpdateChecked()
+	{
+		if (!this->IsUpdateAvailable()) { return; }
+
+		if (this->ShouldUpdate())
 		{
 			this->Update();
+		}
+		else if (this->Config->UpdateMode == EUpdateMode::Notify)
+		{
+			this->NotifyAddonUpdateAvailable(this->GetName());
 		}
 	}
 
@@ -1375,6 +1393,11 @@ namespace Raidcore::GW2
 			"Updated addon. (%s)",
 			this->Location.string().c_str()
 		);
+
+		if (this->IsLoaded() && this->IsStateLocked())
+		{
+			this->NotifyAddonUpdatedRestart(this->GetName());
+		}
 	}
 
 	bool CAddon::ApplyLocalUpdate()

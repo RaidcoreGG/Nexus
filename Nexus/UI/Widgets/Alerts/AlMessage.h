@@ -9,18 +9,27 @@
 #pragma once
 
 #include <string>
+#include <variant>
+#include <vector>
 
 #include "AlEnum.h"
+#include "UI/Services/Localization/LoclText.h"
 
 namespace Raidcore::UI
 {
+	///----------------------------------------------------------------------------------------------------
+	/// AlertPart_t:
+	/// 	Literal text, or a display string that is translated when the alert is shown.
+	///----------------------------------------------------------------------------------------------------
+	using AlertPart_t = std::variant<std::string, CText>;
+
 	///----------------------------------------------------------------------------------------------------
 	/// AlertMessage_t Struct
 	///----------------------------------------------------------------------------------------------------
 	struct AlertMessage_t
 	{
-		EAlertType  Type;
-		std::string Message;
-		double      StartTime = 0;
+		EAlertType               Type;
+		std::vector<AlertPart_t> Parts;
+		double                   StartTime = 0;
 	};
 }

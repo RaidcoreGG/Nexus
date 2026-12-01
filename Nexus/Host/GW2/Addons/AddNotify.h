@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 #include "Engine/Notifier/Notifier.h"
 
@@ -17,6 +18,7 @@ namespace Raidcore::GW2
 	constexpr int32_t ADDONSTATE_PRIO_MAINWINDOW   = 0;
 	constexpr int32_t ADDONSTATE_PRIO_ADDONSWINDOW = 100;
 	constexpr int32_t ADDONSTATE_PRIO_QUICKACCESS  = 200;
+	constexpr int32_t ADDONSTATE_PRIO_ALERTS       = 300;
 
 	///----------------------------------------------------------------------------------------------------
 	/// EAddonStateNotify Enumeration
@@ -40,7 +42,31 @@ namespace Raidcore::GW2
 		/// OnAddonStateNotify:
 		/// 	Called on the addon's thread. aSignature is 0 if the addon has none yet.
 		///----------------------------------------------------------------------------------------------------
-		virtual void OnAddonStateNotify(EAddonStateNotify aState, uint32_t aSignature) = 0;
+		virtual void OnAddonStateNotify(EAddonStateNotify aState, uint32_t aSignature) {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonVolatileDisabled:
+		/// 	Called on the addon's thread, when an enabled addon was not loaded because the game was updated.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnAddonVolatileDisabled(const std::string& aName) {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonLoadAfterRestart:
+		/// 	Called on the addon's thread, when a launch-only addon was enabled after the game launch.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnAddonLoadAfterRestart(const std::string& aName) {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonUpdatedRestart:
+		/// 	Called on the addon's thread, when an update was applied, but the loaded addon is locked until restart.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnAddonUpdatedRestart(const std::string& aName) {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonUpdateAvailable:
+		/// 	Called on the addon's thread, when an update was found, but the update mode only notifies.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnAddonUpdateAvailable(const std::string& aName) {}
 	};
 
 	///----------------------------------------------------------------------------------------------------
@@ -54,6 +80,38 @@ namespace Raidcore::GW2
 			for (const auto& entry : this->Subscribers())
 			{
 				entry.Subscriber->OnAddonStateNotify(aState, aSignature);
+			}
+		}
+
+		void NotifyAddonVolatileDisabled(const std::string& aName)
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnAddonVolatileDisabled(aName);
+			}
+		}
+
+		void NotifyAddonLoadAfterRestart(const std::string& aName)
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnAddonLoadAfterRestart(aName);
+			}
+		}
+
+		void NotifyAddonUpdatedRestart(const std::string& aName)
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnAddonUpdatedRestart(aName);
+			}
+		}
+
+		void NotifyAddonUpdateAvailable(const std::string& aName)
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnAddonUpdateAvailable(aName);
 			}
 		}
 	};

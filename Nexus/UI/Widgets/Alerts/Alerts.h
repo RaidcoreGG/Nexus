@@ -8,12 +8,15 @@
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "AlEnum.h"
 #include "AlMessage.h"
+#include "Host/GW2/Addons/AddNotify.h"
 #include "Host/GW2/Addons/API/NexusLink.h"
 #include "Engine/DataLink/DlApi.h"
 #include "UI/Controls/CtlWindow.h"
@@ -23,13 +26,18 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	/// CAlerts Class
 	///----------------------------------------------------------------------------------------------------
-	class CAlerts : public virtual UI::IWindow
+	class CAlerts : public virtual UI::IWindow, public GW2::IAddonStateNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
 		CAlerts(Engine::CDataLinkApi* aDataLink);
+
+		///----------------------------------------------------------------------------------------------------
+		/// dtor
+		///----------------------------------------------------------------------------------------------------
+		~CAlerts();
 
 		///----------------------------------------------------------------------------------------------------
 		/// Render:
@@ -43,13 +51,58 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void Notify(EAlertType aType, const char* aMessage);
 
+		///----------------------------------------------------------------------------------------------------
+		/// Notify:
+		/// 	Queues a new alert, joined from strings and display strings. Display strings are translated
+		/// 	when the alert is shown, so this is safe from any thread.
+		///----------------------------------------------------------------------------------------------------
+		template<typename... Args>
+		void Notify(EAlertType aType, Args&&... aParts)
+		{
+			AlertMessage_t alert{ aType };
+			(alert.Parts.emplace_back(AlertPart_t(std::forward<Args>(aParts))), ...);
+			this->Enqueue(std::move(alert));
+		}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonVolatileDisabled:
+		/// 	Alerts the game update, once, and that the addon was disabled.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonVolatileDisabled(const std::string& aName) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonLoadAfterRestart:
+		/// 	Alerts that the addon loads after restarting.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonLoadAfterRestart(const std::string& aName) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonUpdatedRestart:
+		/// 	Alerts that the update takes effect after restarting.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonUpdatedRestart(const std::string& aName) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonUpdateAvailable:
+		/// 	Alerts that an update is available.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonUpdateAvailable(const std::string& aName) override;
+
 		private:
 
 		GW2::NexusLinkData_t*            NexusLink;
+
+		///----------------------------------------------------------------------------------------------------
+		/// Enqueue:
+		/// 	Queues the alert, or restarts the fade out if it is the same as the current one.
+		///----------------------------------------------------------------------------------------------------
+		void Enqueue(AlertMessage_t&& aAlert);
 
 		std::mutex                  Mutex;
 		std::vector<AlertMessage_t> Queue;
 
 		float                       Opacity = 1.0f;
+
+		std::atomic<bool>           HasAlertedGameUpdate{};
 	};
 }
