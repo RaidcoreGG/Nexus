@@ -57,7 +57,7 @@ namespace Raidcore::UI
 		bool                     IsHandleHeld   {};
 
 		private:
-		Texture_t*               Tex_RaidcoreTag{};
+		Texture_t*               Tex_RaidcoreLogo{};
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderBackdrop:

@@ -45,8 +45,8 @@ PACK_FILE(IconNotification9,         Image, "Resources\\Images\\QuickAccess\\Not
 PACK_FILE(IconNotificationX,         Image, "Resources\\Images\\QuickAccess\\NotificationTooMany.png")
 PACK_FILE(IconContextMenuAvailable,  Image, "Resources\\Images\\QuickAccess\\ContextMenu.png")
 
-/* Generic */
-PACK_FILE(IconRaidcore,              Image, "Resources\\Images\\MainWindow\\RaidcoreTag.png")
+/* Branding */
+PACK_FILE(LogoRaidcore,              Image, "Resources\\Images\\Branding\\RaidcoreLogo.png")
 
 /* Locales (primary) */
 PACK_FILE_COMPRESSED(LocaleDisplayStringsEN,    Text,  "Resources\\Locales\\en\\DisplayStrings.json")

@@ -22,7 +22,7 @@ namespace Raidcore::UI
 		void RenderContent() override;
 
 		private:
-		Texture_t* Tex_RaidcoreTag = nullptr;
+		Texture_t* Tex_RaidcoreLogo = nullptr;
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderHeader:

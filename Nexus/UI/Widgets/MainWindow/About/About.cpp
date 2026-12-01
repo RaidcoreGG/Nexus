@@ -90,17 +90,17 @@ namespace Raidcore::UI
 		float lineHeight  = ImGui::GetTextLineHeightWithSpacing();
 		float headerSize  = titleHeight + lineHeight * 2.f;
 
-		if (!this->Tex_RaidcoreTag)
+		if (!this->Tex_RaidcoreLogo)
 		{
-			this->Tex_RaidcoreTag = ctx->GetTextureService()->GetOrCreate("RAIDCORE_TAG", Resources::IconRaidcore);
+			this->Tex_RaidcoreLogo = ctx->GetTextureService()->GetOrCreate("RAIDCORE_LOGO", Resources::LogoRaidcore);
 		}
 
 		ImGui::Spacing();
 
 		/* The tag is 128x110. */
-		if (this->Tex_RaidcoreTag)
+		if (this->Tex_RaidcoreLogo)
 		{
-			ImGui::Image(this->Tex_RaidcoreTag->Resource, ImVec2(headerSize * 128.f / 110.f, headerSize));
+			ImGui::Image(this->Tex_RaidcoreLogo->Resource, ImVec2(headerSize * 128.f / 110.f, headerSize));
 			ImGui::SameLine();
 		}
 

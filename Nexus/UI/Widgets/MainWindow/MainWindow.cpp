@@ -371,14 +371,14 @@ namespace Raidcore::UI
 		{
 			float offset = style.WindowPadding.x;
 
-			if (this->Tex_RaidcoreTag)
+			if (this->Tex_RaidcoreLogo)
 			{
 				ImGui::SetCursorPos(ImVec2(offset, offset));
-				ImGui::Image(this->Tex_RaidcoreTag->Resource, ImVec2(aTagWidth, aTagHeight));
+				ImGui::Image(this->Tex_RaidcoreLogo->Resource, ImVec2(aTagWidth, aTagHeight));
 			}
 			else
 			{
-				this->Tex_RaidcoreTag = ctx->GetTextureService()->GetOrCreate("RAIDCORE_TAG", Resources::IconRaidcore);
+				this->Tex_RaidcoreLogo = ctx->GetTextureService()->GetOrCreate("RAIDCORE_LOGO", Resources::LogoRaidcore);
 			}
 
 			ImVec2 titleSz = ImGui::CalcTextSize("Nexus");
