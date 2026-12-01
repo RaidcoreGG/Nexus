@@ -14,6 +14,7 @@
 #include <regex>
 #include <windows.h>
 
+#include "Host/GW2/Addons/AddProvider.h"
 #include "Host/GW2/Addons/API/ApiBuilder.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "Host/GW2/Context.h"
@@ -229,6 +230,30 @@ namespace Raidcore::GW2
 		}
 	}
 
+	void CAddon::SetAddonDef(const AddonDefV1_t& aAddonDef)
+	{
+		if (this->NexusAddonDefV1)
+		{
+			delete this->NexusAddonDefV1;
+		}
+
+		this->NexusAddonDefV1 = new AddonDefV1_t(aAddonDef);
+
+		if (this->NexusAddonDefV1->Provider == EUpdateProvider::None && this->NexusAddonDefV1->UpdateLink)
+		{
+			this->NexusAddonDefV1->Provider = GetProviderFromUrl(this->NexusAddonDefV1->UpdateLink);
+
+			if (this->NexusAddonDefV1->Provider != EUpdateProvider::None)
+			{
+				this->LogDebug(
+					"Derived update provider %s from update link. (%s)",
+					ToString(this->NexusAddonDefV1->Provider),
+					this->Location.string().c_str()
+				);
+			}
+		}
+	}
+
 	void CAddon::LoadInternal()
 	{
 		this->LogTrace("CAddon::LoadInternal(%s)", this->Location.string().c_str());
@@ -300,13 +325,7 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		/* If a def was already set, delete it. */
-		if (this->NexusAddonDefV1)
-		{
-			delete this->NexusAddonDefV1;
-		}
-
-		this->NexusAddonDefV1 = new AddonDefV1_t(*addondef);
+		this->SetAddonDef(*addondef);
 
 		if (!addondef->HasMinimumRequirements())
 		{
@@ -817,13 +836,7 @@ namespace Raidcore::GW2
 
 			if (addondef)
 			{
-				if (this->NexusAddonDefV1)
-				{
-					delete this->NexusAddonDefV1;
-					this->NexusAddonDefV1 = nullptr;
-				}
-
-				this->NexusAddonDefV1 = new AddonDefV1_t(*addondef);
+				this->SetAddonDef(*addondef);
 			}
 		}
 

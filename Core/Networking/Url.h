@@ -49,6 +49,23 @@ namespace Raidcore::Core::Url
 	}
 
 	///----------------------------------------------------------------------------------------------------
+	/// GetHost:
+	/// 	Returns the lowercase host of a URL without port, e.g. "example.com".
+	/// 	Returns an empty string if the URL has no protocol.
+	///----------------------------------------------------------------------------------------------------
+	inline std::string GetHost(const std::string& aUrl)
+	{
+		size_t off = GetHostOffset(aUrl);
+		if (off == 0)
+		{
+			return "";
+		}
+
+		size_t end = aUrl.find_first_of("/:?#", off);
+		return Str::ToLower(aUrl.substr(off, end == std::string::npos ? std::string::npos : end - off));
+	}
+
+	///----------------------------------------------------------------------------------------------------
 	/// GetBase:
 	/// 	Returns the protocol and host of a URL, e.g. "https://example.com".
 	///----------------------------------------------------------------------------------------------------

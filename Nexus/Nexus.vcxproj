@@ -177,6 +177,7 @@
     <ClInclude Include="Host\GW2\Mumble\MblExtensions.h" />
     <ClInclude Include="Host\GW2\Addons\AddConst.h" />
     <ClInclude Include="Host\GW2\Addons\AddNotify.h" />
+    <ClInclude Include="Host\GW2\Addons\AddProvider.h" />
     <ClInclude Include="Engine\DataLink\DlApi.h" />
     <ClInclude Include="Engine\DataLink\DlEnum.h" />
     <ClInclude Include="Engine\DataLink\DlLinkedResource.h" />
