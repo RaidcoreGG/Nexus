@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
@@ -136,6 +137,12 @@ namespace Raidcore::GW2
 		bool IsDestroying() const;
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetRunningAction:
+		/// 	Returns the action currently being performed, or None.
+		///----------------------------------------------------------------------------------------------------
+		EAddonAction GetRunningAction() const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// IsFileLocked:
 		/// 	Returns true, if the file on disk is locked and cannot be removed.
 		///----------------------------------------------------------------------------------------------------
@@ -202,6 +209,7 @@ namespace Raidcore::GW2
 
 		EAddonInterfaces         ModuleInterfaces     = EAddonInterfaces::None;
 		EAddonFlags              Flags                = EAddonFlags::None;
+		std::atomic<EAddonAction> RunningAction       = EAddonAction::None;
 
 		Config_t*                Config               = nullptr;
 

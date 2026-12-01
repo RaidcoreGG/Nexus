@@ -33,7 +33,9 @@ namespace Raidcore::UI
 			/* If addon is busy. */
 			if (aAddon->IsRunningAction())
 			{
-				buttonText = "...";
+				buttonText = aAddon->GetRunningAction() == GW2::EAddonAction::Unload
+					? Lang::Addons::Unloading.Text()
+					: "...";
 			}
 			else /* Addon is not busy. */
 			{

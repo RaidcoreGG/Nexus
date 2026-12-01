@@ -163,6 +163,7 @@ namespace Raidcore::GW2
 				}
 			}
 
+			this->RunningAction = action;
 			this->Flags |= EAddonFlags::RunningAction;
 
 			switch (action)
@@ -224,6 +225,7 @@ namespace Raidcore::GW2
 			}
 
 			this->Flags &= ~EAddonFlags::RunningAction;
+			this->RunningAction = EAddonAction::None;
 		}
 	}
 
@@ -545,6 +547,11 @@ namespace Raidcore::GW2
 	bool CAddon::IsDestroying() const
 	{
 		return (this->Flags & EAddonFlags::Destroying) == EAddonFlags::Destroying;
+	}
+
+	EAddonAction CAddon::GetRunningAction() const
+	{
+		return this->RunningAction;
 	}
 
 	bool CAddon::IsFileLocked() const
