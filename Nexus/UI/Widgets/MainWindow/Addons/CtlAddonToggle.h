@@ -24,6 +24,23 @@ namespace Raidcore::UI
 	namespace AddonToggleCtl
 	{
 		///----------------------------------------------------------------------------------------------------
+		/// IsEnabled:
+		/// 	Returns true, if the button should offer to unload.
+		/// 	State-locked addons cannot change until restart, so they reflect the next-launch state instead.
+		///----------------------------------------------------------------------------------------------------
+		inline bool IsEnabled(GW2::CAddon* aAddon)
+		{
+			GW2::Config_t* config = aAddon->GetConfig();
+
+			if (config && aAddon->IsStateLocked())
+			{
+				return config->LastLoadState;
+			}
+
+			return aAddon->IsLoaded();
+		}
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetButtonText:
 		/// 	Returns the text of the toggle state button. E.g. "Load" or "Unload".
 		///----------------------------------------------------------------------------------------------------
@@ -39,7 +56,7 @@ namespace Raidcore::UI
 			}
 			else /* Addon is not busy. */
 			{
-				if (aAddon->IsLoaded())
+				if (IsEnabled(aAddon))
 				{
 					buttonText = Lang::Addons::Unload.Text();
 				}
@@ -61,7 +78,7 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// Toggle:
-		/// 	Actually toggles the state of the addon.
+		/// 	Loads or unloads the addon, as offered by the button, and persists that as its next-launch state.
 		/// 	Returns true, if the user should be prompted instead.
 		///----------------------------------------------------------------------------------------------------
 		inline bool Toggle(GW2::CAddon* aAddon)
@@ -82,11 +99,14 @@ namespace Raidcore::UI
 			}
 			else /* Addon is not busy. */
 			{
-				if (aAddon->IsLoaded())
+				if (IsEnabled(aAddon))
 				{
-					/* Addon is loaded -> Unload. Saved first, so the addon stays disabled if its Unload crashes. */
-					config->LastLoadState = !config->LastLoadState;
-					cfgmgr->SaveConfigs();
+					/* Saved first, so the addon stays disabled if its Unload crashes. */
+					if (config)
+					{
+						config->LastLoadState = false;
+						cfgmgr->SaveConfigs();
+					}
 					aAddon->Unload();
 				}
 				else
@@ -98,10 +118,12 @@ namespace Raidcore::UI
 					}
 					else
 					{
-						/* Addon is not loaded -> Load */
+						if (config)
+						{
+							config->LastLoadState = true;
+							cfgmgr->SaveConfigs();
+						}
 						aAddon->Load();
-						config->LastLoadState = !config->LastLoadState;
-						cfgmgr->SaveConfigs();
 					}
 				}
 			}
