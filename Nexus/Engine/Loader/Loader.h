@@ -86,6 +86,12 @@ namespace Raidcore::Engine
 		void UnloadSafe(std::filesystem::path aPath);
 
 		///----------------------------------------------------------------------------------------------------
+		/// UninstallSafe:
+		/// 	Queues the uninstall of the addon at the path.
+		///----------------------------------------------------------------------------------------------------
+		void UninstallSafe(std::filesystem::path aPath);
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetOwner:
 		/// 	Returns the owner of the passed address, or nullptr.
 		///----------------------------------------------------------------------------------------------------
@@ -191,5 +197,11 @@ namespace Raidcore::Engine
 		/// 	Unloads the addon matching the signature.
 		///----------------------------------------------------------------------------------------------------
 		void Unload(std::filesystem::path aPath);
+
+		///----------------------------------------------------------------------------------------------------
+		/// Uninstall:
+		/// 	Queues the uninstall of the addon at the path.
+		///----------------------------------------------------------------------------------------------------
+		void Uninstall(std::filesystem::path aPath);
 	};
 }

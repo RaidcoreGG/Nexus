@@ -174,6 +174,12 @@ namespace Raidcore::Engine
 		this->Unload(aPath);
 	}
 
+	void CLoader::UninstallSafe(std::filesystem::path aPath)
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+		this->Uninstall(aPath);
+	}
+
 	IAddon* CLoader::GetOwner(void* aAddress) const
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
@@ -487,6 +493,19 @@ namespace Raidcore::Engine
 			{
 				this->LogDebug("CLoaderBase::Unload(%s)", aPath.string().c_str());
 				addon->Unload();
+				return;
+			}
+		}
+	}
+
+	void CLoader::Uninstall(std::filesystem::path aPath)
+	{
+		for (IAddon* addon : this->Addons)
+		{
+			if (addon->GetLocation() == aPath)
+			{
+				this->LogDebug("CLoaderBase::Uninstall(%s)", aPath.string().c_str());
+				addon->Uninstall();
 				return;
 			}
 		}

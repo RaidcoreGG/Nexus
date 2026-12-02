@@ -46,7 +46,7 @@ namespace Raidcore::UI
 		{
 			case UI::EModalResult::OK:
 			{
-				// FIXME: loader->UninstallSafe(this->Path);
+				loader->UninstallSafe(this->Path);
 				break;
 			}
 			case UI::EModalResult::Cancel:

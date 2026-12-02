@@ -103,7 +103,7 @@ namespace Raidcore::UI
 		CUninstallConfirmationModal UninstallConfirmationModal;
 		CLoadConfirmationModal      LoadConfirmationModal;
 		CInstallConfirmationModal   InstallConfirmationModal;
-		CAddonContextMenu           AddonContextMenu;
+		CAddonContextMenu           AddonContextMenu{ &this->UninstallConfirmationModal };
 
 		std::string                 SearchTerm;
 		std::vector<AddonListing_t> Addons;

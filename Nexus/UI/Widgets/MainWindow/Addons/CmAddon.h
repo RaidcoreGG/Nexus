@@ -9,6 +9,7 @@
 #pragma once
 
 #include "AddonListing.h"
+#include "UninstallConfirmationModal.h"
 #include "UI/Controls/CtlContextMenu.h"
 
 namespace Raidcore::UI
@@ -19,6 +20,12 @@ namespace Raidcore::UI
 	class CAddonContextMenu : public virtual UI::IContextMenu
 	{
 		public:
+		///----------------------------------------------------------------------------------------------------
+		/// ctor
+		/// 	The uninstall entry opens aUninstallModal, owned by the addons window.
+		///----------------------------------------------------------------------------------------------------
+		CAddonContextMenu(CUninstallConfirmationModal* aUninstallModal);
+
 		///----------------------------------------------------------------------------------------------------
 		/// Render:
 		/// 	Callback for the context menu contents.
@@ -32,6 +39,7 @@ namespace Raidcore::UI
 		void SetContent(AddonListing_t& aAddonData);
 
 		private:
-		AddonListing_t* Data{};
+		AddonListing_t*              Data{};
+		CUninstallConfirmationModal* UninstallModal{};
 	};
 }

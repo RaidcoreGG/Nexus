@@ -8,6 +8,8 @@
 
 #include "CmAddon.h"
 
+#include <assert.h>
+
 #include "imgui/imgui.h"
 
 #include "Host/GW2/Context.h"
@@ -15,6 +17,12 @@
 
 namespace Raidcore::UI
 {
+	CAddonContextMenu::CAddonContextMenu(CUninstallConfirmationModal* aUninstallModal)
+	{
+		assert(aUninstallModal);
+		this->UninstallModal = aUninstallModal;
+	}
+
 	void CAddonContextMenu::RenderContent()
 	{
 		if (this->Data->Addon)
@@ -53,8 +61,7 @@ namespace Raidcore::UI
 
 			if (ImGui::Selectable(Lang::Addons::Uninstall.Text()))
 			{
-				// TODO: This is a parent object.
-				//this->UninstallConfirmationModal.SetTarget(config, this->Data->GetName(), this->Data->Addon->GetLocation());
+				this->UninstallModal->SetTarget(this->Data->GetName(), this->Data->Addon->GetLocation());
 			}
 		}
 	}
