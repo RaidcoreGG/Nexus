@@ -82,6 +82,13 @@ namespace Raidcore::Engine
 		virtual void Uninstall() = 0;
 
 		///----------------------------------------------------------------------------------------------------
+		/// Destroy:
+		/// 	Queues unloading the addon for good; no other action runs afterwards.
+		/// 	The destructor waits for it, so queue it first to destroy several addons at once.
+		///----------------------------------------------------------------------------------------------------
+		virtual void Destroy() = 0;
+
+		///----------------------------------------------------------------------------------------------------
 		/// OwnsAddress:
 		/// 	Returns true, if the passed aAddress belongs to this addon.
 		///----------------------------------------------------------------------------------------------------

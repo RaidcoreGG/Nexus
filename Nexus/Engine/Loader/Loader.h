@@ -136,23 +136,23 @@ namespace Raidcore::Engine
 		std::vector<IAddon*> GetAddons() const;
 
 		private:
-		std::filesystem::path                                Directory;
+		std::filesystem::path                            Directory;
 
-		std::mutex                                           FSMutex;
-		HANDLE                                               WatchDirectory = INVALID_HANDLE_VALUE;
-		HANDLE                                               WatchStopEvent = nullptr;
-		std::thread                                          WatchThread;
+		std::mutex                                       FSMutex;
+		HANDLE                                           WatchDirectory = INVALID_HANDLE_VALUE;
+		HANDLE                                           WatchStopEvent = nullptr;
+		std::thread                                      WatchThread;
+		
+		std::atomic<bool>                                IsRunning      = false;
+		std::atomic<bool>                                IsScanQueued   = false;
 
-		std::atomic<bool>                                    IsRunning      = false;
-		std::atomic<bool>                                    IsScanQueued   = false;
+		std::mutex                                       ScheduleMutex;
+		std::shared_ptr<Clockwork::ScheduledTask>        ScanSchedule;
 
-		std::mutex                                           ScheduleMutex;
-		std::shared_ptr<Clockwork::ScheduledTask>            ScanSchedule;
-
-		mutable std::mutex                                   Mutex;
+		mutable std::mutex                               Mutex;
 
 		std::unordered_map<std::wstring, IADDON_FACTORY> Factories;
-		std::vector<IAddon*>                                 Addons;
+		std::vector<IAddon*>                             Addons;
 
 		///----------------------------------------------------------------------------------------------------
 		/// DeinitDirectoryUpdates:
@@ -202,6 +202,13 @@ namespace Raidcore::Engine
 		/// 	Scans the addon directory once and processes new, changed, moved and deleted addons.
 		///----------------------------------------------------------------------------------------------------
 		void ProcessChanges();
+
+		///----------------------------------------------------------------------------------------------------
+		/// DestroyAddons:
+		/// 	Destroys and deletes addons no longer in Addons. Call without holding Mutex: an addon's running
+		/// 	action may call back into the loader.
+		///----------------------------------------------------------------------------------------------------
+		void DestroyAddons(const std::vector<IAddon*>& aAddons);
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsTracked:

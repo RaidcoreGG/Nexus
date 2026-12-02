@@ -68,17 +68,17 @@ namespace Raidcore::Engine
 
 		this->DeinitDirectoryUpdates();
 
+		std::vector<IAddon*> addons;
+
 		/* Waits for a scan in progress; queued scans return once they see IsRunning is false. */
-		const std::lock_guard<std::mutex> lock(this->Mutex);
+		{
+			const std::lock_guard<std::mutex> lock(this->Mutex);
+			std::swap(addons, this->Addons);
+		}
 
 		this->LogTrace("Shutdown. Clearing addons.");
 
-		for (IAddon* addon : this->Addons)
-		{
-			delete addon;
-		}
-
-		this->Addons.clear();
+		this->DestroyAddons(addons);
 	}
 
 	void CLoader::InitDirectoryUpdates()
@@ -473,7 +473,7 @@ namespace Raidcore::Engine
 
 	void CLoader::ProcessChanges()
 	{
-		const std::lock_guard<std::mutex> lock(this->Mutex);
+		std::unique_lock<std::mutex> lock(this->Mutex);
 
 		if (!this->IsRunning)
 		{
@@ -567,6 +567,8 @@ namespace Raidcore::Engine
 			}
 		}
 
+		std::vector<IAddon*> removed;
+
 		/* If any addons are left in here, they were in fact deleted or moved out of tracking. */
 		for (IAddon* addon : movedOrDeleted)
 		{
@@ -586,8 +588,26 @@ namespace Raidcore::Engine
 					this->Addons.erase(it);
 				}
 
-				delete addon;
+				removed.push_back(addon);
 			}
+		}
+
+		lock.unlock();
+
+		this->DestroyAddons(removed);
+	}
+
+	void CLoader::DestroyAddons(const std::vector<IAddon*>& aAddons)
+	{
+		/* Queued first, so the addons unload in parallel on their own queues; each delete then waits for its own. */
+		for (IAddon* addon : aAddons)
+		{
+			addon->Destroy();
+		}
+
+		for (IAddon* addon : aAddons)
+		{
+			delete addon;
 		}
 	}
 

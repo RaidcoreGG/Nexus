@@ -12,9 +12,9 @@
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <queue>
-#include <thread>
 
 #include "AddConst.h"
 #include "AddEnum.h"
@@ -27,9 +27,27 @@
 #include "Engine/Loader/Loader.h"
 #include "Host/GW2/ArcDPS/ArcExtensionDef.h"
 #include "Core/Logging/LogChannel.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 
 namespace Raidcore::GW2
 {
+	class CAddon;
+
+	///----------------------------------------------------------------------------------------------------
+	/// AddonActionQueue_t Struct
+	/// 	Shared with the Clockwork tasks draining it, so a task starting after the addon was destroyed
+	/// 	finds no owner instead of a dangling pointer.
+	///----------------------------------------------------------------------------------------------------
+	struct AddonActionQueue_t
+	{
+		std::mutex               Mutex;
+		std::condition_variable  ConVar;               /* Signals the end of a drain. */
+		std::queue<EAddonAction> Actions;
+		CAddon*                  Owner      = nullptr; /* nullptr once the addon is destroyed.            */
+		bool                     IsQueued   = false;   /* A drain task is queued or running.               */
+		bool                     IsDraining = false;   /* A drain task is executing actions right now.     */
+	};
+
 	///----------------------------------------------------------------------------------------------------
 	/// CAddon Class
 	///----------------------------------------------------------------------------------------------------
@@ -99,6 +117,12 @@ namespace Raidcore::GW2
 		/// 	Uninstalls the addon.
 		///----------------------------------------------------------------------------------------------------
 		void Uninstall() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// Destroy:
+		/// 	Drops pending actions and queues unloading the addon for good.
+		///----------------------------------------------------------------------------------------------------
+		void Destroy() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdate:
@@ -217,11 +241,8 @@ namespace Raidcore::GW2
 		GW2::ArcDPS::ExtensionDef_t*       ArcExtensionDef      = {};
 		/* AlAddonDef_t*            AlAddonDef           = {}; */
 
-		std::queue<EAddonAction> QueuedActions;
-		std::condition_variable  ConVar;
-		bool                     IsRunning            = false;
-		std::mutex               ProcessorMutex;
-		std::thread              ProcessorThread;
+		std::shared_ptr<AddonActionQueue_t>       ActionQueue;
+		std::shared_ptr<Clockwork::ScheduledTask> UpdateSchedule;
 
 		long long                LastCheckedTimestamp = 0;
 		std::filesystem::path    UpdateLocal;
@@ -230,10 +251,30 @@ namespace Raidcore::GW2
 		int64_t                  UpdateRemoteSize     = 0;
 
 		///----------------------------------------------------------------------------------------------------
-		/// ProcessActions:
-		/// 	Performs queued actions.
+		/// QueueAction:
+		/// 	Queues an action. Actions of one addon run in order, one at a time, on Clockwork.
 		///----------------------------------------------------------------------------------------------------
-		void ProcessActions();
+		void QueueAction(EAddonAction aAction);
+
+		///----------------------------------------------------------------------------------------------------
+		/// QueueAction:
+		/// 	Queues an action and dispatches a drain task unless one is already queued or running.
+		/// 	Does nothing once the owner is destroyed.
+		///----------------------------------------------------------------------------------------------------
+		static void QueueAction(const std::shared_ptr<AddonActionQueue_t>& aQueue, EAddonAction aAction);
+
+		///----------------------------------------------------------------------------------------------------
+		/// DrainActions:
+		/// 	Runs the queued actions until the queue is empty or the owner is destroyed. Run by a Clockwork task,
+		/// 	and by the destructor to finish a drain that has not started.
+		///----------------------------------------------------------------------------------------------------
+		static void DrainActions(const std::shared_ptr<AddonActionQueue_t>& aQueue);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RunAction:
+		/// 	Performs a single action.
+		///----------------------------------------------------------------------------------------------------
+		void RunAction(EAddonAction aAction);
 
 		///----------------------------------------------------------------------------------------------------
 		/// SetAddonDef:

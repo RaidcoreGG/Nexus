@@ -29,8 +29,12 @@
 #include "Core/Platform/Common/Time.h"
 #include "Core/Networking/Url.h"
 
-#define SCHEDULED_UPDATE_TIMEOUT                 3600
+#define SCHEDULED_UPDATE_TIMEOUT                 1800
 #define SCHEDULED_UPDATE_TIMEOUT_VERSIONDISABLED 300
+
+/* How often a scheduled update check is queued. CheckUpdateInternal only checks after one of the timeouts above,
+ * ticking well below both keeps a check from slipping by a whole interval. */
+constexpr const std::chrono::seconds ADDON_UPDATE_CHECK_INTERVAL = std::chrono::seconds(60);
 
 namespace Raidcore::GW2
 {
@@ -44,29 +48,28 @@ namespace Raidcore::GW2
 		this->EventApi = ctx->GetEventApi();
 		this->ConfigMgr = ctx->GetCfgMgr();
 
-		/* Does the initial enumerate addon interfaces and raises a create event. */
-		this->QueuedActions.push(EAddonAction::Create);
+		this->ActionQueue = std::make_shared<AddonActionQueue_t>();
+		this->ActionQueue->Owner = this;
 
-		this->IsRunning = true;
-		this->ProcessorThread = std::thread(&CAddon::ProcessActions, this);
+		/* Does the initial enumerate addon interfaces and raises a create event. */
+		this->QueueAction(EAddonAction::Create);
+
+		this->UpdateSchedule = Clockwork::Schedule(ADDON_UPDATE_CHECK_INTERVAL, [queue = this->ActionQueue](Clockwork::CancellationToken aToken)
+		{
+			CAddon::QueueAction(queue, EAddonAction::CheckUpdateScheduled);
+		}, std::chrono::steady_clock::now() + ADDON_UPDATE_CHECK_INTERVAL);
 	}
 
 	CAddon::~CAddon()
 	{
-		/* Clear the entire queue. */
-		std::queue<EAddonAction> empty;
-		std::swap(this->QueuedActions, empty);
+		this->UpdateSchedule->Cancel();
 
-		/* Unloads, exits the processor thread and raises a destroy event. */
-		this->QueuedActions.push(EAddonAction::Destroy);
+		this->Destroy();
 
-		/* Notify the processor thread. */
-		this->ConVar.notify_one();
+		/* Waits for a worker that is draining, otherwise drains here, so it never waits on a task that has not started. */
+		CAddon::DrainActions(this->ActionQueue);
 
-		if (this->ProcessorThread.joinable())
-		{
-			this->ProcessorThread.join();
-		}
+		assert(this->ActionQueue->Owner == nullptr);
 
 		if (this->NexusAddonDefV1)
 		{
@@ -96,138 +99,162 @@ namespace Raidcore::GW2
 
 	void CAddon::Load()
 	{
-		if (!this->IsRunning) { return; }
-
-		std::lock_guard<std::mutex> lock(this->ProcessorMutex);
-		this->QueuedActions.push(EAddonAction::Load);
-		this->ConVar.notify_one();
+		this->QueueAction(EAddonAction::Load);
 	}
 
 	void CAddon::Unload()
 	{
-		if (!this->IsRunning) { return; }
-
-		std::lock_guard<std::mutex> lock(this->ProcessorMutex);
-		this->QueuedActions.push(EAddonAction::Unload);
-		this->ConVar.notify_one();
+		this->QueueAction(EAddonAction::Unload);
 	}
 
 	void CAddon::Uninstall()
 	{
-		if (!this->IsRunning) { return; }
+		this->QueueAction(EAddonAction::Uninstall);
+	}
 
-		std::lock_guard<std::mutex> lock(this->ProcessorMutex);
-		this->QueuedActions.push(EAddonAction::Uninstall);
-		this->ConVar.notify_one();
+	void CAddon::Destroy()
+	{
+		{
+			const std::lock_guard<std::mutex> lock(this->ActionQueue->Mutex);
+
+			std::queue<EAddonAction> empty;
+			std::swap(this->ActionQueue->Actions, empty);
+		}
+
+		this->QueueAction(EAddonAction::Destroy);
 	}
 
 	void CAddon::CheckUpdate(bool aIsScheduled)
 	{
-		if (!this->IsRunning) { return; }
-
-		std::lock_guard<std::mutex> lock(this->ProcessorMutex);
-		this->QueuedActions.push(aIsScheduled ? EAddonAction::CheckUpdateScheduled : EAddonAction::CheckUpdate);
-		this->ConVar.notify_one();
+		this->QueueAction(aIsScheduled ? EAddonAction::CheckUpdateScheduled : EAddonAction::CheckUpdate);
 	}
 
 	void CAddon::Update()
 	{
-		if (!this->IsRunning) { return; }
-
-		std::lock_guard<std::mutex> lock(this->ProcessorMutex);
-		this->QueuedActions.push(EAddonAction::Update);
-		this->ConVar.notify_one();
+		this->QueueAction(EAddonAction::Update);
 	}
 
-	void CAddon::ProcessActions()
+	void CAddon::QueueAction(EAddonAction aAction)
 	{
-		while (this->IsRunning)
+		CAddon::QueueAction(this->ActionQueue, aAction);
+	}
+
+	void CAddon::QueueAction(const std::shared_ptr<AddonActionQueue_t>& aQueue, EAddonAction aAction)
+	{
+		const std::lock_guard<std::mutex> lock(aQueue->Mutex);
+
+		if (!aQueue->Owner) { return; }
+
+		aQueue->Actions.push(aAction);
+
+		if (aQueue->IsQueued) { return; }
+
+		aQueue->IsQueued = true;
+
+		Clockwork::Run<void>(Clockwork::ETaskPriority::Normal, [aQueue](Clockwork::CancellationToken aToken)
 		{
-			EAddonAction action = EAddonAction::None;
+			CAddon::DrainActions(aQueue);
+		});
+	}
 
-			/* Scope, just to retrieve a queued action. */
+	void CAddon::DrainActions(const std::shared_ptr<AddonActionQueue_t>& aQueue)
+	{
+		std::unique_lock<std::mutex> lock(aQueue->Mutex);
+
+		/* The destructor drains too, one drainer at a time keeps the actions in order. */
+		aQueue->ConVar.wait(lock, [&aQueue] { return !aQueue->IsDraining; });
+
+		aQueue->IsDraining = true;
+
+		while (aQueue->Owner && !aQueue->Actions.empty())
+		{
+			EAddonAction action = aQueue->Actions.front();
+			aQueue->Actions.pop();
+
+			CAddon* owner = aQueue->Owner;
+
+			lock.unlock();
+			owner->RunAction(action);
+			lock.lock();
+
+			if (action == EAddonAction::Destroy)
 			{
-				std::unique_lock<std::mutex> lockThread(this->ProcessorMutex);
-				bool actionQueued = this->ConVar.wait_for(lockThread, std::chrono::seconds(300), [this] { return this->QueuedActions.size() > 0; });
+				aQueue->Owner = nullptr;
 
-				if (!this->IsRunning) { return; }
-
-				/* actionQueued is true if an action was actually queued, otherwise 300s timeout ran out -> do a scheduled update check. */
-				if (actionQueued)
-				{
-					action = this->QueuedActions.front();
-					this->QueuedActions.pop();
-				}
-				else
-				{
-					action = EAddonAction::CheckUpdateScheduled;
-				}
+				std::queue<EAddonAction> empty;
+				std::swap(aQueue->Actions, empty);
 			}
-
-			this->RunningAction = action;
-			this->Flags |= EAddonFlags::RunningAction;
-
-			switch (action)
-			{
-				case EAddonAction::Create:
-				{
-					this->LogTrace("CAddon::Create(): %s", this->Location.string().c_str());
-					this->EnumInterfaces();
-					this->CheckUpdate(/*scheduled=*/true);
-					this->NotifyAddonState(EAddonStateNotify::Created, this->GetSignature());
-					this->EventApi->Raise(0, EV_ADDON_CREATED);
-					break;
-				}
-				case EAddonAction::Destroy:
-				{
-					this->Flags |= EAddonFlags::Destroying;
-					this->LogTrace("CAddon::Destroy(): %s", this->Location.string().c_str());
-					this->UnloadInternal();
-					this->IsRunning = false; /* Just to be sure. */
-					this->NotifyAddonState(EAddonStateNotify::Destroyed, this->GetSignature());
-					this->EventApi->Raise(0, EV_ADDON_DESTROYED);
-					return; /* Return the thread entirely. */
-				}
-				case EAddonAction::EnumInterfaces:
-				{
-					this->EnumInterfaces();
-					break;
-				}
-				case EAddonAction::Load:
-				{
-					this->LoadInternal();
-					break;
-				}
-				case EAddonAction::Unload:
-				{
-					this->UnloadInternal();
-					break;
-				}
-				case EAddonAction::Uninstall:
-				{
-					this->UninstallInternal();
-					break;
-				}
-				case EAddonAction::CheckUpdate:
-				{
-					this->CheckUpdateInternal(/*scheduled=*/false);
-					break;
-				}
-				case EAddonAction::CheckUpdateScheduled:
-				{
-					this->CheckUpdateInternal(/*scheduled=*/true);
-					break;
-				}
-				case EAddonAction::Update:
-				{
-					this->UpdateInternal();
-					break;
-				}
-			}
-
-			this->Flags &= ~EAddonFlags::RunningAction;
-			this->RunningAction = EAddonAction::None;
 		}
+
+		aQueue->IsDraining = false;
+		aQueue->IsQueued = false;
+		aQueue->ConVar.notify_all();
+	}
+
+	void CAddon::RunAction(EAddonAction aAction)
+	{
+		this->RunningAction = aAction;
+		this->Flags |= EAddonFlags::RunningAction;
+
+		switch (aAction)
+		{
+			case EAddonAction::Create:
+			{
+				this->LogTrace("CAddon::Create(): %s", this->Location.string().c_str());
+				this->EnumInterfaces();
+				this->CheckUpdate(/*scheduled=*/true);
+				this->NotifyAddonState(EAddonStateNotify::Created, this->GetSignature());
+				this->EventApi->Raise(0, EV_ADDON_CREATED);
+				break;
+			}
+			case EAddonAction::Destroy:
+			{
+				this->Flags |= EAddonFlags::Destroying;
+				this->LogTrace("CAddon::Destroy(): %s", this->Location.string().c_str());
+				this->UnloadInternal();
+				this->NotifyAddonState(EAddonStateNotify::Destroyed, this->GetSignature());
+				this->EventApi->Raise(0, EV_ADDON_DESTROYED);
+				break;
+			}
+			case EAddonAction::EnumInterfaces:
+			{
+				this->EnumInterfaces();
+				break;
+			}
+			case EAddonAction::Load:
+			{
+				this->LoadInternal();
+				break;
+			}
+			case EAddonAction::Unload:
+			{
+				this->UnloadInternal();
+				break;
+			}
+			case EAddonAction::Uninstall:
+			{
+				this->UninstallInternal();
+				break;
+			}
+			case EAddonAction::CheckUpdate:
+			{
+				this->CheckUpdateInternal(/*scheduled=*/false);
+				break;
+			}
+			case EAddonAction::CheckUpdateScheduled:
+			{
+				this->CheckUpdateInternal(/*scheduled=*/true);
+				break;
+			}
+			case EAddonAction::Update:
+			{
+				this->UpdateInternal();
+				break;
+			}
+		}
+
+		this->Flags &= ~EAddonFlags::RunningAction;
+		this->RunningAction = EAddonAction::None;
 	}
 
 	void CAddon::SetAddonDef(const AddonDefV1_t& aAddonDef)
