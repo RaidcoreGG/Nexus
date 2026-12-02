@@ -93,10 +93,16 @@ namespace Raidcore::GW2
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this, aGameBind, aDuration](Clockwork::CancellationToken aToken)
 		{
 			this->Press(aGameBind);
+
 			if (aDuration > 0)
 			{
-				Sleep(aDuration);
+				Clockwork::Delay(std::chrono::milliseconds(aDuration), [this, aGameBind](Clockwork::CancellationToken aToken)
+				{
+					this->Release(aGameBind);
+				});
+				return;
 			}
+
 			this->Release(aGameBind);
 		});
 	}
