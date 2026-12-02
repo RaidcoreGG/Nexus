@@ -67,12 +67,14 @@ namespace Raidcore::UI
 	{
 		this->NexusLink = (GW2::NexusLinkData_t*)aDataLink->GetResource("DL_NEXUS_LINK");
 
-		this->Attach(GW2::ADDONSTATE_PRIO_ALERTS);
+		this->Engine::INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach(GW2::ADDONSTATE_PRIO_ALERTS);
+		this->Engine::INotifyHandler<GW2::IUpdateNotifyHandler>::Attach();
 	}
 
 	CAlerts::~CAlerts()
 	{
-		this->Detach();
+		this->Engine::INotifyHandler<GW2::IUpdateNotifyHandler>::Detach();
+		this->Engine::INotifyHandler<GW2::IAddonStateNotifyHandler>::Detach();
 	}
 
 	void CAlerts::Render()
@@ -158,6 +160,11 @@ namespace Raidcore::UI
 	void CAlerts::OnAddonUpdateAvailable(const std::string& aName)
 	{
 		this->Notify(EAlertType::Info, aName, ": ", Lang::Library::BadgeUpdate);
+	}
+
+	void CAlerts::OnSelfUpdated()
+	{
+		this->Notify(EAlertType::Info, "Nexus ", Lang::Addons::UpdatedRestart);
 	}
 
 	void CAlerts::Enqueue(AlertMessage_t&& aAlert)

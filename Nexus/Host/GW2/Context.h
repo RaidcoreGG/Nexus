@@ -11,24 +11,24 @@
 #include <map>
 #include <mutex>
 
-#include "Host/GW2/Addons/Config/CfgManager.h"
-#include "Host/GW2/Addons/Library/LibManager.h"
+#include "Core/Logging/LogApi.h"
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
-#include "Host/GW2/Updater/SelfUpdater.h"
 #include "Core/Versioning/Version.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Loader/Loader.h"
-#include "Core/Logging/LogApi.h"
-#include "Services/Networking/HttpClient.h"
+#include "Host/GW2/Addons/Config/CfgManager.h"
+#include "Host/GW2/Addons/Library/LibManager.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
 #include "Host/GW2/Events/EvtRouter.h"
 #include "Host/GW2/Hooks/HkGameWindow.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "Host/GW2/Inputs/MouseResetFix.h"
 #include "Host/GW2/Mumble/MblReader.h"
+#include "Host/GW2/Updater/Updater.h"
+#include "Services/Networking/HttpClient.h"
 #include "UI/Renderer/RdrContext.h"
 #include "UI/Textures/TxLoader.h"
 #include "UI/UiContext.h"
@@ -91,7 +91,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		void StopHttpClients();
 
-		GW2::CSelfUpdater* GetSelfUpdater();
+		GW2::CUpdater* GetSelfUpdater();
 
 		GW2::ArcDPS::CArcApi* GetArcApi();
 

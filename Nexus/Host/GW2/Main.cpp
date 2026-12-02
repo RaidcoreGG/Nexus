@@ -10,26 +10,24 @@
 
 #include <string>
 
-#include "Services/Hooking/minhook/mh_hook.h"
-
-#include "Services/Async/Clockwork/Clockwork.h"
-
-#include "Host/GW2/Context.h"
-#include "Host/GW2/Hooks/Hooks.h"
-#include "Host/GW2/Hooks/HkCrashFilter.h"
-#include "Host/GW2/Index/Index.h"
-#include "Migrations/Migrations.h"
+#include "Core/Logging/LogApi.h"
+#include "Core/Logging/LogWriter.h"
+#include "Core/Logging/Windows/LogConsole.h"
+#include "Core/Platform/Common/CmdLine.h"
 #include "Core/Platform/Common/File.h"
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
-#include "Core/Logging/LogApi.h"
-#include "Core/Logging/Windows/LogConsole.h"
-#include "Core/Logging/LogWriter.h"
-#include "Services/Preferences/PrefContext.h"
 #include "Host/GW2/Build/BuildInfo.h"
+#include "Host/GW2/Context.h"
+#include "Host/GW2/Hooks/HkCrashFilter.h"
+#include "Host/GW2/Hooks/Hooks.h"
+#include "Host/GW2/Index/Index.h"
 #include "Host/GW2/Multibox/Multibox.h"
+#include "Migrations/Migrations.h"
 #include "Resources/Resources.h"
+#include "Services/Async/Clockwork/Clockwork.h"
+#include "Services/Hooking/minhook/mh_hook.h"
+#include "Services/Preferences/PrefContext.h"
 #include "UI/UiContext.h"
-#include "Core/Platform/Common/CmdLine.h"
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved)
 {
@@ -115,7 +113,7 @@ namespace Raidcore::GW2
 		GW2::Hooks::HookCrashFilter(crashhandler);
 
 		/* Initialize self updater here so it can lock this instance and update. */
-		GW2::CSelfUpdater* selfupdater = ctx->GetSelfUpdater();
+		GW2::CUpdater* selfupdater = ctx->GetSelfUpdater();
 
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [](Clockwork::CancellationToken aToken)
 		{

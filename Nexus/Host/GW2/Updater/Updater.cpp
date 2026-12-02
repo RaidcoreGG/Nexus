@@ -1,12 +1,12 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  SelfUpdater.cpp
+/// Name         :  Updater.cpp
 /// Description  :  Implementation of the self updater.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
-#include "SelfUpdater.h"
+#include "Updater.h"
 
 #include <fstream>
 
@@ -64,7 +64,7 @@ namespace Raidcore::GW2
 		return msg;
 	}
 
-	CSelfUpdater::CSelfUpdater() : Core::ILogChannel("Updater")
+	CUpdater::CUpdater() : Core::ILogChannel("Updater")
 	{
 		Clockwork::Schedule(UPDATE_CHECK_INTERVAL, [this](Clockwork::CancellationToken aToken)
 		{
@@ -72,7 +72,7 @@ namespace Raidcore::GW2
 		});
 	}
 
-	CSelfUpdater::~CSelfUpdater()
+	CUpdater::~CUpdater()
 	{
 		/* Release the patch mutex, so other instances can update Nexus. */
 		if (this->UpdateMutex)
@@ -82,7 +82,7 @@ namespace Raidcore::GW2
 		}
 	}
 
-	bool CSelfUpdater::FetchRemote()
+	bool CUpdater::FetchRemote()
 	{
 		/* The client is not dependency injected, as we only create it on demand. */
 		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
@@ -142,24 +142,24 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	Core::Version_t CSelfUpdater::GetRemoteVersion()
+	Core::Version_t CUpdater::GetRemoteVersion()
 	{
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 		return this->RemoteVersion;
 	}
 
-	bool CSelfUpdater::IsUpdateAvailable()
+	bool CUpdater::IsUpdateAvailable()
 	{
 		return this->GetRemoteVersion() > GW2::CContext::GetContext()->GetVersion();
 	}
 
-	std::string CSelfUpdater::GetChangelog()
+	std::string CUpdater::GetChangelog()
 	{
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 		return this->Changelog;
 	}
 
-	bool CSelfUpdater::GetSystemMessage(SystemMessage_t& aOutMessage)
+	bool CUpdater::GetSystemMessage(SystemMessage_t& aOutMessage)
 	{
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 
@@ -227,7 +227,7 @@ namespace Raidcore::GW2
 	}
 #endif
 
-	bool CSelfUpdater::CreatePatchMutex()
+	bool CUpdater::CreatePatchMutex()
 	{
 		/* System-wide mutex to protect updates during multiboxing. */
 		this->UpdateMutex = CreateMutexA(0, true, "RCGG-Mutex-Patch-Nexus");
@@ -248,7 +248,7 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	void CSelfUpdater::CleanupUpdateFiles()
+	void CUpdater::CleanupUpdateFiles()
 	{
 		/* Ensure .dll.old path is not claimed. */
 		if (std::filesystem::exists(GW2::Index(GW2::EPath::NexusDLL_Old)))
@@ -291,7 +291,7 @@ namespace Raidcore::GW2
 		}
 	}
 
-	bool CSelfUpdater::DownloadUpdate()
+	bool CUpdater::DownloadUpdate()
 	{
 		Services::CHttpClient* githubclient = GW2::CContext::GetContext()->GetHttpClient("https://github.com", /*disablecache=*/ true);
 
@@ -330,7 +330,7 @@ namespace Raidcore::GW2
 		return false;
 	}
 
-	bool CSelfUpdater::InstallUpdate(const Core::Version_t& aCurrent, const Core::Version_t& aRemote)
+	bool CUpdater::InstallUpdate(const Core::Version_t& aCurrent, const Core::Version_t& aRemote)
 	{
 		/* These paths in theory should be protected by the mutex, but we safeguard them anyway. */
 		this->CleanupUpdateFiles();
@@ -397,7 +397,7 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	void CSelfUpdater::Run()
+	void CUpdater::Run()
 	{
 		/* A check that takes longer than the interval must not overlap the next one. */
 		std::unique_lock<std::mutex> runLock(this->RunMutex, std::try_to_lock);
@@ -461,6 +461,7 @@ namespace Raidcore::GW2
 		if (this->InstallUpdate(currentVersion, remoteVersion))
 		{
 			this->InstalledVersion = remoteVersion;
+			this->NotifySelfUpdated();
 		}
 	}
 }

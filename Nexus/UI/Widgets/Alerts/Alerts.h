@@ -18,6 +18,7 @@
 #include "AlMessage.h"
 #include "Host/GW2/Addons/AddNotify.h"
 #include "Host/GW2/Addons/API/NexusLink.h"
+#include "Host/GW2/Updater/UpdNotify.h"
 #include "Engine/DataLink/DlApi.h"
 #include "UI/Controls/CtlWindow.h"
 
@@ -26,7 +27,7 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	/// CAlerts Class
 	///----------------------------------------------------------------------------------------------------
-	class CAlerts : public virtual UI::IWindow, public GW2::IAddonStateNotifyHandler
+	class CAlerts : public virtual UI::IWindow, public GW2::IAddonStateNotifyHandler, public GW2::IUpdateNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -87,6 +88,12 @@ namespace Raidcore::UI
 		/// 	Alerts that an update is available.
 		///----------------------------------------------------------------------------------------------------
 		void OnAddonUpdateAvailable(const std::string& aName) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnSelfUpdated:
+		/// 	Alerts that Nexus was updated and takes effect after restarting.
+		///----------------------------------------------------------------------------------------------------
+		void OnSelfUpdated() override;
 
 		private:
 

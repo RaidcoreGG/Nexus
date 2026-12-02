@@ -402,7 +402,7 @@ namespace Raidcore::UI
 
 	float CMainWindow::RenderSystemMessage(float aWidth)
 	{
-		static GW2::CSelfUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
+		static GW2::CUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
 
 		GW2::SystemMessage_t msg;
 

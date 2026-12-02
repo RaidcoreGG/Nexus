@@ -51,7 +51,7 @@ namespace Raidcore::UI
 			this->IsInvalid = false;
 		}
 
-		static GW2::CSelfUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
+		static GW2::CUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
 
 		this->RenderHeader();
 

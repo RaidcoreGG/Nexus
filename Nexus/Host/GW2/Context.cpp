@@ -257,9 +257,9 @@ namespace Raidcore::GW2
 		return client;
 	}
 
-	GW2::CSelfUpdater* CContext::GetSelfUpdater()
+	GW2::CUpdater* CContext::GetSelfUpdater()
 	{
-		static GW2::CSelfUpdater s_SelfUpdater = GW2::CSelfUpdater();
+		static GW2::CUpdater s_SelfUpdater = GW2::CUpdater();
 		return &s_SelfUpdater;
 	}
 

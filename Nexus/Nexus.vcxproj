@@ -20,7 +20,7 @@
     <ClCompile Include="Host\GW2\Events\EvtRouter.cpp" />
     <ClCompile Include="Host\GW2\Hooks\HkCrashFilter.cpp" />
     <ClCompile Include="Host\GW2\Hooks\HkGameWindow.cpp" />
-    <ClCompile Include="Host\GW2\Updater\SelfUpdater.cpp" />
+    <ClCompile Include="Host\GW2\Updater\Updater.cpp" />
     <ClCompile Include="Engine\Cleanup\RefCleanerBase.cpp" />
     <ClCompile Include="Engine\Cleanup\RefCleanerContext.cpp" />
     <ClCompile Include="Engine\Functions\FnRegistry.cpp" />
@@ -134,7 +134,8 @@
     <ClInclude Include="Proxy\PxyD3D9.h" />
     <ClInclude Include="Proxy\PxyDXGI.h" />
     <ClInclude Include="Proxy\PxyEnum.h" />
-    <ClInclude Include="Host\GW2\Updater\SelfUpdater.h" />
+    <ClInclude Include="Host\GW2\Updater\Updater.h" />
+    <ClInclude Include="Host\GW2\Updater\UpdNotify.h" />
     <ClInclude Include="Engine\Cleanup\RefCleanerContext.h" />
     <ClInclude Include="Engine\Events\EvtData.h" />
     <ClInclude Include="Engine\Functions\FnEntry.h" />
