@@ -180,7 +180,7 @@ namespace Raidcore::GW2
 	}
 
 #ifdef _DEBUG
-	void CSelfUpdater::PollPreview()
+	void CUpdater::PollPreview()
 	{
 		auto now = std::chrono::steady_clock::now();
 
