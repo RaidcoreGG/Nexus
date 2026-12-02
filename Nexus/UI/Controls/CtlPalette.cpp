@@ -76,6 +76,11 @@ namespace Raidcore::UI
 			case ENexusColor::AddonLoaded:    { return Lang::Options::NexusColors::AddonLoaded; }
 			case ENexusColor::AddonNotLoaded: { return Lang::Options::NexusColors::AddonNotLoaded; }
 			case ENexusColor::AddonDisabled:  { return Lang::Options::NexusColors::AddonDisabled; }
+			case ENexusColor::Info:           { return Lang::Options::NexusColors::Info; }
+			case ENexusColor::Success:        { return Lang::Options::NexusColors::Success; }
+			case ENexusColor::Warning:        { return Lang::Options::NexusColors::Warning; }
+			case ENexusColor::Error:          { return Lang::Options::NexusColors::Error; }
+			case ENexusColor::TextOutline:    { return Lang::Options::NexusColors::TextOutline; }
 			default:                          { return CText{}; }
 		}
 	}
@@ -94,7 +99,12 @@ namespace Raidcore::UI
 			case ENexusColor::ToggleKnob:     { return this->ToggleKnob; }
 			case ENexusColor::AddonLoaded:    { return this->AddonLoaded; }
 			case ENexusColor::AddonNotLoaded: { return this->AddonNotLoaded; }
-			default:                          { return this->AddonDisabled; }
+			case ENexusColor::AddonDisabled:  { return this->AddonDisabled; }
+			case ENexusColor::Info:           { return this->Info; }
+			case ENexusColor::Success:        { return this->Success; }
+			case ENexusColor::Warning:        { return this->Warning; }
+			case ENexusColor::Error:          { return this->Error; }
+			default:                          { return this->TextOutline; }
 		}
 	}
 

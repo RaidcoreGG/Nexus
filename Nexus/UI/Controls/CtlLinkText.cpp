@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "imgui/imgui.h"
+#include "imgui/imgui_internal.h"
 
 namespace Raidcore::UI
 {
@@ -73,7 +74,7 @@ namespace Raidcore::UI
 		return spans;
 	}
 
-	std::string LinkTextWrapped(const char* aText, float aWrapWidth, ImU32 aColor)
+	std::string LinkTextWrapped(const char* aText, float aWrapWidth, ImU32 aColor, ImU32 aOutlineColor)
 	{
 		std::string clicked;
 
@@ -110,6 +111,23 @@ namespace Raidcore::UI
 				}
 			}
 
+			if (aOutlineColor)
+			{
+				/* Drawn before the word, so the word itself stays on top. Matches the text position of TextEx. */
+				ImGuiWindow* wnd = ImGui::GetCurrentWindow();
+				ImVec2       pos = ImVec2(wnd->DC.CursorPos.x, wnd->DC.CursorPos.y + wnd->DC.CurrLineTextBaseOffset);
+
+				for (int y = -1; y <= 1; y++)
+				{
+					for (int x = -1; x <= 1; x++)
+					{
+						if (x == 0 && y == 0) { continue; }
+
+						wnd->DrawList->AddText(ImVec2(pos.x + x, pos.y + y), aOutlineColor, aWord.c_str());
+					}
+				}
+			}
+
 			ImGui::TextUnformatted(aWord.c_str());
 
 			if (!aUrl.empty())
@@ -118,6 +136,12 @@ namespace Raidcore::UI
 				ImVec2 max = ImGui::GetItemRectMax();
 
 				float underlineX = lastLinkSpan == spanIndex && lastMax.y == max.y ? lastMax.x : min.x;
+
+				if (aOutlineColor)
+				{
+					ImGui::GetWindowDrawList()->AddLine(ImVec2(underlineX - 1.f, max.y - 1.f), ImVec2(max.x + 1.f, max.y - 1.f), aOutlineColor, 3.f);
+				}
+
 				ImGui::GetWindowDrawList()->AddLine(ImVec2(underlineX, max.y - 1.f), ImVec2(max.x, max.y - 1.f), aColor);
 
 				/* By rect, so the space before the word belongs to the link as well. */

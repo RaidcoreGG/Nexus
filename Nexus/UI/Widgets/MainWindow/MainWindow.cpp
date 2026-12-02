@@ -257,7 +257,7 @@ namespace Raidcore::UI
 			float pageY = headerHeight + padding.y;
 
 			ImGui::SetCursorPos(ImVec2(sidebarWidth + padding.x, pageY));
-			float messageHeight = this->RenderSystemMessage(contentWidth - (padding.x * 2));
+			float messageHeight = this->RenderSystemMessages(contentWidth - (padding.x * 2));
 
 			if (messageHeight > 0.f)
 			{
@@ -400,18 +400,45 @@ namespace Raidcore::UI
 		ImGui::EndChild();
 	}
 
-	float CMainWindow::RenderSystemMessage(float aWidth)
+	float CMainWindow::RenderSystemMessages(float aWidth)
 	{
-		static GW2::CUpdater* selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
+		static GW2::CUpdater*   selfupdater = GW2::CContext::GetContext()->GetSelfUpdater();
+		static GW2::CConfigMgr* cfgmgr      = GW2::CContext::GetContext()->GetCfgMgr();
 
-		GW2::SystemMessage_t msg;
+		std::vector<GW2::SystemMessage_t> msgs = selfupdater->GetSystemMessages();
 
-		if (!selfupdater->GetSystemMessage(msg)) { return 0.f; }
+		std::vector<std::string> dismissed = this->DismissedMessages.Get();
 
-		/* A new id brings a dismissed message back. */
-		std::string key = !msg.Id.empty() ? msg.Id : msg.Text;
+		std::string legacyDismissed = this->DismissedMessage.Get();
+		if (!legacyDismissed.empty())
+		{
+			dismissed.push_back(legacyDismissed);
+			this->DismissedMessages.Set(dismissed);
+			this->DismissedMessage.Set("");
+		}
 
-		if (msg.IsDismissible && this->DismissedMessage.Get() == key) { return 0.f; }
+		ImVec2 start  = ImGui::GetCursorPos();
+		float  height = 0.f;
+
+		auto render = [&](const char* aId, const char* aText, ImU32 aFrom, ImU32 aTo, ImU32 aTextColor, bool* aOutDismissed)
+		{
+			if (height > 0.f)
+			{
+				height += ImGui::GetStyle().ItemSpacing.y;
+			}
+
+			ImGui::SetCursorPos(ImVec2(start.x, start.y + height));
+			std::string url = Banner(aId, aText, aWidth, aFrom, aTo, aTextColor, aOutDismissed);
+			height += ImGui::GetItemRectSize().y;
+
+			return url;
+		};
+
+		if (cfgmgr->IsReadOnly())
+		{
+			ImU32 warning = ImGui::GetColorU32(GetNexusColor(ENexusColor::Warning));
+			render("StateNotPersisted", Lang::Addons::StateNotPersisted.Text(), warning, warning, ImGui::GetColorU32(ImGuiCol_Text), nullptr);
+		}
 
 		auto toColor = [](uint32_t aRGBA, ImGuiCol aFallback)
 		{
@@ -420,29 +447,42 @@ namespace Raidcore::UI
 				: ImGui::GetColorU32(aFallback);
 		};
 
-		bool isDismissed = false;
-
-		std::string url = Banner(
-			"SystemMessage",
-			msg.Text.c_str(),
-			aWidth,
-			toColor(msg.GradientFrom, ImGuiCol_Button),
-			toColor(msg.GradientTo ? msg.GradientTo : msg.GradientFrom, ImGuiCol_Button),
-			toColor(msg.TextColor, ImGuiCol_Text),
-			msg.IsDismissible ? &isDismissed : nullptr
-		);
-
-		float height = ImGui::GetItemRectSize().y;
-
-		/* The text comes from the API, only web links may be opened. */
-		if (url.starts_with("https://") || url.starts_with("http://"))
+		for (const GW2::SystemMessage_t& msg : msgs)
 		{
-			ShellExecuteA(0, 0, url.c_str(), 0, 0, SW_SHOW);
-		}
+			/* A new id brings a dismissed message back. */
+			std::string key = !msg.Id.empty() ? msg.Id : msg.Text;
 
-		if (isDismissed)
-		{
-			this->DismissedMessage.Set(key);
+			if (msg.IsDismissible && std::find(dismissed.begin(), dismissed.end(), key) != dismissed.end()) { continue; }
+
+			bool isDismissed = false;
+
+			std::string url = render(
+				key.c_str(),
+				msg.Text.c_str(),
+				toColor(msg.GradientFrom, ImGuiCol_Button),
+				toColor(msg.GradientTo ? msg.GradientTo : msg.GradientFrom, ImGuiCol_Button),
+				toColor(msg.TextColor, ImGuiCol_Text),
+				msg.IsDismissible ? &isDismissed : nullptr
+			);
+
+			/* The text comes from the API, only web links may be opened. */
+			if (url.starts_with("https://") || url.starts_with("http://"))
+			{
+				ShellExecuteA(0, 0, url.c_str(), 0, 0, SW_SHOW);
+			}
+
+			if (isDismissed)
+			{
+				dismissed.push_back(key);
+
+				/* Bounded, ids of messages long gone are dropped first. */
+				if (dismissed.size() > 32)
+				{
+					dismissed.erase(dismissed.begin(), dismissed.end() - 32);
+				}
+
+				this->DismissedMessages.Set(dismissed);
+			}
 		}
 
 		return height;

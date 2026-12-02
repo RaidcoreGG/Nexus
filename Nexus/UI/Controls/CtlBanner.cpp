@@ -15,6 +15,7 @@
 
 #include "CtlGlyphButton.h"
 #include "CtlLinkText.h"
+#include "CtlPalette.h"
 
 namespace Raidcore::UI
 {
@@ -36,7 +37,7 @@ namespace Raidcore::UI
 		drawList->ChannelsSetCurrent(1);
 
 		ImGui::SetCursorScreenPos(ImVec2(min.x + padding.x, min.y + padding.y));
-		std::string clicked = LinkTextWrapped(aText, textWidth, aTextColor);
+		std::string clicked = LinkTextWrapped(aText, textWidth, aTextColor, ImGui::GetColorU32(GetNexusColor(ENexusColor::TextOutline)));
 
 		float  height = (std::max)(ImGui::GetItemRectSize().y, closeSize) + padding.y * 2.f;
 		ImVec2 max    = ImVec2(min.x + aWidth, min.y + height);

@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <mutex>
 #include <string>
+#include <vector>
 #include <windows.h>
 
 #include "Core/Versioning/Version.h"
@@ -73,24 +74,22 @@ namespace Raidcore::GW2
 		std::string GetChangelog();
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetSystemMessage:
-		/// 	Copies the current system message into aOutMessage. Returns false if there is none.
+		/// GetSystemMessages:
+		/// 	Returns the current system messages.
 		/// 	In debug builds a local preview file (SystemMessagePreview.json in the Nexus folder) takes precedence.
 		///----------------------------------------------------------------------------------------------------
-		bool GetSystemMessage(SystemMessage_t& aOutMessage);
+		std::vector<SystemMessage_t> GetSystemMessages();
 
 		private:
 		/* Guards the remote state, written by the check and read by the UI. */
-		std::mutex                RemoteMutex     {};
-		Core::Version_t           RemoteVersion   {};
-		std::string               Changelog       {};
-		SystemMessage_t           Message         {};
-		bool                      HasMessage      {};
+		std::mutex                   RemoteMutex     {};
+		Core::Version_t              RemoteVersion   {};
+		std::string                  Changelog       {};
+		std::vector<SystemMessage_t> Messages        {};
 
 #ifdef _DEBUG
-		/* The local preview, guarded by RemoteMutex and polled from GetSystemMessage. */
-		SystemMessage_t                       PreviewMessage  {};
-		bool                                  HasPreview      {};
+		/* The local preview, guarded by RemoteMutex and polled from GetSystemMessages. */
+		std::vector<SystemMessage_t>          PreviewMessages {};
 		std::filesystem::file_time_type       PreviewWriteTime{};
 		std::chrono::steady_clock::time_point PreviewLastPoll {};
 

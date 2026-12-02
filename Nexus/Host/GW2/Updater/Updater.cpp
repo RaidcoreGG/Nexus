@@ -64,6 +64,36 @@ namespace Raidcore::GW2
 		return msg;
 	}
 
+	/* Accepts a single message object or an array of them. Messages without text are dropped. */
+	static std::vector<SystemMessage_t> ParseSystemMessages(const json& aMessages)
+	{
+		std::vector<SystemMessage_t> msgs;
+
+		auto add = [&msgs](const json& aMessage)
+		{
+			SystemMessage_t msg = ParseSystemMessage(aMessage);
+
+			if (!msg.Text.empty())
+			{
+				msgs.push_back(msg);
+			}
+		};
+
+		if (aMessages.is_array())
+		{
+			for (const json& message : aMessages)
+			{
+				add(message);
+			}
+		}
+		else
+		{
+			add(aMessages);
+		}
+
+		return msgs;
+	}
+
 	CUpdater::CUpdater() : Core::ILogChannel("Updater")
 	{
 		Clockwork::Schedule(UPDATE_CHECK_INTERVAL, [this](Clockwork::CancellationToken aToken)
@@ -130,14 +160,13 @@ namespace Raidcore::GW2
 			versionJSON["Changelog"].get_to(changelog);
 		}
 
-		SystemMessage_t msg = versionJSON.contains("SystemMessage") ? ParseSystemMessage(versionJSON["SystemMessage"]) : SystemMessage_t{};
+		std::vector<SystemMessage_t> msgs = versionJSON.contains("SystemMessage") ? ParseSystemMessages(versionJSON["SystemMessage"]) : std::vector<SystemMessage_t>{};
 
 		/* A message removed from the API disappears with the next check. */
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 		this->RemoteVersion = remoteVersion;
 		this->Changelog     = changelog;
-		this->Message       = msg;
-		this->HasMessage    = !msg.Text.empty();
+		this->Messages      = msgs;
 
 		return true;
 	}
@@ -159,24 +188,20 @@ namespace Raidcore::GW2
 		return this->Changelog;
 	}
 
-	bool CUpdater::GetSystemMessage(SystemMessage_t& aOutMessage)
+	std::vector<SystemMessage_t> CUpdater::GetSystemMessages()
 	{
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
 
 #ifdef _DEBUG
 		this->PollPreview();
 
-		if (this->HasPreview)
+		if (!this->PreviewMessages.empty())
 		{
-			aOutMessage = this->PreviewMessage;
-			return true;
+			return this->PreviewMessages;
 		}
 #endif
 
-		if (!this->HasMessage) { return false; }
-
-		aOutMessage = this->Message;
-		return true;
+		return this->Messages;
 	}
 
 #ifdef _DEBUG
@@ -195,7 +220,7 @@ namespace Raidcore::GW2
 
 		if (ec)
 		{
-			this->HasPreview       = false;
+			this->PreviewMessages.clear();
 			this->PreviewWriteTime = {};
 			return;
 		}
@@ -213,10 +238,9 @@ namespace Raidcore::GW2
 			previewJSON = previewJSON["SystemMessage"];
 		}
 
-		this->PreviewMessage = ParseSystemMessage(previewJSON);
-		this->HasPreview     = !this->PreviewMessage.Text.empty();
+		this->PreviewMessages = ParseSystemMessages(previewJSON);
 
-		if (this->HasPreview)
+		if (!this->PreviewMessages.empty())
 		{
 			this->LogInfo("Showing the system message preview file.");
 		}

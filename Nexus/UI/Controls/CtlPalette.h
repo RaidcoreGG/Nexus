@@ -29,11 +29,16 @@ namespace Raidcore::UI
 		AddonLoaded,
 		AddonNotLoaded,
 		AddonDisabled,
+		Info,
+		Success,
+		Warning,
+		Error,
+		TextOutline,
 
 		COUNT
 	};
 
-	/* Defaults as 0xRRGGBBAA, in ENexusColor order. Toggles follow the Nexus style preset, the strips the RC_* tokens. */
+	/* Defaults as 0xRRGGBBAA, in ENexusColor order. Toggles follow the Nexus style preset, the rest the RC_* tokens. */
 	constexpr uint32_t NEXUS_COLOR_DEFAULTS[static_cast<size_t>(ENexusColor::COUNT)] =
 	{
 		0x0094FFFF, /* ToggleOn,       Nexus accent         */
@@ -41,7 +46,12 @@ namespace Raidcore::UI
 		0xFFFFFFFF, /* ToggleKnob,     Nexus text           */
 		0x55AA66FF, /* AddonLoaded,    RC_SUCCESS           */
 		0x555555FF, /* AddonNotLoaded, RC_DARKGREY          */
-		0xAA0000FF  /* AddonDisabled,  RC_ERROR             */
+		0xAA0000FF, /* AddonDisabled,  RC_ERROR             */
+		0x8855EEFF, /* Info,           RC_IMPORTANT         */
+		0x55AA66FF, /* Success,        RC_SUCCESS           */
+		0xCC8800FF, /* Warning,        RC_WARNING           */
+		0xAA0000FF, /* Error,          RC_ERROR             */
+		0x00000080  /* TextOutline,    banner text outline  */
 	};
 
 	///----------------------------------------------------------------------------------------------------
@@ -72,6 +82,11 @@ namespace Raidcore::UI
 		Services::CSetting<uint32_t> AddonLoaded   { "ColorAddonLoaded",    NEXUS_COLOR_DEFAULTS[3] };
 		Services::CSetting<uint32_t> AddonNotLoaded{ "ColorAddonNotLoaded", NEXUS_COLOR_DEFAULTS[4] };
 		Services::CSetting<uint32_t> AddonDisabled { "ColorAddonDisabled",  NEXUS_COLOR_DEFAULTS[5] };
+		Services::CSetting<uint32_t> Info          { "ColorInfo",           NEXUS_COLOR_DEFAULTS[6] };
+		Services::CSetting<uint32_t> Success       { "ColorSuccess",        NEXUS_COLOR_DEFAULTS[7] };
+		Services::CSetting<uint32_t> Warning       { "ColorWarning",        NEXUS_COLOR_DEFAULTS[8] };
+		Services::CSetting<uint32_t> Error         { "ColorError",          NEXUS_COLOR_DEFAULTS[9] };
+		Services::CSetting<uint32_t> TextOutline   { "ColorTextOutline",    NEXUS_COLOR_DEFAULTS[10] };
 
 		Services::CSetting<uint32_t>&       Setting(ENexusColor aColor);
 		const Services::CSetting<uint32_t>& Setting(ENexusColor aColor) const;

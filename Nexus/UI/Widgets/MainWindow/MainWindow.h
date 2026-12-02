@@ -84,12 +84,14 @@ namespace Raidcore::UI
 		void RenderFooter(float aWidth, float aHeight);
 
 		///----------------------------------------------------------------------------------------------------
-		/// RenderSystemMessage:
-		/// 	Renders the system message banner at the cursor, if there is one. Returns its height, else 0.
+		/// RenderSystemMessages:
+		/// 	Renders the system message banners stacked at the cursor. Returns their total height, else 0.
 		///----------------------------------------------------------------------------------------------------
-		float RenderSystemMessage(float aWidth);
+		float RenderSystemMessages(float aWidth);
 
-		Services::CSetting<std::string>    DismissedMessage{ "MainWindowDismissedMessage", "" };
+		/* Single dismissed id of older versions, moved into DismissedMessages. */
+		Services::CSetting<std::string>              DismissedMessage { "MainWindowDismissedMessage", "" };
+		Services::CSetting<std::vector<std::string>> DismissedMessages{ "MainWindowDismissedMessages", {} };
 
 		public:
 		Services::CSetting<bool>           ShowAddonsAfterGameUpdate{ "ShowAddonsWindowAfterDisableUntilUpdate", false };
