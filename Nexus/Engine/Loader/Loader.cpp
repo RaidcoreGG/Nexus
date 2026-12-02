@@ -8,140 +8,134 @@
 
 #include "Loader.h"
 
-#include <shlobj.h>
+#include <cassert>
 
-#include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Common/Crypt.h"
 
 namespace Raidcore::Engine
 {
-	CLoader::CLoader(IADDON_FACTORY aFactoryFunction, std::filesystem::path aDirectory) : Core::ILogChannel("Loader")
+	static std::wstring NormalizeExtension(std::wstring aExtension)
 	{
-		this->CreateAddon = aFactoryFunction;
+		for (wchar_t& c : aExtension)
+		{
+			if (c >= L'A' && c <= L'Z') { c += L'a' - L'A'; }
+		}
+
+		return aExtension;
+	}
+
+	CLoader::CLoader(std::filesystem::path aDirectory) : Core::ILogChannel("Loader")
+	{
 		this->Directory = aDirectory;
 
 		if (!std::filesystem::exists(aDirectory))
 		{
 			std::filesystem::create_directories(aDirectory);
 		}
-		this->Attach(Engine::Input::WNDPROC_PRIO_LOADER);
 	}
 
 	CLoader::~CLoader()
 	{
-		this->Detach();
-
 		this->Shutdown();
+	}
+
+	void CLoader::RegisterType(std::wstring aExtension, IADDON_FACTORY aFactoryFunction)
+	{
+		assert(aFactoryFunction);
+
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		std::wstring ext = NormalizeExtension(std::move(aExtension));
+
+		assert(!this->Factories.contains(ext) && "Addon type already registered.");
+
+		this->Factories[ext] = aFactoryFunction;
 	}
 
 	void CLoader::Shutdown()
 	{
+		this->IsRunning = false;
+
+		{
+			const std::lock_guard<std::mutex> lock(this->ScheduleMutex);
+
+			if (this->ScanSchedule)
+			{
+				this->ScanSchedule->Cancel();
+				this->ScanSchedule = nullptr;
+			}
+		}
+
 		this->DeinitDirectoryUpdates();
 
-		/* Stop the processor thread to handle the shutdown. */
-		this->IsRunning = false;
-		this->NotifyChanges();
+		/* Waits for a scan in progress; queued scans return once they see IsRunning is false. */
+		const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		/* Join processing thread. */
-		if (this->ProcThread.joinable())
+		this->LogTrace("Shutdown. Clearing addons.");
+
+		for (IAddon* addon : this->Addons)
 		{
-			this->ProcThread.join();
+			delete addon;
 		}
+
+		this->Addons.clear();
 	}
 
-	void CLoader::InitDirectoryUpdates(HWND aWndHandle)
+	void CLoader::InitDirectoryUpdates()
 	{
-		assert(aWndHandle);
-
 		const std::lock_guard<std::mutex> lock(this->FSMutex);
 
-		if (this->FSItemList != nullptr && this->FSNotifierID != 0)
+		if (this->IsRunning.exchange(true))
 		{
 			/* Already initialized. */
 			return;
 		}
 
-		this->IsRunning = true;
-		this->ProcThread = std::thread(&CLoader::ProcessChanges, this);
+		bool isWatching = false;
 
-		/* Setup wndproc directory updates. */
-		std::wstring addonDirW = this->Directory.wstring();
-		HRESULT hresult = SHParseDisplayName(
-			addonDirW.c_str(),
-			0,
-			&this->FSItemList,
-			0xFFFFFFFF,
-			0
+		this->WatchDirectory = CreateFileW(
+			this->Directory.c_str(),
+			FILE_LIST_DIRECTORY,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+			nullptr,
+			OPEN_EXISTING,
+			FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED,
+			nullptr
 		);
 
-		if (this->FSItemList == 0)
+		if (this->WatchDirectory == INVALID_HANDLE_VALUE)
 		{
-			this->LogWarning("Automatic addon loading disabled. Reason: SHParseDisplayName(...) returned %d.", hresult);
-			return;
+			this->LogWarning("Addon directory changes are only polled. Reason: CreateFileW(...) failed with %u.", GetLastError());
 		}
-
-		/* FIXME: Fix item updates. */
-
-		SHChangeNotifyEntry changeentry{};
-		changeentry.pidl = this->FSItemList;
-		changeentry.fRecursive = false;
-		this->FSNotifierID = SHChangeNotifyRegister(
-			aWndHandle,
-			SHCNRF_InterruptLevel | SHCNRF_NewDelivery,
-			SHCNE_UPDATEITEM | SHCNE_UPDATEDIR,
-			WM_ADDONDIRUPDATE,
-			1,
-			&changeentry
-		);
-
-		if (this->FSNotifierID == 0)
+		else
 		{
-			this->LogWarning("Automatic addon loading disabled. Reason: SHChangeNotifyRegister(...) returned 0.");
-			return;
-		}
+			this->WatchStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 
-		this->LogInfo("Automatic addon loading enabled.");
-	}
-
-	UINT CLoader::OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam)
-	{
-		if (uMsg != WM_ADDONDIRUPDATE)
-		{
-			return uMsg;
-		}
-
-		PIDLIST_ABSOLUTE* ppidl;
-		LONG event;
-		HANDLE notificationLock = SHChangeNotification_Lock((HANDLE)wParam, static_cast<DWORD>(lParam), &ppidl, &event);
-
-		if (notificationLock == nullptr)
-		{
-			return uMsg;
-		}
-
-		if (event == SHCNE_UPDATEITEM || event == SHCNE_UPDATEDIR)
-		{
-			char path[MAX_PATH];
-			if (SHGetPathFromIDListA(ppidl[0], path))
+			if (this->WatchStopEvent == nullptr)
 			{
-				if (this->Directory == std::string(path))
-				{
-					this->NotifyChanges();
-				}
+				this->LogWarning("Addon directory changes are only polled. Reason: CreateEventW(...) failed with %u.", GetLastError());
+				CloseHandle(this->WatchDirectory);
+				this->WatchDirectory = INVALID_HANDLE_VALUE;
+			}
+			else
+			{
+				isWatching = true;
+				this->WatchThread = std::thread(&CLoader::Watch, this);
+				this->LogInfo("Automatic addon loading enabled.");
 			}
 		}
 
-		SHChangeNotification_Unlock(notificationLock);
+		this->SetScanInterval(isWatching ? LOADER_FALLBACK_INTERVAL : LOADER_POLL_INTERVAL);
 
-		return 0;
+		/* Initial discovery. */
+		this->RequestScan();
 	}
 
 	void CLoader::NotifyChanges()
 	{
-		std::lock_guard<std::mutex> lock(this->Mutex);
-		this->ConVar.notify_one();
-
 		this->LogTrace("NotifyChanges()");
+
+		this->RequestScan();
 	}
 
 	void CLoader::Track(std::filesystem::path aPath)
@@ -157,9 +151,10 @@ namespace Raidcore::Engine
 
 		IAddon* addon = this->CreateAddon(aPath);
 
-		this->Addons.push_back(addon);
-
-		addon->Load();
+		if (addon)
+		{
+			addon->Load();
+		}
 	}
 
 	void CLoader::LoadSafe(std::filesystem::path aPath)
@@ -227,18 +222,206 @@ namespace Raidcore::Engine
 	{
 		const std::lock_guard<std::mutex> lock(this->FSMutex);
 
-		/* Deregister wndproc directory updates. */
-		if (this->FSNotifierID != 0)
+		if (this->WatchStopEvent != nullptr)
 		{
-			SHChangeNotifyDeregister(this->FSNotifierID);
-			this->FSNotifierID = 0;
+			SetEvent(this->WatchStopEvent);
 		}
 
-		if (this->FSItemList != 0)
+		if (this->WatchThread.joinable())
 		{
-			ILFree(this->FSItemList);
-			this->FSItemList = 0;
+			this->WatchThread.join();
 		}
+
+		if (this->WatchStopEvent != nullptr)
+		{
+			CloseHandle(this->WatchStopEvent);
+			this->WatchStopEvent = nullptr;
+		}
+
+		if (this->WatchDirectory != INVALID_HANDLE_VALUE)
+		{
+			CloseHandle(this->WatchDirectory);
+			this->WatchDirectory = INVALID_HANDLE_VALUE;
+		}
+	}
+
+	void CLoader::Watch()
+	{
+		std::vector<DWORD> buffer(LOADER_WATCH_BUFFER_SIZE / sizeof(DWORD));
+
+		OVERLAPPED overlapped{};
+		overlapped.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+
+		if (overlapped.hEvent == nullptr)
+		{
+			this->LogWarning("Addon directory changes are only polled. Reason: CreateEventW(...) failed with %u.", GetLastError());
+			this->SetScanInterval(LOADER_POLL_INTERVAL);
+			return;
+		}
+
+		bool isReading = false;
+		bool isStopped = false;
+		bool hasChanges = false;
+		std::chrono::steady_clock::time_point lastChange{};
+
+		while (true)
+		{
+			if (!isReading)
+			{
+				ResetEvent(overlapped.hEvent);
+
+				BOOL issued = ReadDirectoryChangesW(
+					this->WatchDirectory,
+					buffer.data(),
+					static_cast<DWORD>(buffer.size() * sizeof(DWORD)),
+					FALSE,
+					FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE,
+					nullptr,
+					&overlapped,
+					nullptr
+				);
+
+				if (!issued)
+				{
+					this->LogWarning("Addon directory changes are only polled. Reason: ReadDirectoryChangesW(...) failed with %u.", GetLastError());
+					break;
+				}
+
+				isReading = true;
+			}
+
+			DWORD timeout = INFINITE;
+
+			if (hasChanges)
+			{
+				auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(LOADER_SETTLE_DELAY - (std::chrono::steady_clock::now() - lastChange));
+				timeout = remaining.count() > 0 ? static_cast<DWORD>(remaining.count()) : 0;
+			}
+
+			HANDLE handles[] = { overlapped.hEvent, this->WatchStopEvent };
+			DWORD wait = WaitForMultipleObjects(2, handles, FALSE, timeout);
+
+			if (wait == WAIT_TIMEOUT)
+			{
+				hasChanges = false;
+				this->RequestScan();
+				continue;
+			}
+
+			if (wait != WAIT_OBJECT_0)
+			{
+				if (wait == WAIT_OBJECT_0 + 1)
+				{
+					isStopped = true;
+				}
+				else
+				{
+					this->LogWarning("Addon directory changes are only polled. Reason: WaitForMultipleObjects(...) returned %u.", wait);
+				}
+
+				/* The buffer must outlive the request, so wait for the cancellation to complete. */
+				DWORD ignored = 0;
+				CancelIoEx(this->WatchDirectory, &overlapped);
+				GetOverlappedResult(this->WatchDirectory, &overlapped, &ignored, TRUE);
+				break;
+			}
+
+			isReading = false;
+
+			DWORD bytes = 0;
+			bool isRelevant = false;
+
+			if (GetOverlappedResult(this->WatchDirectory, &overlapped, &bytes, FALSE))
+			{
+				/* No records means the buffer overflowed and changes were dropped. */
+				isRelevant = bytes == 0;
+
+				const BYTE* record = reinterpret_cast<const BYTE*>(buffer.data());
+
+				while (!isRelevant)
+				{
+					const FILE_NOTIFY_INFORMATION* info = reinterpret_cast<const FILE_NOTIFY_INFORMATION*>(record);
+					std::wstring_view name(info->FileName, info->FileNameLength / sizeof(wchar_t));
+
+					isRelevant = this->GetFactory(std::filesystem::path(name)) != nullptr;
+
+					if (info->NextEntryOffset == 0) { break; }
+
+					record += info->NextEntryOffset;
+				}
+			}
+			else
+			{
+				DWORD error = GetLastError();
+
+				if (error != ERROR_NOTIFY_ENUM_DIR)
+				{
+					this->LogWarning("Addon directory changes are only polled. Reason: GetOverlappedResult(...) failed with %u.", error);
+					break;
+				}
+
+				isRelevant = true;
+			}
+
+			if (isRelevant)
+			{
+				hasChanges = true;
+				lastChange = std::chrono::steady_clock::now();
+			}
+		}
+
+		CloseHandle(overlapped.hEvent);
+
+		if (!isStopped)
+		{
+			if (hasChanges)
+			{
+				this->RequestScan();
+			}
+
+			this->SetScanInterval(LOADER_POLL_INTERVAL);
+		}
+	}
+
+	void CLoader::SetScanInterval(std::chrono::milliseconds aInterval)
+	{
+		const std::lock_guard<std::mutex> lock(this->ScheduleMutex);
+
+		if (this->ScanSchedule)
+		{
+			this->ScanSchedule->Cancel();
+			this->ScanSchedule = nullptr;
+		}
+
+		if (!this->IsRunning)
+		{
+			return;
+		}
+
+		this->ScanSchedule = Clockwork::Schedule(aInterval, [this](Clockwork::CancellationToken aToken)
+		{
+			this->RequestScan();
+		}, std::chrono::steady_clock::now() + aInterval);
+	}
+
+	void CLoader::RequestScan()
+	{
+		if (!this->IsRunning)
+		{
+			return;
+		}
+
+		/* At most one scan waits while another runs; requests in between are covered by the waiting one. */
+		if (this->IsScanQueued.exchange(true))
+		{
+			return;
+		}
+
+		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
+		{
+			this->IsScanQueued = false;
+			this->ProcessChanges();
+		});
 	}
 
 	bool CLoader::IsValid(const std::filesystem::path& aPath)
@@ -257,156 +440,81 @@ namespace Raidcore::Engine
 
 		if (std::filesystem::file_size(aPath) == 0) { return false; }
 
-		if (!Core::HasExtension(aPath, L".dll")) { return false; }
+		if (!this->GetFactory(aPath)) { return false; }
 
 		return true;
 	}
 
-	void CLoader::ProcessChanges()
+	IADDON_FACTORY CLoader::GetFactory(const std::filesystem::path& aPath) const
 	{
-		this->LogTrace("Init. Discovering addons.");
-		this->Discover();
+		auto it = this->Factories.find(NormalizeExtension(aPath.extension().native()));
 
-		while (this->IsRunning)
-		{
-			std::unique_lock<std::mutex> lock(this->Mutex);
-			this->ConVar.wait_for(lock, std::chrono::milliseconds(5000));
-
-			this->LogTrace("Processing changes.");
-
-			if (!this->IsRunning)
-			{
-				/* Early break out of the loop. */
-				break;
-			}
-
-			std::vector<IAddon*> movedOrDeleted;
-
-			/* Recheck existing addons. */
-			for (IAddon* addon : this->Addons)
-			{
-				/* Check if the file is still on disk. */
-				if (!std::filesystem::exists(addon->GetLocation()))
-				{
-					movedOrDeleted.push_back(addon);
-					continue;
-				}
-
-				/* Get the MD5 of the current file on disk. */
-				MD5_t md5 = Core::Crypt::MD5FromFile(addon->GetLocation());
-
-				/* If the MD5 has changed, reload the addon. */
-				if (md5 != addon->GetMD5())
-				{
-					this->LogDebug("File changed. Reloading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
-					if (addon->IsLoaded())
-					{
-						addon->Unload();
-						addon->Load();
-					}
-
-					continue;
-				}
-			}
-
-			/* Check for new addons. */
-			for (const std::filesystem::directory_entry entry : std::filesystem::directory_iterator(this->Directory))
-			{
-				std::filesystem::path path = entry.path();
-
-				/* Ignore, if not valid. */
-				if (!this->IsValid(path))
-				{
-					continue;
-				}
-
-				/* Ignore, if already tracked. */
-				if (this->IsTracked(path))
-				{
-					continue;
-				}
-
-				/* Get the MD5 of the file on disk. */
-				MD5_t md5 = Core::Crypt::MD5FromFile(path);
-
-				bool wasMoved = false;
-
-				for (auto it = movedOrDeleted.begin(); it != movedOrDeleted.end();)
-				{
-					IAddon* addon = *it;
-					/* If the MD5 matches, safe to assume it's the same file but was moved. */
-					if (addon->GetMD5() == md5)
-					{
-						/* Set the new location for the addon. */
-						addon->SetLocation(path);
-
-						/* Remove the addon from the temp/move list, it is accounted for. */
-						it = movedOrDeleted.erase(it);
-
-						/* Ensure no new addon is created. */
-						wasMoved = true;
-						break;
-					}
-					else
-					{
-						it++;
-					}
-				}
-
-				/* If it is indeed a new file and not one that was moved, create a new addon. */
-				if (!wasMoved)
-				{
-					IAddon* addon = this->CreateAddon(path);
-
-					this->Addons.push_back(addon);
-
-					this->LogDebug("New addon tracked. Loading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
-					addon->Load();
-				}
-			}
-
-			/* If any addons are left in here, they were in fact deleted or moved out of tracking. */
-			for (IAddon* addon : movedOrDeleted)
-			{
-				if (addon->IsLoaded())
-				{
-					this->LogDebug("Addon no longer tracked. Unloading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
-					addon->Unload();
-				}
-				else
-				{
-					this->LogDebug("Addon no longer tracked. Deleting: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
-
-					auto it = std::find(this->Addons.begin(), this->Addons.end(), addon);
-
-					if (it != this->Addons.end())
-					{
-						this->Addons.erase(it);
-					}
-
-					delete addon;
-				}
-			}
-		}
-
-		this->LogTrace("Shutdown. Clearing addons.");
-
-		for (IAddon* addon : this->Addons)
-		{
-			delete addon;
-		}
-
-		this->Addons.clear();
+		return it != this->Factories.end() ? it->second : nullptr;
 	}
 
-	void CLoader::Discover()
+	IAddon* CLoader::CreateAddon(const std::filesystem::path& aPath)
+	{
+		IADDON_FACTORY factory = this->GetFactory(aPath);
+
+		if (!factory)
+		{
+			return nullptr;
+		}
+
+		IAddon* addon = factory(aPath);
+
+		if (addon)
+		{
+			this->Addons.push_back(addon);
+		}
+
+		return addon;
+	}
+
+	void CLoader::ProcessChanges()
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		/* check /addons directory for untracked */
+		if (!this->IsRunning)
+		{
+			return;
+		}
+
+		this->LogTrace("Processing changes.");
+
+		std::vector<IAddon*> movedOrDeleted;
+
+		/* Recheck existing addons. */
+		for (IAddon* addon : this->Addons)
+		{
+			/* Check if the file is still on disk. */
+			if (!std::filesystem::exists(addon->GetLocation()))
+			{
+				movedOrDeleted.push_back(addon);
+				continue;
+			}
+
+			/* Get the MD5 of the current file on disk. */
+			MD5_t md5 = Core::Crypt::MD5FromFile(addon->GetLocation());
+
+			/* If the MD5 has changed, reload the addon. */
+			if (md5 != addon->GetMD5())
+			{
+				this->LogDebug("File changed. Reloading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
+				if (addon->IsLoaded())
+				{
+					addon->Unload();
+					addon->Load();
+				}
+
+				continue;
+			}
+		}
+
+		/* Check for new addons. */
 		for (const std::filesystem::directory_entry entry : std::filesystem::directory_iterator(this->Directory))
 		{
-			const std::filesystem::path& path = entry.path();
+			std::filesystem::path path = entry.path();
 
 			/* Ignore, if not valid. */
 			if (!this->IsValid(path))
@@ -414,11 +522,72 @@ namespace Raidcore::Engine
 				continue;
 			}
 
-			IAddon* addon = this->CreateAddon(path);
+			/* Ignore, if already tracked. */
+			if (this->IsTracked(path))
+			{
+				continue;
+			}
 
-			this->Addons.push_back(addon);
+			bool wasMoved = false;
 
-			addon->Load();
+			/* Get the MD5 of the file on disk, only needed to match it against a moved addon. */
+			MD5_t md5 = movedOrDeleted.empty() ? MD5_t{} : Core::Crypt::MD5FromFile(path);
+
+			for (auto it = movedOrDeleted.begin(); it != movedOrDeleted.end();)
+			{
+				IAddon* addon = *it;
+				/* If the MD5 matches, safe to assume it's the same file but was moved. */
+				if (addon->GetMD5() == md5)
+				{
+					/* Set the new location for the addon. */
+					addon->SetLocation(path);
+
+					/* Remove the addon from the temp/move list, it is accounted for. */
+					it = movedOrDeleted.erase(it);
+
+					/* Ensure no new addon is created. */
+					wasMoved = true;
+					break;
+				}
+				else
+				{
+					it++;
+				}
+			}
+
+			/* If it is indeed a new file and not one that was moved, create a new addon. */
+			if (!wasMoved)
+			{
+				IAddon* addon = this->CreateAddon(path);
+
+				if (!addon) { continue; }
+
+				this->LogDebug("New addon tracked. Loading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
+				addon->Load();
+			}
+		}
+
+		/* If any addons are left in here, they were in fact deleted or moved out of tracking. */
+		for (IAddon* addon : movedOrDeleted)
+		{
+			if (addon->IsLoaded())
+			{
+				this->LogDebug("Addon no longer tracked. Unloading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
+				addon->Unload();
+			}
+			else
+			{
+				this->LogDebug("Addon no longer tracked. Deleting: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
+
+				auto it = std::find(this->Addons.begin(), this->Addons.end(), addon);
+
+				if (it != this->Addons.end())
+				{
+					this->Addons.erase(it);
+				}
+
+				delete addon;
+			}
 		}
 	}
 

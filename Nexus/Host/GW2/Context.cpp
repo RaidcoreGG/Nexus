@@ -120,7 +120,6 @@ namespace Raidcore::GW2
 	Engine::CLoader* CContext::GetLoader()
 	{
 		static Engine::CLoader s_Loader = Engine::CLoader(
-			GW2::IAddonFactory,
 			GW2::Index(GW2::EPath::DIR_ADDONS)
 		);
 		return &s_Loader;

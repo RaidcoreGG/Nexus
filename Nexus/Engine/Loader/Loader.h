@@ -8,35 +8,42 @@
 
 #pragma once
 
-#include <condition_variable>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
+#include <memory>
 #include <mutex>
-#include <shtypes.h>
+#include <thread>
+#include <unordered_map>
 #include <vector>
 #include <windows.h>
 
-#include "Engine/Inputs/RawInput/WndProcNotify.h"
 #include "Core/Logging/LogChannel.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 #include "LdrAddonBase.h"
 
 namespace Raidcore::Engine
 {
-	constexpr const uint32_t WM_ADDONDIRUPDATE = WM_USER + 101;
+	/* Scan interval without directory change notifications, and while they arrive (symlink targets and missed events). */
+	constexpr const std::chrono::seconds LOADER_POLL_INTERVAL     = std::chrono::seconds(5);
+	constexpr const std::chrono::seconds LOADER_FALLBACK_INTERVAL = std::chrono::seconds(60);
+
+	/* ReadDirectoryChangesW fails with ERROR_INVALID_PARAMETER above 64 KB on network shares. */
+	constexpr const size_t LOADER_WATCH_BUFFER_SIZE = 64 * 1024;
+
+	/* Quiet period after the last change notification before scanning, so files still being written are not loaded. */
+	constexpr const std::chrono::milliseconds LOADER_SETTLE_DELAY = std::chrono::milliseconds(500);
 
 	///----------------------------------------------------------------------------------------------------
 	/// CLoader Class
 	///----------------------------------------------------------------------------------------------------
-	class CLoader : public Core::ILogChannel, public Engine::Input::IWndProcNotifyHandler
+	class CLoader : public Core::ILogChannel
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CLoader(
-			IADDON_FACTORY        aFactoryFunction,
-			std::filesystem::path aDirectory
-		);
-		// TODO: Register factory functions per file extension/type.
+		CLoader(std::filesystem::path aDirectory);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -44,26 +51,30 @@ namespace Raidcore::Engine
 		~CLoader();
 
 		///----------------------------------------------------------------------------------------------------
+		/// RegisterType:
+		/// 	Registers the factory creating addons from files with the extension (e.g. L".dll").
+		/// 	Files without a registered extension are ignored. Register before InitDirectoryUpdates.
+		/// 	Registering an extension twice asserts; release builds replace the factory.
+		///----------------------------------------------------------------------------------------------------
+		void RegisterType(std::wstring aExtension, IADDON_FACTORY aFactoryFunction);
+
+		///----------------------------------------------------------------------------------------------------
 		/// Shutdown:
-		/// 	Stops the processor thread, which destroys and thereby unloads every addon.
+		/// 	Stops the scan schedule and the directory watcher, waits for a running scan, then destroys and
+		/// 	thereby unloads every addon.
 		///----------------------------------------------------------------------------------------------------
 		void Shutdown();
 
 		///----------------------------------------------------------------------------------------------------
 		/// InitDirectoryUpdates:
-		/// 	Initializes the necessary resouces to receive directory updates and the processor thread.
+		/// 	Starts the directory watcher and the scan schedule, and queues the initial scan.
+		/// 	Only the first call has an effect.
 		///----------------------------------------------------------------------------------------------------
-		void InitDirectoryUpdates(HWND aWndHandle);
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnWndProcNotify:
-		/// 	Returns 0 if message was processed.
-		///----------------------------------------------------------------------------------------------------
-		UINT OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam) override;
+		void InitDirectoryUpdates();
 
 		///----------------------------------------------------------------------------------------------------
 		/// NotifyChanges:
-		/// 	Notifies that something in the addon directory changed.
+		/// 	Notifies that something in the addon directory changed. Queues a scan.
 		///----------------------------------------------------------------------------------------------------
 		void NotifyChanges();
 
@@ -125,26 +136,60 @@ namespace Raidcore::Engine
 		std::vector<IAddon*> GetAddons() const;
 
 		private:
-		std::filesystem::path   Directory;
+		std::filesystem::path                                Directory;
 
-		std::mutex              FSMutex;
-		PIDLIST_ABSOLUTE        FSItemList    = nullptr;
-		ULONG                   FSNotifierID  = 0;
+		std::mutex                                           FSMutex;
+		HANDLE                                               WatchDirectory = INVALID_HANDLE_VALUE;
+		HANDLE                                               WatchStopEvent = nullptr;
+		std::thread                                          WatchThread;
 
-		std::thread             ProcThread;
-		bool                    IsRunning     = false;
+		std::atomic<bool>                                    IsRunning      = false;
+		std::atomic<bool>                                    IsScanQueued   = false;
 
-		mutable std::mutex      Mutex;
-		std::condition_variable ConVar;
+		std::mutex                                           ScheduleMutex;
+		std::shared_ptr<Clockwork::ScheduledTask>            ScanSchedule;
 
-		IADDON_FACTORY          CreateAddon;
-		std::vector<IAddon*>    Addons;
+		mutable std::mutex                                   Mutex;
+
+		std::unordered_map<std::wstring, IADDON_FACTORY> Factories;
+		std::vector<IAddon*>                                 Addons;
 
 		///----------------------------------------------------------------------------------------------------
 		/// DeinitDirectoryUpdates:
-		/// 	Deinitializes the necessary resouces to receive directory updates.
+		/// 	Stops the directory watcher and releases its handles.
 		///----------------------------------------------------------------------------------------------------
 		void DeinitDirectoryUpdates();
+
+		///----------------------------------------------------------------------------------------------------
+		/// Watch:
+		/// 	Watcher thread. Waits for change records of the addon directory and queues a scan once changes to
+		/// 	files of a registered type settled. Returns on stop, or on error after switching to the poll interval.
+		///----------------------------------------------------------------------------------------------------
+		void Watch();
+
+		///----------------------------------------------------------------------------------------------------
+		/// SetScanInterval:
+		/// 	Replaces the recurring scan with one at the interval.
+		///----------------------------------------------------------------------------------------------------
+		void SetScanInterval(std::chrono::milliseconds aInterval);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RequestScan:
+		/// 	Queues a scan on Clockwork unless one is already queued.
+		///----------------------------------------------------------------------------------------------------
+		void RequestScan();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetFactory:
+		/// 	Returns the factory registered for the extension of the path, or nullptr.
+		///----------------------------------------------------------------------------------------------------
+		IADDON_FACTORY GetFactory(const std::filesystem::path& aPath) const;
+
+		///----------------------------------------------------------------------------------------------------
+		/// CreateAddon:
+		/// 	Creates and tracks an addon for the path. Returns nullptr if no type is registered for it.
+		///----------------------------------------------------------------------------------------------------
+		IAddon* CreateAddon(const std::filesystem::path& aPath);
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsValid:
@@ -154,16 +199,9 @@ namespace Raidcore::Engine
 
 		///----------------------------------------------------------------------------------------------------
 		/// ProcessChanges:
-		/// 	Detects and processes any changes to addons.
+		/// 	Scans the addon directory once and processes new, changed, moved and deleted addons.
 		///----------------------------------------------------------------------------------------------------
 		void ProcessChanges();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Discover:
-		/// 	Discovers the addons on disk and creates them if they are valid.
-		/// 	Does not check if the file is already tracked, only call this once for the initial discovery.
-		///----------------------------------------------------------------------------------------------------
-		void Discover();
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsTracked:

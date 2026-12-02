@@ -16,7 +16,6 @@
 namespace Raidcore::Engine::Input
 {
 	constexpr int32_t WNDPROC_PRIO_ADDONS     = 0;
-	constexpr int32_t WNDPROC_PRIO_LOADER     = 100;
 	constexpr int32_t WNDPROC_PRIO_UI         = 300;
 	constexpr int32_t WNDPROC_PRIO_INPUTBINDS = 400;
 	constexpr int32_t WNDPROC_PRIO_GAMEBINDS  = 500;

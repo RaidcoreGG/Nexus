@@ -60,7 +60,7 @@ namespace Raidcore::GW2::Hooks
 
 			Hooks::Target::WndProc = (WNDPROC)SetWindowLongPtr(this->RenderContext->Window.Handle, GWLP_WNDPROC, (LONG_PTR)Hooks::Detour::WndProc);
 
-			this->Loader->InitDirectoryUpdates(this->RenderContext->Window.Handle);
+			this->Loader->InitDirectoryUpdates();
 		}
 	}
 

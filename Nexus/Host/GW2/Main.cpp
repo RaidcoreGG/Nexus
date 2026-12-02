@@ -16,6 +16,7 @@
 #include "Core/Platform/Common/CmdLine.h"
 #include "Core/Platform/Common/File.h"
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
+#include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Hooks/HkCrashFilter.h"
@@ -88,14 +89,17 @@ namespace Raidcore::GW2
 		/* Loaded before the services that own settings exist; namespace-scope settings take the values here. */
 		Services::CPreferences::Get()->Init(GW2::Index(GW2::EPath::Settings));
 
+		GW2::CContext* ctx = GW2::CContext::GetContext();
+
+		/* Before the swap chain hook, which starts the loader. */
+		ctx->GetLoader()->RegisterType(L".dll", GW2::IAddonFactory);
+
 		MH_Initialize();
 		GW2::Hooks::HookIDXGISwapChain();
 
 		Clockwork::Context::Create();
 
 		s_IsInitialized = true;
-
-		GW2::CContext* ctx = GW2::CContext::GetContext();
 
 		/* Environment info. */
 		Core::LogInfo(
