@@ -22,6 +22,10 @@
 
 namespace Raidcore::UI
 {
+	/* Counted in attempts at least an interval apart, so a stalled game does not use up the retries. */
+	constexpr std::chrono::seconds QA_ICON_RETRY_INTERVAL{ 1 };
+	constexpr uint32_t             QA_ICON_ATTEMPTS = 11;
+
 	CShortcutIcon::CShortcutIcon(
 		std::string aID,
 		std::string aIconID,
@@ -83,14 +87,10 @@ namespace Raidcore::UI
 			this->IsValid = true;
 		}
 
-		if (!(this->Icon && this->IconHover))
-		{
-			/* Get requested textures. */
-			this->Icon      = this->TextureService->Get(this->IconID.c_str());
-			this->IconHover = this->TextureService->Get(this->IconHoverID.c_str());
+		if (!this->ResolveIcons()) { return false; }
 
-			return false;
-		}
+		/* Shortcuts sharing a texture, like the fallback, would otherwise share the ImageButton id. */
+		ImGui::PushID(this->ID.c_str());
 
 		ImGui::BeginGroup();
 
@@ -114,7 +114,7 @@ namespace Raidcore::UI
 		);
 
 		bool iconActive = false;
-		Texture_t* icon = !this->IsHovering ? this->Icon : this->IconHover;
+		Texture_t* icon = this->GetDisplayIcon(this->IsHovering);
 		if (ImGui::ImageButton(icon->Resource, baseSizeUnscaled * this->NexusLink->Scaling))
 		{
 			this->PopNotifcation(QAKEY_GENERIC);
@@ -175,6 +175,8 @@ namespace Raidcore::UI
 
 		bool ctxMenuActive = this->RenderContextMenu();
 
+		ImGui::PopID();
+
 		return iconActive || ctxMenuActive;
 	}
 
@@ -220,12 +222,9 @@ namespace Raidcore::UI
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		if (!this->Icon)
-		{
-			this->Icon = this->TextureService->Get(this->IconID.c_str());
-		}
+		this->ResolveIcons();
 
-		return this->Icon;
+		return this->GetDisplayIcon(false);
 	}
 
 	bool CShortcutIcon::IsActive() const
@@ -319,6 +318,51 @@ namespace Raidcore::UI
 		}
 
 		return icon;
+	}
+
+	bool CShortcutIcon::ResolveIcons()
+	{
+		if (!this->FallbackIcon)
+		{
+			this->FallbackIcon = this->TextureService->GetOrCreate(ICON_GENERIC, Resources::IconGeneric);
+		}
+
+		if (!this->FallbackHover)
+		{
+			this->FallbackHover = this->TextureService->GetOrCreate(ICON_GENERIC_HOVER, Resources::IconGenericHover);
+		}
+
+		if (!this->IsIconTimedOut && !(this->Icon && this->IconHover))
+		{
+			auto now = std::chrono::steady_clock::now();
+
+			if (this->IconAttempts == 0 || now - this->IconLastAttempt >= QA_ICON_RETRY_INTERVAL)
+			{
+				this->IconLastAttempt = now;
+				this->IconAttempts++;
+
+				if (!this->Icon)      { this->Icon      = this->TextureService->Get(this->IconID.c_str()); }
+				if (!this->IconHover) { this->IconHover = this->TextureService->Get(this->IconHoverID.c_str()); }
+
+				if (!(this->Icon && this->IconHover) && this->IconAttempts >= QA_ICON_ATTEMPTS)
+				{
+					this->IsIconTimedOut = true;
+				}
+			}
+		}
+
+		return this->GetDisplayIcon(false) && this->GetDisplayIcon(true);
+	}
+
+	Texture_t* CShortcutIcon::GetDisplayIcon(bool aIsHovered) const
+	{
+		if (this->Icon && this->IconHover) { return aIsHovered ? this->IconHover : this->Icon; }
+		if (!this->IsIconTimedOut)         { return nullptr; }
+
+		/* Without a hover icon, the icon itself is used, so a shortcut never mixes its own and the generic icon. */
+		if (this->Icon)                    { return this->Icon; }
+
+		return aIsHovered ? this->FallbackHover : this->FallbackIcon;
 	}
 
 	bool CShortcutIcon::RenderContextMenu()

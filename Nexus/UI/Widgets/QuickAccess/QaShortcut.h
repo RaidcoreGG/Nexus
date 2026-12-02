@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <map>
 #include <mutex>
 #include <string>
@@ -102,7 +103,7 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetIcon:
-		/// 	Returns the icon texture, nullptr while it is not loaded yet.
+		/// 	Returns the icon texture, the generic icon if it did not load in time, nullptr while waiting.
 		///----------------------------------------------------------------------------------------------------
 		Texture_t* GetIcon();
 
@@ -147,6 +148,12 @@ namespace Raidcore::UI
 		Texture_t*                           Icon           = nullptr;
 		std::string                          IconHoverID    = "";
 		Texture_t*                           IconHover      = nullptr;
+		Texture_t*                           FallbackIcon   = nullptr;
+		Texture_t*                           FallbackHover  = nullptr;
+
+		std::chrono::steady_clock::time_point IconLastAttempt{};
+		uint32_t                              IconAttempts   = 0;
+		bool                                  IsIconTimedOut = false;
 
 		std::string                          InputBindID    = "";
 		std::string                          IBText         = "";
@@ -181,6 +188,19 @@ namespace Raidcore::UI
 		/// 	Returns the texture for the specified amount of notifications.
 		///----------------------------------------------------------------------------------------------------
 		Texture_t* GetNotificationTexture(uint32_t aAmount);
+
+		///----------------------------------------------------------------------------------------------------
+		/// ResolveIcons:
+		/// 	Looks up the requested icons once per second. After ten retries missing ones fall back to the generic icons.
+		/// 	Returns true if both an icon and a hover icon are available. Mutex must be held.
+		///----------------------------------------------------------------------------------------------------
+		bool ResolveIcons();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetDisplayIcon:
+		/// 	Returns the requested or fallback icon to draw, nullptr while waiting. Mutex must be held.
+		///----------------------------------------------------------------------------------------------------
+		Texture_t* GetDisplayIcon(bool aIsHovered) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderContextMenu:

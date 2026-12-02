@@ -40,6 +40,8 @@ namespace Raidcore::UI
 	constexpr const char* ICON_NEXUS_HALLOWEEN_HOVER = "ICON_NEXUS_HALLOWEEN_HOVER";
 	constexpr const char* ICON_NEXUS_XMAS            = "ICON_NEXUS_XMAS";
 	constexpr const char* ICON_NEXUS_XMAS_HOVER      = "ICON_NEXUS_XMAS_HOVER";
+	constexpr const char* ICON_GENERIC               = "ICON_GENERIC";
+	constexpr const char* ICON_GENERIC_HOVER         = "ICON_GENERIC_HOVER";
 	constexpr const char* QAKEY_GENERIC              = "Generic";
 
 	///----------------------------------------------------------------------------------------------------

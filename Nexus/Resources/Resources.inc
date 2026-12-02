@@ -32,6 +32,8 @@ PACK_FILE(IconNexusHalloween,        Image, "Resources\\Images\\QuickAccess\\Nex
 PACK_FILE(IconNexusHalloweenHover,   Image, "Resources\\Images\\QuickAccess\\NexusHalloween_Hover.png")
 PACK_FILE(IconNexusXmas,             Image, "Resources\\Images\\QuickAccess\\NexusXmas.png")
 PACK_FILE(IconNexusXmasHover,        Image, "Resources\\Images\\QuickAccess\\NexusXmas_Hover.png")
+PACK_FILE(IconGeneric,               Image, "Resources\\Images\\QuickAccess\\Generic.png")
+PACK_FILE(IconGenericHover,          Image, "Resources\\Images\\QuickAccess\\Generic_Hover.png")
 
 PACK_FILE(IconNotification1,         Image, "Resources\\Images\\QuickAccess\\Notification1.png")
 PACK_FILE(IconNotification2,         Image, "Resources\\Images\\QuickAccess\\Notification2.png")
