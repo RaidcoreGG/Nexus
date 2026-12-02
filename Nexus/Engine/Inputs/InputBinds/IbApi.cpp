@@ -358,28 +358,6 @@ namespace Raidcore::Engine::Input
 		});
 	}
 
-	void CInputBindApi::SetPassthrough(std::string aIdentifier, bool aPassthrough)
-	{
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-
-		auto it = this->Registry.find(aIdentifier);
-
-		if (it == this->Registry.end())
-		{
-			return;
-		}
-
-		it->second.Passthrough = aPassthrough;
-
-		this->Save();
-
-		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
-		{
-			this->NotifyInputBindUpdate();
-			this->EventApi->Raise("EV_INPUTBIND_UPDATED");
-		});
-	}
-
 	bool CInputBindApi::Invoke(std::string aIdentifier, bool aIsRelease)
 	{
 		bool called = false;
@@ -530,7 +508,6 @@ namespace Raidcore::Engine::Input
 				ib.Modifiers |= binding.value("Ctrl", false) ? EModifiers::Ctrl : EModifiers::None;
 				ib.Modifiers |= binding.value("Shift", false) ? EModifiers::Shift : EModifiers::None;
 				ib.Modifiers = binding.value("Modifiers", ib.Modifiers);
-				bool passthrough = binding.value("Passthrough", false);
 
 				/* code and either device or legacy type set -> inputbind */
 				if (!(binding["Type"].is_null() && binding["Device"].is_null()) && !binding["Code"].is_null())
@@ -569,13 +546,11 @@ namespace Raidcore::Engine::Input
 				if (it != this->Registry.end())
 				{
 					it->second.Bind = ib;
-					it->second.Passthrough = passthrough;
 				}
 				else
 				{
 					IbMapping_t mapping{};
 					mapping.Bind = ib;
-					mapping.Passthrough = passthrough;
 					this->Registry.emplace(identifier, mapping);
 				}
 			}
@@ -605,8 +580,7 @@ namespace Raidcore::Engine::Input
 				{"Identifier",  id                                      },
 				{"Modifiers",   static_cast<uint16_t>(ib.Bind.Modifiers)},
 				{"Device",      ib.Bind.Device                          },
-				{"Code",        ib.Bind.Code                            },
-				{"Passthrough", ib.Passthrough                          }
+				{"Code",        ib.Bind.Code                            }
 			};
 
 			/* override type */
@@ -627,7 +601,6 @@ namespace Raidcore::Engine::Input
 	bool CInputBindApi::Press(const Bind_t& aInputBind)
 	{
 		std::string identifier;
-		bool passthrough = false;
 
 		{
 			const std::lock_guard<std::mutex> lock(this->Mutex);
@@ -643,7 +616,6 @@ namespace Raidcore::Engine::Input
 			}
 
 			identifier = it->first;
-			passthrough = it->second.Passthrough;
 		}
 
 		assert(this->HeldInputBinds.find(identifier) == this->HeldInputBinds.end());
@@ -651,15 +623,7 @@ namespace Raidcore::Engine::Input
 		/* track the actual bind/id combo */
 		this->HeldInputBinds.emplace(identifier, aInputBind);
 
-		bool invoked = this->Invoke(identifier);
-
-		/* if was invoked -> stop processing (unless it was bind with passthrough flag) */
-		if (invoked && passthrough == false)
-		{
-			return true;
-		}
-
-		return false;
+		return this->Invoke(identifier);
 	}
 
 	void CInputBindApi::Release(unsigned int aModifierVK)

@@ -91,12 +91,6 @@ namespace Raidcore::Engine::Input
 		void Set(std::string aIdentifier, Bind_t aInputBind);
 
 		///----------------------------------------------------------------------------------------------------
-		/// SetPassthrough:
-		/// 	Sets the passthrough state of an Bind_t.
-		///----------------------------------------------------------------------------------------------------
-		void SetPassthrough(std::string aIdentifier, bool aPassthrough);
-
-		///----------------------------------------------------------------------------------------------------
 		/// Invoke:
 		/// 	Invokes the action on the corresponding Bind_t handler.
 		/// 	Returns true if the Bind_t was dispatched and processing should not continue.

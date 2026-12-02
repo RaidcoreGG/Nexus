@@ -62,7 +62,6 @@ namespace Raidcore::UI
 	{
 		static GW2::CContext*                ctx     = GW2::CContext::GetContext();
 		static UI::CLocalization*            langApi = ctx->GetUIContext()->GetLocalization();
-		static Engine::Input::CInputBindApi* ibapi   = ctx->GetInputBindApi();
 
 		/* FIXME: This accesses the DownAsync union field. */
 		auto isStale = [](const UI::InputBindPacked_t& aBind) { return aBind.Bind.Handler_DownOnlyAsync == nullptr; };
@@ -70,8 +69,8 @@ namespace Raidcore::UI
 		bool hasStale = std::any_of(aCategory.InputBinds.begin(), aCategory.InputBinds.end(), [&](const auto& aEntry) { return isStale(aEntry.second); });
 
 		CSettingColumns columns = hasStale
-			? CSettingColumns({ { Lang::Binds::Keybinds.Text(), GetKeyWidth() }, { Lang::Binds::PassThroughColumn.Text(), CalcToggleWidth() }, { nullptr, ImGui::GetFrameHeight() } })
-			: CSettingColumns({ { Lang::Binds::Keybinds.Text(), GetKeyWidth() }, { Lang::Binds::PassThroughColumn.Text(), CalcToggleWidth() } });
+			? CSettingColumns({ { Lang::Binds::Keybinds.Text(), GetKeyWidth() }, { nullptr, ImGui::GetFrameHeight() } })
+			: CSettingColumns({ { Lang::Binds::Keybinds.Text(), GetKeyWidth() } });
 
 		ImGui::Spacing();
 		columns.RenderTitles();
@@ -96,19 +95,9 @@ namespace Raidcore::UI
 				this->BindSetterModal.SetTarget(identifier);
 			}
 
-			columns.Column(1);
-			if (Toggle("##PassThrough", &inputBind.Bind.Passthrough))
-			{
-				ibapi->SetPassthrough(identifier, inputBind.Bind.Passthrough);
-			}
-			if (ImGui::IsItemHovered())
-			{
-				ImGui::SetTooltip("%s", Lang::Binds::PassThrough.Text());
-			}
-
 			if (stale)
 			{
-				columns.Column(2);
+				columns.Column(1);
 				if (GlyphButton(ICON_FA_TRASH))
 				{
 					this->DeleteStaleBind(identifier);

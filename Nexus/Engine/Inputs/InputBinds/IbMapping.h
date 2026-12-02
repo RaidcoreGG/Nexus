@@ -28,7 +28,6 @@ namespace Raidcore::Engine::Input
 	struct IbMapping_t
 	{
 		Bind_t    Bind = {};
-		bool           Passthrough = false;
 		EIbHandlerType HandlerType = EIbHandlerType::None;
 		union
 		{
