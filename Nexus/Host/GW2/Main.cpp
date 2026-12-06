@@ -162,9 +162,8 @@ namespace Raidcore::GW2
 		{
 			GW2::CContext* ctx = GW2::CContext::GetContext();
 			GW2::CLibraryMgr* libmgr = ctx->GetAddonLibrary();
-			libmgr->AddSource("https://api.raidcore.gg/addonlibrary");
-			libmgr->AddSource("https://api.raidcore.gg/arcdpslibrary");
-			libmgr->SetCategorySource("https://api.raidcore.gg/addons/categories");
+			libmgr->AddSource("https://api.raidcore.gg/gw2/addons");
+			libmgr->SetCategorySource("https://api.raidcore.gg/gw2/addons/categories");
 			libmgr->Update();
 		});
 

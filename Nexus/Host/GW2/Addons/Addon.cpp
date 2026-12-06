@@ -1130,7 +1130,7 @@ namespace Raidcore::GW2
 
 		Services::CHttpClient* client = context->GetHttpClient("https://api.raidcore.gg");
 
-		Services::HttpResponse_t response = client->Get(std::format("/addons/0x{:08X}", static_cast<uint32_t>(this->GetSignature())));
+		Services::HttpResponse_t response = client->Get(std::format("/gw2/addons/0x{:08X}", static_cast<uint32_t>(this->GetSignature())));
 
 		/* 404 means the addon is not listed. */
 		if (!response.Success())

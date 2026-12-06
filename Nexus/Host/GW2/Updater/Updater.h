@@ -18,6 +18,7 @@
 
 #include "Core/Versioning/Version.h"
 #include "Core/Logging/LogChannel.h"
+#include "Services/Preferences/PrefSetting.h"
 #include "UpdNotify.h"
 
 namespace Raidcore::GW2
@@ -37,6 +38,20 @@ namespace Raidcore::GW2
 		uint32_t    GradientTo;
 		uint32_t    TextColor;
 		bool        IsDismissible;
+	};
+
+	///----------------------------------------------------------------------------------------------------
+	/// NexusRelease_t Struct
+	/// 	A release of one channel from the version endpoint.
+	///----------------------------------------------------------------------------------------------------
+	struct NexusRelease_t
+	{
+		Core::Version_t Version     {};
+		std::string     Changelog   {};
+		std::string     DownloadURL {};
+		int64_t         Size        {};
+		std::string     SHA256      {};      /* Lowercase hex, empty if unknown. */
+		bool            IsPrerelease{};
 	};
 
 	///----------------------------------------------------------------------------------------------------
@@ -80,11 +95,13 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		std::vector<SystemMessage_t> GetSystemMessages();
 
+		/* Updates to the prerelease channel while it is newer than the stable release. A change is checked right away. */
+		Services::CSetting<bool> AllowPrereleases{ "NexusAllowPrereleases", false, [this](const bool&) { this->CheckSoon(); } };
+
 		private:
 		/* Guards the remote state, written by the check and read by the UI. */
 		std::mutex                   RemoteMutex     {};
-		Core::Version_t              RemoteVersion   {};
-		std::string                  Changelog       {};
+		NexusRelease_t               Remote          {};
 		std::vector<SystemMessage_t> Messages        {};
 
 #ifdef _DEBUG
@@ -113,10 +130,16 @@ namespace Raidcore::GW2
 		bool FetchRemote();
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetRemote:
+		/// 	Returns the release of the last check to update to.
+		///----------------------------------------------------------------------------------------------------
+		NexusRelease_t GetRemote();
+
+		///----------------------------------------------------------------------------------------------------
 		/// InstallUpdate:
 		/// 	Downloads the update and swaps the dll, active on the next start. Returns true on success.
 		///----------------------------------------------------------------------------------------------------
-		bool InstallUpdate(const Core::Version_t& aCurrent, const Core::Version_t& aRemote);
+		bool InstallUpdate(const Core::Version_t& aCurrent, const NexusRelease_t& aRemote);
 
 		///----------------------------------------------------------------------------------------------------
 		/// CreatePatchMutex:
@@ -134,14 +157,21 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// DownloadUpdate:
+		/// 	Downloads the release to d3d11.dll.update and checks its size and hash.
 		/// 	Returns true if the update downloaded successfully.
 		///----------------------------------------------------------------------------------------------------
-		bool DownloadUpdate();
+		bool DownloadUpdate(const NexusRelease_t& aRelease);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Run:
 		/// 	Checks if an update is available and installs it, if this client holds the patch mutex.
 		///----------------------------------------------------------------------------------------------------
 		void Run();
+
+		///----------------------------------------------------------------------------------------------------
+		/// CheckSoon:
+		/// 	Queues a check outside the schedule.
+		///----------------------------------------------------------------------------------------------------
+		void CheckSoon();
 	};
 }

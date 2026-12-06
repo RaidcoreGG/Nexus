@@ -12,6 +12,7 @@
 
 #include "Engine/Inputs/InputBinds/IbEnum.h"
 #include "Host/GW2/Context.h"
+#include "Host/GW2/Updater/Updater.h"
 #include "UI/Controls/CtlSetting.h"
 
 namespace Raidcore::UI
@@ -26,6 +27,7 @@ namespace Raidcore::UI
 		static CMainWindow*        mainWindow    = uictx->GetMainWindow();
 		static CQuickAccess*       qactx         = uictx->GetQuickAccess();
 		static GW2::CMouseResetFix* mouseResetFix = ctx->GetMouseResetFix();
+		static GW2::CUpdater*       selfUpdater   = ctx->GetSelfUpdater();
 
 		this->RenderLanguage();
 
@@ -77,6 +79,14 @@ namespace Raidcore::UI
 		if (SettingToggle(Lang::Options::DisableFestiveFlair.Text(), nullptr, &disableFestiveFlair))
 		{
 			qactx->DisableFestiveFlair.Set(disableFestiveFlair);
+		}
+
+		SectionHeader(Lang::Options::Updates.Text());
+
+		bool allowPrereleases = selfUpdater->AllowPrereleases.Get();
+		if (SettingToggle(Lang::Options::NexusPrereleases.Text(), Lang::Options::NexusPrereleasesHint.Text(), &allowPrereleases))
+		{
+			selfUpdater->AllowPrereleases.Set(allowPrereleases);
 		}
 	}
 

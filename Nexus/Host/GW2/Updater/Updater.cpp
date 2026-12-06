@@ -14,6 +14,9 @@
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Host/GW2/Index/Index.h"
 #include "Core/Platform/Common/Path.h"
+#include "Core/Platform/Common/Crypt.h"
+#include "Core/Basics/Str.h"
+#include "Core/Networking/Url.h"
 
 namespace Raidcore::GW2
 {
@@ -44,22 +47,22 @@ namespace Raidcore::GW2
 
 		if (!aMessage.is_object()) { return msg; }
 
-		if (aMessage.contains("Id") && aMessage["Id"].is_string())     { aMessage["Id"].get_to(msg.Id); }
-		if (aMessage.contains("Text") && aMessage["Text"].is_string()) { aMessage["Text"].get_to(msg.Text); }
+		if (aMessage.contains("id") && aMessage["id"].is_string())     { aMessage["id"].get_to(msg.Id); }
+		if (aMessage.contains("text") && aMessage["text"].is_string()) { aMessage["text"].get_to(msg.Text); }
 
-		if (aMessage.contains("Gradient") && aMessage["Gradient"].is_array() && !aMessage["Gradient"].empty())
+		if (aMessage.contains("gradient") && aMessage["gradient"].is_array() && !aMessage["gradient"].empty())
 		{
-			const json& gradient = aMessage["Gradient"];
+			const json& gradient = aMessage["gradient"];
 			msg.GradientFrom = ParseHexColor(gradient.front());
 			msg.GradientTo   = ParseHexColor(gradient.back());
 		}
 
-		if (aMessage.contains("TextColor"))
+		if (aMessage.contains("text_color"))
 		{
-			msg.TextColor = ParseHexColor(aMessage["TextColor"]);
+			msg.TextColor = ParseHexColor(aMessage["text_color"]);
 		}
 
-		msg.IsDismissible = aMessage.contains("Dismissible") && aMessage["Dismissible"].is_boolean() && aMessage["Dismissible"].get<bool>();
+		msg.IsDismissible = aMessage.contains("dismissible") && aMessage["dismissible"].is_boolean() && aMessage["dismissible"].get<bool>();
 
 		return msg;
 	}
@@ -94,6 +97,29 @@ namespace Raidcore::GW2
 		return msgs;
 	}
 
+	/* Returns false if the release has no complete version. */
+	static bool ParseRelease(const json& aRelease, NexusRelease_t& aOut)
+	{
+		if (!aRelease.is_object()) { return false; }
+
+		for (const char* key : { "major", "minor", "build", "revision" })
+		{
+			if (!aRelease.contains(key) || !aRelease[key].is_number_integer()) { return false; }
+		}
+
+		aRelease["major"].get_to(aOut.Version.Major);
+		aRelease["minor"].get_to(aOut.Version.Minor);
+		aRelease["build"].get_to(aOut.Version.Build);
+		aRelease["revision"].get_to(aOut.Version.Revision);
+
+		if (aRelease.contains("changelog") && aRelease["changelog"].is_string())       { aRelease["changelog"].get_to(aOut.Changelog); }
+		if (aRelease.contains("download_url") && aRelease["download_url"].is_string()) { aRelease["download_url"].get_to(aOut.DownloadURL); }
+		if (aRelease.contains("size") && aRelease["size"].is_number_integer())         { aRelease["size"].get_to(aOut.Size); }
+		if (aRelease.contains("sha256") && aRelease["sha256"].is_string())             { aOut.SHA256 = Core::Str::ToLower(aRelease["sha256"].get<std::string>()); }
+
+		return true;
+	}
+
 	CUpdater::CUpdater() : Core::ILogChannel("Updater")
 	{
 		Clockwork::Schedule(UPDATE_CHECK_INTERVAL, [this](Clockwork::CancellationToken aToken)
@@ -118,7 +144,7 @@ namespace Raidcore::GW2
 		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
 
 		/* Request version info, bypass cache. */
-		Services::HttpResponse_t result = raidcoreapi->Get("/nexusversion", "", 0);
+		Services::HttpResponse_t result = raidcoreapi->Get("/gw2/nexus", "", 0);
 
 		if (!result.Success())
 		{
@@ -137,44 +163,45 @@ namespace Raidcore::GW2
 			return false;
 		}
 
-		/* Extract the version. */
-		if (versionJSON["Major"].is_null() ||
-			versionJSON["Minor"].is_null() ||
-			versionJSON["Build"].is_null() ||
-			versionJSON["Revision"].is_null())
+		NexusRelease_t release{};
+
+		if (!versionJSON.is_object() || !versionJSON.contains("latest_release") || !ParseRelease(versionJSON["latest_release"], release))
 		{
 			this->LogWarning("Failed to fetch Nexus version. Incomplete version info.\n\tResponse: %.512s", result.Content.c_str());
 			return false;
 		}
 
-		Core::Version_t remoteVersion{};
-		versionJSON["Major"].get_to(remoteVersion.Major);
-		versionJSON["Minor"].get_to(remoteVersion.Minor);
-		versionJSON["Build"].get_to(remoteVersion.Build);
-		versionJSON["Revision"].get_to(remoteVersion.Revision);
+		NexusRelease_t prerelease{};
 
-		std::string changelog;
-
-		if (versionJSON["Changelog"].is_string())
+		if (this->AllowPrereleases.Get()
+			&& versionJSON.contains("latest_prerelease")
+			&& ParseRelease(versionJSON["latest_prerelease"], prerelease)
+			&& prerelease.Version > release.Version)
 		{
-			versionJSON["Changelog"].get_to(changelog);
+			prerelease.IsPrerelease = true;
+			release = prerelease;
 		}
 
-		std::vector<SystemMessage_t> msgs = versionJSON.contains("SystemMessage") ? ParseSystemMessages(versionJSON["SystemMessage"]) : std::vector<SystemMessage_t>{};
+		std::vector<SystemMessage_t> msgs = versionJSON.contains("system_messages") ? ParseSystemMessages(versionJSON["system_messages"]) : std::vector<SystemMessage_t>{};
 
 		/* A message removed from the API disappears with the next check. */
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
-		this->RemoteVersion = remoteVersion;
-		this->Changelog     = changelog;
-		this->Messages      = msgs;
+		this->Remote   = release;
+		this->Messages = msgs;
 
 		return true;
+	}
+
+	NexusRelease_t CUpdater::GetRemote()
+	{
+		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
+		return this->Remote;
 	}
 
 	Core::Version_t CUpdater::GetRemoteVersion()
 	{
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
-		return this->RemoteVersion;
+		return this->Remote.Version;
 	}
 
 	bool CUpdater::IsUpdateAvailable()
@@ -185,7 +212,7 @@ namespace Raidcore::GW2
 	std::string CUpdater::GetChangelog()
 	{
 		const std::lock_guard<std::mutex> lock(this->RemoteMutex);
-		return this->Changelog;
+		return this->Remote.Changelog;
 	}
 
 	std::vector<SystemMessage_t> CUpdater::GetSystemMessages()
@@ -232,10 +259,10 @@ namespace Raidcore::GW2
 		std::ifstream file(path);
 		json previewJSON = json::parse(file, nullptr, false);
 
-		/* Accepts the message object itself or a whole /nexusversion response. */
-		if (previewJSON.is_object() && previewJSON.contains("SystemMessage"))
+		/* Accepts the message object itself or a whole /gw2/nexus response. */
+		if (previewJSON.is_object() && previewJSON.contains("system_messages"))
 		{
-			previewJSON = previewJSON["SystemMessage"];
+			previewJSON = previewJSON["system_messages"];
 		}
 
 		this->PreviewMessages = ParseSystemMessages(previewJSON);
@@ -315,8 +342,58 @@ namespace Raidcore::GW2
 		}
 	}
 
-	bool CUpdater::DownloadUpdate()
+	bool CUpdater::DownloadUpdate(const NexusRelease_t& aRelease)
 	{
+		const std::filesystem::path& target = GW2::Index(GW2::EPath::NexusDLL_Update);
+
+		if (!aRelease.DownloadURL.empty())
+		{
+			Services::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient(aRelease.DownloadURL, /*disablecache=*/ true);
+
+			Services::HttpResponse_t result = client->Download(target, Core::Url::GetEndpoint(aRelease.DownloadURL));
+
+			if (!result.Success())
+			{
+				this->LogWarning(
+					"Failed to download Nexus update from \"%s\".\n\tError: %s",
+					aRelease.DownloadURL.c_str(),
+					result.Error.c_str()
+				);
+			}
+			else
+			{
+				std::error_code ec;
+				uintmax_t actualSize = std::filesystem::file_size(target, ec);
+				bool sizeMismatch = aRelease.Size > 0 && (ec || actualSize != static_cast<uintmax_t>(aRelease.Size));
+				std::string actualSHA256 = !sizeMismatch && !aRelease.SHA256.empty()
+					? Core::Crypt::ToHex(Core::Crypt::SHA256FromFile(target))
+					: "";
+				bool hashMismatch = !actualSHA256.empty() && actualSHA256 != aRelease.SHA256;
+
+				if (!sizeMismatch && !hashMismatch)
+				{
+					return true;
+				}
+
+				this->LogWarning(
+					"Download of \"%s\" does not match the listed release.\n\tSize: expected %lld, got %llu\n\tSHA256: expected %s, got %s",
+					aRelease.DownloadURL.c_str(),
+					aRelease.Size,
+					ec ? 0ull : static_cast<unsigned long long>(actualSize),
+					aRelease.SHA256.empty() ? "(none)" : aRelease.SHA256.c_str(),
+					actualSHA256.empty() ? "(not checked)" : actualSHA256.c_str()
+				);
+
+				std::filesystem::remove(target, ec);
+			}
+
+			/* The fallbacks only serve the stable release. */
+			if (aRelease.IsPrerelease)
+			{
+				return false;
+			}
+		}
+
 		Services::CHttpClient* githubclient = GW2::CContext::GetContext()->GetHttpClient("https://github.com", /*disablecache=*/ true);
 
 		Services::HttpResponse_t ghresult = githubclient->Download(
@@ -334,33 +411,18 @@ namespace Raidcore::GW2
 			ghresult.Error.c_str()
 		);
 
-		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
-
-		Services::HttpResponse_t fbresult = raidcoreapi->Download(
-			GW2::Index(GW2::EPath::NexusDLL_Update),
-			"/d3d11.dll"
-		);
-
-		if (fbresult.Success())
-		{
-			return true;
-		}
-
-		this->LogWarning(
-			"Failed to download Nexus update from fallback. (Raidcore API)\n\tError: %s",
-			fbresult.Error.c_str()
-		);
-
 		return false;
 	}
 
-	bool CUpdater::InstallUpdate(const Core::Version_t& aCurrent, const Core::Version_t& aRemote)
+	bool CUpdater::InstallUpdate(const Core::Version_t& aCurrent, const NexusRelease_t& aRelease)
 	{
+		const Core::Version_t& aRemote = aRelease.Version;
+
 		/* These paths in theory should be protected by the mutex, but we safeguard them anyway. */
 		this->CleanupUpdateFiles();
 
 		/* Downloads the update to d3d11.dll.update. */
-		if (!this->DownloadUpdate())
+		if (!this->DownloadUpdate(aRelease))
 		{
 			this->LogWarning("Nexus update failed: Could not download the update. (Current: %s) (Remote: %s)", aCurrent.string().c_str(), aRemote.string().c_str());
 			return false;
@@ -446,7 +508,8 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		Core::Version_t remoteVersion = this->GetRemoteVersion();
+		NexusRelease_t  remote        = this->GetRemote();
+		Core::Version_t remoteVersion = remote.Version;
 
 		/* Already installed this session, waiting for the restart. */
 		Core::Version_t baseline = this->InstalledVersion > currentVersion ? this->InstalledVersion : currentVersion;
@@ -470,9 +533,10 @@ namespace Raidcore::GW2
 		}
 
 		this->LogInfo(
-			"Update available. (Current: %s) (Remote: %s)",
+			"Update available. (Current: %s) (Remote: %s%s)",
 			currentVersion.string().c_str(),
-			remoteVersion.string().c_str()
+			remoteVersion.string().c_str(),
+			remote.IsPrerelease ? ", prerelease" : ""
 		);
 
 		/* Only the client holding the patch mutex patches. Retried each check, so another client takes over once it closes. */
@@ -482,10 +546,18 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		if (this->InstallUpdate(currentVersion, remoteVersion))
+		if (this->InstallUpdate(currentVersion, remote))
 		{
 			this->InstalledVersion = remoteVersion;
 			this->NotifySelfUpdated();
 		}
+	}
+
+	void CUpdater::CheckSoon()
+	{
+		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
+		{
+			this->Run();
+		});
 	}
 }

@@ -8,8 +8,10 @@
 
 #include "LibAddon.h"
 
+#include <charconv>
 #include <cstdio>
 #include <ctime>
+#include <string_view>
 
 #include "Core/Basics/Str.h"
 
@@ -27,6 +29,22 @@ namespace Raidcore::GW2
 			it->get_to(aOut);
 		}
 		catch (...) {}
+	}
+
+	/* Parses a hex signature like "0xFFF694D1" ("0x" optional), 0 if missing or malformed. */
+	static uint32_t ReadSignature(const json& aJson, const char* aKey)
+	{
+		std::string str;
+		ReadValue(aJson, aKey, str);
+
+		std::string_view hex = str;
+
+		if (hex.size() > 2 && hex[0] == '0' && (hex[1] == 'x' || hex[1] == 'X')) { hex.remove_prefix(2); }
+
+		uint32_t signature = 0;
+		auto [end, ec] = std::from_chars(hex.data(), hex.data() + hex.size(), signature, 16);
+
+		return ec == std::errc() && end == hex.data() + hex.size() && !hex.empty() ? signature : 0;
 	}
 
 	/* Parses "YYYY-MM-DDTHH:MM:SS[.fff](Z|+HH:MM|-HH:MM)" to a unix timestamp, 0 on failure. */
@@ -86,14 +104,15 @@ namespace Raidcore::GW2
 
 		if (!aJson.is_object()) { return; }
 
-		ReadValue(aJson, "id",          this->Signature);
+		this->Signature = ReadSignature(aJson, "signature");
+		this->Parent    = ReadSignature(aJson, "parent");
+
 		ReadValue(aJson, "name",        this->Name);
 		ReadValue(aJson, "author",      this->Author);
 		ReadValue(aJson, "description", this->Description);
 		ReadValue(aJson, "download",    this->DownloadURL);
 		ReadValue(aJson, "filename",    this->FriendlyFilename);
 		ReadValue(aJson, "tags",        this->Tags);
-		ReadValue(aJson, "parent",      this->Parent);
 
 		std::vector<std::string> classification;
 		ReadValue(aJson, "classification", classification);
@@ -114,7 +133,7 @@ namespace Raidcore::GW2
 				if (!dep.is_object()) { continue; }
 
 				LibraryDependency_t dependency{};
-				ReadValue(dep, "id", dependency.Signature);
+				dependency.Signature = ReadSignature(dep, "signature");
 
 				std::string type;
 				ReadValue(dep, "type", type);
