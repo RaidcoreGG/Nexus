@@ -17,7 +17,7 @@
 #include <string>
 #include <windows.h>
 
-#include "Host/GW2/Hooks/HkNotify.h"
+#include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Services/Resources/PackFile.h"
 #include "Services/Async/Clockwork/Dispatcher.h"
 
@@ -33,7 +33,7 @@ namespace Raidcore::Engine::Graphics
 	///----------------------------------------------------------------------------------------------------
 	/// CTextureLoader Class
 	///----------------------------------------------------------------------------------------------------
-	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public GW2::Hooks::IDxgiPresentNotifyHandler
+	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IPresentNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ namespace Raidcore::Engine::Graphics
 		/// 	- aGetHttpClient: Returns the uncached shared client for a URL, so shutdown can stop remote downloads.
 		///----------------------------------------------------------------------------------------------------
 		CTextureLoader(
-			Engine::Graphics::RenderContext_t*                    aRenderCtx,
+			RenderContext_t*                                      aRenderCtx,
 			std::filesystem::path                                 aOverridesDirectory,
 			std::function<Services::CHttpClient*(const std::string&)> aGetHttpClient
 		);
@@ -67,10 +67,10 @@ namespace Raidcore::Engine::Graphics
 		void Advance();
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiPresentNotify:
+		/// OnPresentNotify:
 		/// 	Advances the queued textures.
 		///----------------------------------------------------------------------------------------------------
-		void OnDxgiPresentNotify(IDXGISwapChain* aSwapChain) override;
+		void OnPresentNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Get:
@@ -159,7 +159,7 @@ namespace Raidcore::Engine::Graphics
 		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress) override;
 
 		private:
-		Engine::Graphics::RenderContext_t*                       RenderContext{ nullptr };
+		RenderContext_t*                       RenderContext{ nullptr };
 
 		std::filesystem::path                  OverridesDirectory{};
 

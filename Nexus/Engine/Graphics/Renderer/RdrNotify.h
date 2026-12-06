@@ -1,80 +1,79 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  HkNotify.h
-/// Description  :  Swap chain present and resize notifications.
+/// Name         :  RdrNotify.h
+/// Description  :  Frame present and resize notifications.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
 #pragma once
 
 #include <cstdint>
-#include <dxgi.h>
 
 #include "Engine/Notifier/Notifier.h"
 
-namespace Raidcore::GW2::Hooks
+namespace Raidcore::Engine::Graphics
 {
-	constexpr int32_t DXGIPRESENT_PRIO_WINDOW   = 0;
-	constexpr int32_t DXGIPRESENT_PRIO_TEXTURES = 200;
-	constexpr int32_t DXGIPRESENT_PRIO_UI       = 300;
+	constexpr int32_t PRESENT_PRIO_WINDOW   = 0;
+	constexpr int32_t PRESENT_PRIO_TEXTURES = 200;
+	constexpr int32_t PRESENT_PRIO_UI       = 300;
 
-	constexpr int32_t DXGIRESIZE_PRIO_UI        = 100;
-	constexpr int32_t DXGIRESIZE_PRIO_SCALING   = 150;
-	constexpr int32_t DXGIRESIZE_PRIO_WINDOW    = 200;
+	constexpr int32_t RESIZE_PRIO_UI        = 100;
+	constexpr int32_t RESIZE_PRIO_SCALING   = 150;
+	constexpr int32_t RESIZE_PRIO_WINDOW    = 200;
 
 	///----------------------------------------------------------------------------------------------------
-	/// IDxgiPresentNotifyHandler Interface
+	/// IPresentNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------
-	class IDxgiPresentNotifyHandler : public Engine::INotifyHandler<IDxgiPresentNotifyHandler>
+	class IPresentNotifyHandler : public Engine::INotifyHandler<IPresentNotifyHandler>
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiPresentNotify:
-		/// 	Called every frame, before the game's present.
+		/// OnPresentNotify:
+		/// 	Called every frame, before the game presents it.
 		///----------------------------------------------------------------------------------------------------
-		virtual void OnDxgiPresentNotify(IDXGISwapChain* aSwapChain) = 0;
+		virtual void OnPresentNotify() = 0;
 	};
 
 	///----------------------------------------------------------------------------------------------------
-	/// IDxgiPresentNotifier Interface
+	/// IPresentNotifier Interface
 	///----------------------------------------------------------------------------------------------------
-	class IDxgiPresentNotifier : public Engine::INotifier<IDxgiPresentNotifyHandler>
+	class IPresentNotifier : public Engine::INotifier<IPresentNotifyHandler>
 	{
 		protected:
-		void NotifyDxgiPresent(IDXGISwapChain* aSwapChain)
+		void NotifyPresent()
 		{
 			for (const auto& entry : this->Subscribers())
 			{
-				entry.Subscriber->OnDxgiPresentNotify(aSwapChain);
+				entry.Subscriber->OnPresentNotify();
 			}
 		}
 	};
 
 	///----------------------------------------------------------------------------------------------------
-	/// IDxgiResizeNotifyHandler Interface
+	/// IResizeNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------
-	class IDxgiResizeNotifyHandler : public Engine::INotifyHandler<IDxgiResizeNotifyHandler>
+	class IResizeNotifyHandler : public Engine::INotifyHandler<IResizeNotifyHandler>
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiResizeNotify:
-		/// 	Called before the swap chain buffers are resized.
+		/// OnResizeNotify:
+		/// 	Called before the back buffers are resized.
 		///----------------------------------------------------------------------------------------------------
-		virtual void OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight) = 0;
+		virtual void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) = 0;
 	};
 
 	///----------------------------------------------------------------------------------------------------
-	/// IDxgiResizeNotifier Interface
+	/// IResizeNotifier Interface
 	///----------------------------------------------------------------------------------------------------
-	class IDxgiResizeNotifier : public Engine::INotifier<IDxgiResizeNotifyHandler>
+	class IResizeNotifier : public Engine::INotifier<IResizeNotifyHandler>
 	{
 		protected:
-		void NotifyDxgiResize(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight)
+		void NotifyResize(uint32_t aWidth, uint32_t aHeight)
 		{
 			for (const auto& entry : this->Subscribers())
 			{
-				entry.Subscriber->OnDxgiResizeNotify(aSwapChain, aWidth, aHeight);
+				entry.Subscriber->OnResizeNotify(aWidth, aHeight);
 			}
 		}
 	};

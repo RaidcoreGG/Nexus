@@ -14,7 +14,7 @@
 #include <Windows.h>
 
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
-#include "Host/GW2/Hooks/HkNotify.h"
+#include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/InputBinds/IbNotify.h"
@@ -61,8 +61,8 @@ namespace Raidcore::UI
 		, public CUiBinds
 		, public CUiStyle
 		, public Engine::Input::IWndProcNotifyHandler
-		, public GW2::Hooks::IDxgiPresentNotifyHandler
-		, public GW2::Hooks::IDxgiResizeNotifyHandler
+		, public Engine::Graphics::IPresentNotifyHandler
+		, public Engine::Graphics::IResizeNotifyHandler
 		, public GW2::IMumbleIdentityNotifyHandler
 		, public Engine::Input::IInputBindUpdateNotifyHandler
 		, public UI::IFontUpdateNotifyHandler
@@ -121,16 +121,16 @@ namespace Raidcore::UI
 		UINT OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam) override;
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiPresentNotify:
+		/// OnPresentNotify:
 		/// 	Renders the UI.
 		///----------------------------------------------------------------------------------------------------
-		void OnDxgiPresentNotify(IDXGISwapChain* aSwapChain) override;
+		void OnPresentNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiResizeNotify:
+		/// OnResizeNotify:
 		/// 	Shuts the UI down before the buffers are resized.
 		///----------------------------------------------------------------------------------------------------
-		void OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight) override;
+		void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnMumbleIdentityNotify:

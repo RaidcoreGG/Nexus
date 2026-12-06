@@ -29,29 +29,29 @@ namespace Raidcore::GW2::Hooks
 		this->DataLink      = aDataLink;
 		this->EventApi      = aEventApi;
 
-		this->INotifyHandler<IDxgiPresentNotifyHandler>::Attach(DXGIPRESENT_PRIO_WINDOW);
-		this->INotifyHandler<IDxgiResizeNotifyHandler>::Attach(DXGIRESIZE_PRIO_WINDOW);
+		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Attach(Engine::Graphics::PRESENT_PRIO_WINDOW);
+		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Attach(Engine::Graphics::RESIZE_PRIO_WINDOW);
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_SHUTDOWN);
 	}
 
 	CGameWindow::~CGameWindow()
 	{
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
-		this->INotifyHandler<IDxgiResizeNotifyHandler>::Detach();
-		this->INotifyHandler<IDxgiPresentNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Detach();
 	}
 
-	void CGameWindow::OnDxgiPresentNotify(IDXGISwapChain* aSwapChain)
+	void CGameWindow::OnPresentNotify()
 	{
 		this->RenderContext->Metrics.FrameCount++;
 
 		/* The swap chain used to hook is not the one the game created. */
-		if (this->RenderContext->SwapChain != aSwapChain)
+		if (this->SwapChain != this->RenderContext->SwapChain)
 		{
-			this->RenderContext->SwapChain = aSwapChain;
+			this->SwapChain = this->RenderContext->SwapChain;
 
 			DXGI_SWAP_CHAIN_DESC swapChainDesc{};
-			this->RenderContext->SwapChain->GetDesc(&swapChainDesc);
+			this->SwapChain->GetDesc(&swapChainDesc);
 
 			this->RenderContext->Window.Handle = swapChainDesc.OutputWindow;
 
@@ -64,7 +64,7 @@ namespace Raidcore::GW2::Hooks
 		}
 	}
 
-	void CGameWindow::OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight)
+	void CGameWindow::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)
 	{
 		this->SetSize(aWidth, aHeight);
 	}

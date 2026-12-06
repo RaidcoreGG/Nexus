@@ -15,7 +15,7 @@
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
 #include "Engine/Loader/Loader.h"
-#include "HkNotify.h"
+#include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
 
 namespace Raidcore::GW2::Hooks
@@ -23,7 +23,7 @@ namespace Raidcore::GW2::Hooks
 	///----------------------------------------------------------------------------------------------------
 	/// CGameWindow Class
 	///----------------------------------------------------------------------------------------------------
-	class CGameWindow : public IDxgiPresentNotifyHandler, public IDxgiResizeNotifyHandler, public Engine::Input::IWndProcNotifyHandler
+	class CGameWindow : public Engine::Graphics::IPresentNotifyHandler, public Engine::Graphics::IResizeNotifyHandler, public Engine::Input::IWndProcNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -37,16 +37,16 @@ namespace Raidcore::GW2::Hooks
 		~CGameWindow();
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiPresentNotify:
+		/// OnPresentNotify:
 		/// 	Counts the frame and takes over the window procedure once the game's swap chain is known.
 		///----------------------------------------------------------------------------------------------------
-		void OnDxgiPresentNotify(IDXGISwapChain* aSwapChain) override;
+		void OnPresentNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiResizeNotify:
+		/// OnResizeNotify:
 		/// 	Stores the new window size and raises EV_WINDOW_RESIZED.
 		///----------------------------------------------------------------------------------------------------
-		void OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight) override;
+		void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnWndProcNotify:
@@ -56,9 +56,10 @@ namespace Raidcore::GW2::Hooks
 
 		private:
 		Engine::Graphics::RenderContext_t* RenderContext;
-		Engine::CLoader*         Loader;
-		Engine::CDataLinkApi*    DataLink;
-		Engine::CEventApi*       EventApi;
+		Engine::CLoader*                   Loader;
+		Engine::CDataLinkApi*              DataLink;
+		Engine::CEventApi*                 EventApi;
+		IDXGISwapChain*                    SwapChain     = nullptr;
 
 		///----------------------------------------------------------------------------------------------------
 		/// SetSize:

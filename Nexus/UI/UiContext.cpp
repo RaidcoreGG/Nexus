@@ -82,8 +82,8 @@ namespace Raidcore::UI
 		this->ApplyStyle();
 		this->LoadFonts();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_UI);
-		this->INotifyHandler<GW2::Hooks::IDxgiPresentNotifyHandler>::Attach(GW2::Hooks::DXGIPRESENT_PRIO_UI);
-		this->INotifyHandler<GW2::Hooks::IDxgiResizeNotifyHandler>::Attach(GW2::Hooks::DXGIRESIZE_PRIO_UI);
+		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Attach(Engine::Graphics::PRESENT_PRIO_UI);
+		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Attach(Engine::Graphics::RESIZE_PRIO_UI);
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_UI);
 		this->INotifyHandler<IInputBindUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
@@ -94,8 +94,8 @@ namespace Raidcore::UI
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<IInputBindUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Detach();
-		this->INotifyHandler<GW2::Hooks::IDxgiResizeNotifyHandler>::Detach();
-		this->INotifyHandler<GW2::Hooks::IDxgiPresentNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
 
 		ImGui::DestroyContext();
@@ -288,12 +288,12 @@ namespace Raidcore::UI
 		this->IsInvalid = true;
 	}
 
-	void CUiContext::OnDxgiPresentNotify(IDXGISwapChain* aSwapChain)
+	void CUiContext::OnPresentNotify()
 	{
 		this->Render();
 	}
 
-	void CUiContext::OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight)
+	void CUiContext::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)
 	{
 		this->Shutdown();
 	}

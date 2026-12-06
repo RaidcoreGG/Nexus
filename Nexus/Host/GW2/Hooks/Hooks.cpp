@@ -26,31 +26,31 @@
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "Host/GW2/Inputs/MouseResetFix.h"
 #include "HkGameWindow.h"
-#include "HkNotify.h"
+#include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
 
 namespace Raidcore::GW2::Hooks
 {
 	///----------------------------------------------------------------------------------------------------
-	/// CDxgiNotifier Class
-	/// 	Source of the swap chain notifications raised by the detours.
+	/// CRenderNotifier Class
+	/// 	Source of the present and resize notifications raised by the swap chain detours.
 	///----------------------------------------------------------------------------------------------------
-	class CDxgiNotifier : public IDxgiPresentNotifier, public IDxgiResizeNotifier
+	class CRenderNotifier : public Engine::Graphics::IPresentNotifier, public Engine::Graphics::IResizeNotifier
 	{
 		public:
-		void Present(IDXGISwapChain* aSwapChain)
+		void Present()
 		{
-			this->NotifyDxgiPresent(aSwapChain);
+			this->NotifyPresent();
 		}
 
-		void Resize(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight)
+		void Resize(uint32_t aWidth, uint32_t aHeight)
 		{
-			this->NotifyDxgiResize(aSwapChain, aWidth, aHeight);
+			this->NotifyResize(aWidth, aHeight);
 		}
 	};
 
-	static CDxgiNotifier s_DxgiNotifier;
+	static CRenderNotifier s_RenderNotifier;
 
 	///----------------------------------------------------------------------------------------------------
 	/// CWndProcNotifier Class
@@ -225,8 +225,10 @@ namespace Raidcore::GW2::Hooks
 			static CGameWindow* s_GameWindow = s_Context->GetGameWindow();
 			static Engine::Graphics::CTextureLoader* s_TextureLoader = s_Context->GetTextureService();
 			static UI::CUiContext* s_UIContext = s_Context->GetUIContext();
+			static Engine::Graphics::RenderContext_t* s_RenderContext = s_Context->GetRendererCtx();
 
-			s_DxgiNotifier.Present(pChain);
+			s_RenderContext->SwapChain = pChain;
+			s_RenderNotifier.Present();
 
 			return Target::DXGIPresent(pChain, SyncInterval, Flags);
 		}
@@ -236,7 +238,7 @@ namespace Raidcore::GW2::Hooks
 			/* The game may resize before its first present. */
 			static CGameWindow* s_GameWindow = GW2::CContext::GetContext()->GetGameWindow();
 
-			s_DxgiNotifier.Resize(pChain, Width, Height);
+			s_RenderNotifier.Resize(Width, Height);
 
 			return Target::DXGIResizeBuffers(pChain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
 		}

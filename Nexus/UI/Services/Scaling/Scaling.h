@@ -12,7 +12,7 @@
 #include "Services/Preferences/PrefSetting.h"
 #include <windows.h>
 #include "Engine/DataLink/DlApi.h"
-#include "Host/GW2/Hooks/HkNotify.h"
+#include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Host/GW2/Mumble/MblConst.h"
 #include "Host/GW2/Mumble/MblNotify.h"
 #include "Host/GW2/Mumble/MblReader.h"
@@ -25,7 +25,7 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	class CScaling
 		: public GW2::IMumbleIdentityNotifyHandler
-		, public GW2::Hooks::IDxgiResizeNotifyHandler
+		, public Engine::Graphics::IResizeNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -48,10 +48,10 @@ namespace Raidcore::UI
 		void OnMumbleIdentityNotify(const Mumble::Identity& aIdentity) override;
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnDxgiResizeNotify:
+		/// OnResizeNotify:
 		/// 	Updates the minimum resolution scaling before the game window raises EV_WINDOW_RESIZED.
 		///----------------------------------------------------------------------------------------------------
-		void OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight) override;
+		void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// WndProc:

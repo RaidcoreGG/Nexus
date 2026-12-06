@@ -24,7 +24,7 @@
 namespace Raidcore::Engine::Graphics
 {
 	CTextureLoader::CTextureLoader(
-		Engine::Graphics::RenderContext_t*                    aRenderCtx,
+		RenderContext_t*                                      aRenderCtx,
 		std::filesystem::path                                 aOverridesDirectory,
 		std::function<Services::CHttpClient*(const std::string&)> aGetHttpClient
 	) : Engine::IRefCleaner("TextureLoader"), Core::ILogChannel("Textures")
@@ -42,7 +42,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			this->ProcessDownloads(aToken);
 		}};
-		this->Attach(GW2::Hooks::DXGIPRESENT_PRIO_TEXTURES);
+		this->Attach(PRESENT_PRIO_TEXTURES);
 	}
 
 	CTextureLoader::~CTextureLoader()
@@ -69,7 +69,7 @@ namespace Raidcore::Engine::Graphics
 		}
 	}
 
-	void CTextureLoader::OnDxgiPresentNotify(IDXGISwapChain* aSwapChain)
+	void CTextureLoader::OnPresentNotify()
 	{
 		this->Advance();
 	}

@@ -126,7 +126,7 @@
     <ClInclude Include="Host\GW2\Hooks\HkConst.h" />
     <ClInclude Include="Host\GW2\Hooks\HkCrashFilter.h" />
     <ClInclude Include="Host\GW2\Hooks\Hooks.h" />
-    <ClInclude Include="Host\GW2\Hooks\HkNotify.h" />
+    <ClInclude Include="Engine\Graphics\Renderer\RdrNotify.h" />
     <ClInclude Include="Host\GW2\Events\EvtRouter.h" />
     <ClInclude Include="Host\GW2\Hooks\HkGameWindow.h" />
     <ClInclude Include="Proxy\Proxy.h" />

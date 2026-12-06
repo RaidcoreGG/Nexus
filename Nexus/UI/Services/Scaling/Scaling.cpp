@@ -27,12 +27,12 @@ namespace Raidcore::UI
 		this->MinResolutionScalingFactor = 1.0f;
 
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_SCALING);
-		this->INotifyHandler<GW2::Hooks::IDxgiResizeNotifyHandler>::Attach(GW2::Hooks::DXGIRESIZE_PRIO_SCALING);
+		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Attach(Engine::Graphics::RESIZE_PRIO_SCALING);
 	}
 
 	CScaling::~CScaling()
 	{
-		this->INotifyHandler<GW2::Hooks::IDxgiResizeNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Detach();
 	}
 
@@ -41,7 +41,7 @@ namespace Raidcore::UI
 		this->UpdateGameUIScale();
 	}
 
-	void CScaling::OnDxgiResizeNotify(IDXGISwapChain* aSwapChain, UINT aWidth, UINT aHeight)
+	void CScaling::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)
 	{
 		this->UpdateResolution(aWidth, aHeight);
 	}
