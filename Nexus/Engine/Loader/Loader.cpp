@@ -11,6 +11,7 @@
 #include <cassert>
 
 #include "Core/Platform/Common/Crypt.h"
+#include "Core/Platform/Common/File.h"
 
 namespace Raidcore::Engine
 {
@@ -63,6 +64,12 @@ namespace Raidcore::Engine
 			{
 				this->ScanSchedule->Cancel();
 				this->ScanSchedule = nullptr;
+			}
+
+			if (this->RetrySchedule)
+			{
+				this->RetrySchedule->Cancel();
+				this->RetrySchedule = nullptr;
 			}
 		}
 
@@ -424,6 +431,77 @@ namespace Raidcore::Engine
 		});
 	}
 
+	void CLoader::RequestRetryScan(std::chrono::steady_clock::time_point aDue)
+	{
+		const std::lock_guard<std::mutex> lock(this->ScheduleMutex);
+
+		if (!this->IsRunning)
+		{
+			return;
+		}
+
+		if (this->RetrySchedule)
+		{
+			if (this->RetrySchedule->GetNextExecution() <= aDue)
+			{
+				return;
+			}
+
+			this->RetrySchedule->Cancel();
+		}
+
+		std::chrono::milliseconds delay = std::chrono::duration_cast<std::chrono::milliseconds>(aDue - std::chrono::steady_clock::now());
+
+		this->RetrySchedule = Clockwork::Delay((std::max)(delay, std::chrono::milliseconds(0)), [this](Clockwork::CancellationToken aToken)
+		{
+			{
+				const std::lock_guard<std::mutex> lock(this->ScheduleMutex);
+
+				/* Replaced by an earlier retry. Checked under the lock it was cancelled under. */
+				if (aToken.IsCancelled()) { return; }
+
+				this->RetrySchedule = nullptr;
+			}
+
+			this->RequestScan();
+		});
+	}
+
+	std::chrono::steady_clock::time_point CLoader::UpdateBusyFiles(const std::vector<std::filesystem::path>& aBusy)
+	{
+		const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+		const std::chrono::milliseconds maxDelay = std::chrono::duration_cast<std::chrono::milliseconds>(LOADER_FALLBACK_INTERVAL);
+
+		std::map<std::filesystem::path, LoaderBusyFile_t> busyFiles;
+		std::chrono::steady_clock::time_point earliest = (std::chrono::steady_clock::time_point::max)();
+
+		for (const std::filesystem::path& path : aBusy)
+		{
+			LoaderBusyFile_t entry{ LOADER_BUSY_RETRY_DELAY, now + LOADER_BUSY_RETRY_DELAY };
+
+			auto it = this->BusyFiles.find(path);
+
+			if (it != this->BusyFiles.end())
+			{
+				entry = it->second;
+
+				/* Scans before the due time, e.g. from the watcher, do not count as a retry. */
+				if (now >= entry.Due)
+				{
+					entry.Delay = (std::min)(entry.Delay * 2, maxDelay);
+					entry.Due = now + entry.Delay;
+				}
+			}
+
+			earliest = (std::min)(earliest, entry.Due);
+			busyFiles[path] = entry;
+		}
+
+		this->BusyFiles = std::move(busyFiles);
+
+		return earliest;
+	}
+
 	bool CLoader::IsValid(const std::filesystem::path& aPath)
 	{
 		if (aPath.empty()) { return false; }
@@ -483,6 +561,7 @@ namespace Raidcore::Engine
 		this->LogTrace("Processing changes.");
 
 		std::vector<IAddon*> movedOrDeleted;
+		std::vector<std::filesystem::path> busy;
 
 		/* Recheck existing addons. */
 		for (IAddon* addon : this->Addons)
@@ -494,8 +573,21 @@ namespace Raidcore::Engine
 				continue;
 			}
 
+			/* Not a change while it is still being written or locked. */
+			if (!Core::CanRead(addon->GetLocation()))
+			{
+				busy.push_back(addon->GetLocation());
+				continue;
+			}
+
 			/* Get the MD5 of the current file on disk. */
 			MD5_t md5 = Core::Crypt::MD5FromFile(addon->GetLocation());
+
+			if (md5.empty())
+			{
+				busy.push_back(addon->GetLocation());
+				continue;
+			}
 
 			/* If the MD5 has changed, reload the addon. */
 			if (md5 != addon->GetMD5())
@@ -525,6 +617,13 @@ namespace Raidcore::Engine
 			/* Ignore, if already tracked. */
 			if (this->IsTracked(path))
 			{
+				continue;
+			}
+
+			/* Picked up once the writer (download, copy, linker) is done. */
+			if (!Core::CanRead(path))
+			{
+				busy.push_back(path);
 				continue;
 			}
 
@@ -592,7 +691,14 @@ namespace Raidcore::Engine
 			}
 		}
 
+		const std::chrono::steady_clock::time_point retryDue = this->UpdateBusyFiles(busy);
+
 		lock.unlock();
+
+		if (retryDue != (std::chrono::steady_clock::time_point::max)())
+		{
+			this->RequestRetryScan(retryDue);
+		}
 
 		this->DestroyAddons(removed);
 	}

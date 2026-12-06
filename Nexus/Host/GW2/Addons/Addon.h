@@ -9,6 +9,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
@@ -244,6 +245,13 @@ namespace Raidcore::GW2
 		std::shared_ptr<AddonActionQueue_t>       ActionQueue;
 		std::shared_ptr<Clockwork::ScheduledTask> UpdateSchedule;
 
+		/* Only used by actions, which never run concurrently. */
+		bool                     HasReadInterfaces    = false;
+		uint32_t                 LoadRetries          = 0;
+
+		/* Guarded by ActionQueue->Mutex. */
+		std::shared_ptr<Clockwork::ScheduledTask> LoadRetrySchedule;
+
 		long long                LastCheckedTimestamp = 0;
 		std::filesystem::path    UpdateLocal;
 		std::string              UpdateRemote;
@@ -261,7 +269,7 @@ namespace Raidcore::GW2
 		/// 	Queues an action and dispatches a drain task unless one is already queued or running.
 		/// 	Does nothing once the owner is destroyed.
 		///----------------------------------------------------------------------------------------------------
-		static void QueueAction(const std::shared_ptr<AddonActionQueue_t>& aQueue, EAddonAction aAction);
+		static void QueueAction(const std::shared_ptr<AddonActionQueue_t>& aQueue, EAddonAction aAction, const Clockwork::CancellationToken* aToken = nullptr);
 
 		///----------------------------------------------------------------------------------------------------
 		/// DrainActions:
@@ -352,6 +360,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// EnumInterfaces:
 		/// 	Enumerates the addon interfaces associated with the file.
+		/// 	Sets HasReadInterfaces to false if the file could not be read for now.
 		///----------------------------------------------------------------------------------------------------
 		const EAddonInterfaces& EnumInterfaces();
 
@@ -359,8 +368,21 @@ namespace Raidcore::GW2
 		/// ReadAddonDef:
 		/// 	Loads the module to copy its Nexus addon definition.
 		/// 	Returns false if the module could not be loaded or does not provide GetAddonDef.
+		/// 	aIsTransient: Set to true if loading failed for a reason that may pass (e.g. an antivirus scan).
 		///----------------------------------------------------------------------------------------------------
-		bool ReadAddonDef();
+		bool ReadAddonDef(bool& aIsTransient);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RetryLoad:
+		/// 	Queues another Load after a delay that doubles with every attempt, or gives up after the last one.
+		///----------------------------------------------------------------------------------------------------
+		void RetryLoad(const char* aReason);
+
+		///----------------------------------------------------------------------------------------------------
+		/// CancelLoadRetry:
+		/// 	Cancels a pending load retry. Safe from any thread.
+		///----------------------------------------------------------------------------------------------------
+		void CancelLoadRetry();
 
 		///----------------------------------------------------------------------------------------------------
 		/// ShouldLoad:

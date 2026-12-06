@@ -11,6 +11,7 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -33,6 +34,19 @@ namespace Raidcore::Engine
 
 	/* Quiet period after the last change notification before scanning, so files still being written are not loaded. */
 	constexpr const std::chrono::milliseconds LOADER_SETTLE_DELAY = std::chrono::milliseconds(500);
+
+	/* First rescan delay of a file that cannot be read. Doubles per retry that still cannot read it, up to LOADER_FALLBACK_INTERVAL. */
+	constexpr const std::chrono::seconds LOADER_BUSY_RETRY_DELAY = std::chrono::seconds(2);
+
+	///----------------------------------------------------------------------------------------------------
+	/// LoaderBusyFile_t Struct
+	/// 	Retry backoff of a file that could not be read.
+	///----------------------------------------------------------------------------------------------------
+	struct LoaderBusyFile_t
+	{
+		std::chrono::milliseconds             Delay;
+		std::chrono::steady_clock::time_point Due;
+	};
 
 	///----------------------------------------------------------------------------------------------------
 	/// CLoader Class
@@ -148,11 +162,13 @@ namespace Raidcore::Engine
 
 		std::mutex                                       ScheduleMutex;
 		std::shared_ptr<Clockwork::ScheduledTask>        ScanSchedule;
+		std::shared_ptr<Clockwork::ScheduledTask>        RetrySchedule;
 
 		mutable std::mutex                               Mutex;
 
 		std::unordered_map<std::wstring, IADDON_FACTORY> Factories;
 		std::vector<IAddon*>                             Addons;
+		std::map<std::filesystem::path, LoaderBusyFile_t> BusyFiles;
 
 		///----------------------------------------------------------------------------------------------------
 		/// DeinitDirectoryUpdates:
@@ -180,6 +196,20 @@ namespace Raidcore::Engine
 		void RequestScan();
 
 		///----------------------------------------------------------------------------------------------------
+		/// RequestRetryScan:
+		/// 	Queues a scan at aDue, unless one is already pending at or before it.
+		///----------------------------------------------------------------------------------------------------
+		void RequestRetryScan(std::chrono::steady_clock::time_point aDue);
+
+		///----------------------------------------------------------------------------------------------------
+		/// UpdateBusyFiles:
+		/// 	Replaces BusyFiles with the files that could not be read this scan. A new one is due after
+		/// 	LOADER_BUSY_RETRY_DELAY, one still unreadable at its due time doubles its delay.
+		/// 	Returns the earliest due time, or time_point::max() if none. Call with Mutex held.
+		///----------------------------------------------------------------------------------------------------
+		std::chrono::steady_clock::time_point UpdateBusyFiles(const std::vector<std::filesystem::path>& aBusy);
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetFactory:
 		/// 	Returns the factory registered for the extension of the path, or nullptr.
 		///----------------------------------------------------------------------------------------------------
@@ -200,6 +230,7 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		/// ProcessChanges:
 		/// 	Scans the addon directory once and processes new, changed, moved and deleted addons.
+		/// 	Files still being written or unreadable are skipped and retried.
 		///----------------------------------------------------------------------------------------------------
 		void ProcessChanges();
 

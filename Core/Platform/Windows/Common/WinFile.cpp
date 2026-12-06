@@ -105,4 +105,18 @@ namespace Raidcore::Core
 
 		return file.Write(aText.data(), aText.size()) && file.Commit();
 	}
+
+	bool CanRead(const std::filesystem::path& aPath)
+	{
+		/* Sharing only reads fails while anyone still has the file open for writing. */
+		HANDLE file = CreateFileW(aPath.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+		if (file == INVALID_HANDLE_VALUE)
+		{
+			return false;
+		}
+
+		CloseHandle(file);
+		return true;
+	}
 }

@@ -25,6 +25,7 @@
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Core/Platform/Common/Crypt.h"
+#include "Core/Platform/Common/File.h"
 #include "Core/Basics/Str.h"
 #include "Core/Platform/Common/Time.h"
 #include "Core/Networking/Url.h"
@@ -38,6 +39,27 @@ constexpr const std::chrono::seconds ADDON_UPDATE_CHECK_INTERVAL = std::chrono::
 
 namespace Raidcore::GW2
 {
+	/* Doubles per attempt, about a minute in total: Defender's cloud block can hold a new file for that long. */
+	static constexpr std::chrono::seconds ADDON_LOAD_RETRY_DELAY    = std::chrono::seconds(1);
+	static constexpr uint32_t             ADDON_LOAD_RETRY_ATTEMPTS = 6;
+
+	static bool IsTransientLoadError(DWORD aError)
+	{
+		switch (aError)
+		{
+			case ERROR_ACCESS_DENIED:
+			case ERROR_SHARING_VIOLATION:
+			case ERROR_LOCK_VIOLATION:
+			{
+				return true;
+			}
+			default:
+			{
+				return false;
+			}
+		}
+	}
+
 	CAddon::CAddon(std::filesystem::path aLocation) : Core::ILogChannel("Addon")
 	{
 		this->Location = aLocation;
@@ -104,16 +126,21 @@ namespace Raidcore::GW2
 
 	void CAddon::Unload()
 	{
+		/* Before queuing, so a retry Load cannot land behind this Unload. */
+		this->CancelLoadRetry();
 		this->QueueAction(EAddonAction::Unload);
 	}
 
 	void CAddon::Uninstall()
 	{
+		this->CancelLoadRetry();
 		this->QueueAction(EAddonAction::Uninstall);
 	}
 
 	void CAddon::Destroy()
 	{
+		this->CancelLoadRetry();
+
 		{
 			const std::lock_guard<std::mutex> lock(this->ActionQueue->Mutex);
 
@@ -139,11 +166,14 @@ namespace Raidcore::GW2
 		CAddon::QueueAction(this->ActionQueue, aAction);
 	}
 
-	void CAddon::QueueAction(const std::shared_ptr<AddonActionQueue_t>& aQueue, EAddonAction aAction)
+	void CAddon::QueueAction(const std::shared_ptr<AddonActionQueue_t>& aQueue, EAddonAction aAction, const Clockwork::CancellationToken* aToken)
 	{
 		const std::lock_guard<std::mutex> lock(aQueue->Mutex);
 
 		if (!aQueue->Owner) { return; }
+
+		/* Checked under the lock, CancelLoadRetry cancels under it too. */
+		if (aToken && aToken->IsCancelled()) { return; }
 
 		aQueue->Actions.push(aAction);
 
@@ -210,6 +240,7 @@ namespace Raidcore::GW2
 			case EAddonAction::Destroy:
 			{
 				this->Flags |= EAddonFlags::Destroying;
+				this->CancelLoadRetry();
 				this->LogTrace("CAddon::Destroy(): %s", this->Location.string().c_str());
 				this->UnloadInternal();
 				this->NotifyAddonState(EAddonStateNotify::Destroyed, this->GetSignature());
@@ -228,11 +259,15 @@ namespace Raidcore::GW2
 			}
 			case EAddonAction::Unload:
 			{
+				this->CancelLoadRetry();
+				this->LoadRetries = 0;
 				this->UnloadInternal();
 				break;
 			}
 			case EAddonAction::Uninstall:
 			{
+				this->CancelLoadRetry();
+				this->LoadRetries = 0;
 				this->UninstallInternal();
 				break;
 			}
@@ -297,16 +332,37 @@ namespace Raidcore::GW2
 			return;
 		}
 
+		if (!Core::CanRead(this->Location))
+		{
+			this->State = Engine::EAddonState::NotLoaded;
+			this->RetryLoad("File is being written or locked.");
+			return;
+		}
+
 		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
 
-		/* If the file is different, than when it was created, refresh the interfaces. */
-		if (md5 != this->GetMD5())
+		if (md5.empty())
+		{
+			this->State = Engine::EAddonState::NotLoaded;
+			this->RetryLoad("File cannot be read.");
+			return;
+		}
+
+		/* If the file is different than when the interfaces were read, or they could not be read, refresh them. */
+		if (md5 != this->GetMD5() || !this->HasReadInterfaces)
 		{
 			this->EnumInterfaces();
 		}
 
 		/* Update MD5. */
 		this->MD5 = md5;
+
+		if (!this->HasReadInterfaces)
+		{
+			this->State = Engine::EAddonState::NotLoaded;
+			this->RetryLoad("Addon interfaces cannot be read.");
+			return;
+		}
 
 		if (!this->HasInterface(EAddonInterfaces::Nexus))
 		{
@@ -327,6 +383,12 @@ namespace Raidcore::GW2
 				lasterror
 			);
 			this->State = Engine::EAddonState::NotLoaded;
+
+			if (IsTransientLoadError(lasterror))
+			{
+				this->RetryLoad("Module is blocked.");
+			}
+
 			return;
 		}
 
@@ -428,6 +490,7 @@ namespace Raidcore::GW2
 		this->Config->LastGameBuild = GW2::GetGameBuild();
 		this->Config->LastName = this->NexusAddonDefV1->GetName();
 		this->State = Engine::EAddonState::Loaded;
+		this->LoadRetries = 0;
 		this->ConfigMgr->SaveConfigs();
 
 		this->LogInfo(
@@ -763,14 +826,17 @@ namespace Raidcore::GW2
 
 		/* Reset interfaces. */
 		this->ModuleInterfaces = EAddonInterfaces::None;
+		this->HasReadInterfaces = true;
 
 		if (this->Location.empty()) { return this->ModuleInterfaces; }
 
 		const Core::Windows::Exports_t exports = Core::Windows::ReadExports(this->Location);
 
+		/* Unreadable or not a complete DLL yet. A file that stays invalid runs out of load retries. */
 		if (exports.Architecture == Core::Windows::EArchitecture::None)
 		{
 			this->LogWarning("Cannot enumerate addon interfaces. Not a readable DLL. (%s)", this->Location.string().c_str());
+			this->HasReadInterfaces = false;
 			return this->ModuleInterfaces;
 		}
 
@@ -783,9 +849,16 @@ namespace Raidcore::GW2
 		EAddonInterfaces interfaces = EAddonInterfaces::None;
 
 		/* Only Nexus addons are loaded here, the definition cannot be read without running the module. */
-		if (exports.Has("GetAddonDef") && this->ReadAddonDef())
+		bool isTransient = false;
+
+		if (exports.Has("GetAddonDef") && this->ReadAddonDef(isTransient))
 		{
 			interfaces |= EAddonInterfaces::Nexus;
+		}
+
+		if (isTransient)
+		{
+			this->HasReadInterfaces = false;
 		}
 
 		if (exports.Has("get_init_addr") &&
@@ -836,13 +909,16 @@ namespace Raidcore::GW2
 		return this->ModuleInterfaces;
 	}
 
-	bool CAddon::ReadAddonDef()
+	bool CAddon::ReadAddonDef(bool& aIsTransient)
 	{
+		aIsTransient = false;
+
 		HMODULE module = LoadLibraryA(this->Location.string().c_str());
 
 		if (!module)
 		{
 			DWORD lasterror = GetLastError();
+			aIsTransient = IsTransientLoadError(lasterror);
 			const std::error_condition ecnd = std::system_category().default_error_condition(lasterror);
 			this->LogWarning(
 				"Cannot read addon definition. LoadLibrary(%s) failed: %s (%d)",
@@ -880,6 +956,43 @@ namespace Raidcore::GW2
 		}
 
 		return found;
+	}
+
+	void CAddon::RetryLoad(const char* aReason)
+	{
+		if (this->LoadRetries >= ADDON_LOAD_RETRY_ATTEMPTS)
+		{
+			this->LogWarning("Cannot load. %s Gave up after %u attempts. (%s)", aReason, this->LoadRetries, this->Location.string().c_str());
+			this->LoadRetries = 0;
+			return;
+		}
+
+		std::chrono::seconds delay = ADDON_LOAD_RETRY_DELAY * (1u << this->LoadRetries++);
+
+		this->LogInfo("Cannot load yet. %s Retrying in %llds. (%s)", aReason, delay.count(), this->Location.string().c_str());
+
+		const std::lock_guard<std::mutex> lock(this->ActionQueue->Mutex);
+
+		if (this->LoadRetrySchedule)
+		{
+			this->LoadRetrySchedule->Cancel();
+		}
+
+		this->LoadRetrySchedule = Clockwork::Delay(delay, [queue = this->ActionQueue](Clockwork::CancellationToken aToken)
+		{
+			CAddon::QueueAction(queue, EAddonAction::Load, &aToken);
+		});
+	}
+
+	void CAddon::CancelLoadRetry()
+	{
+		const std::lock_guard<std::mutex> lock(this->ActionQueue->Mutex);
+
+		if (this->LoadRetrySchedule)
+		{
+			this->LoadRetrySchedule->Cancel();
+			this->LoadRetrySchedule = nullptr;
+		}
 	}
 
 	bool CAddon::ShouldLoad()

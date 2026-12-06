@@ -2,7 +2,7 @@
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
 /// Name         :  File.h
-/// Description  :  Atomic file writes through a temporary file that replaces the target on commit.
+/// Description  :  Atomic file writes through a temporary file that replaces the target on commit, and read checks.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
@@ -81,4 +81,11 @@ namespace Raidcore::Core
 	/// 	Replaces the file with the given text, written byte for byte. The target is either fully replaced or untouched.
 	///----------------------------------------------------------------------------------------------------
 	bool WriteFileAtomic(const std::filesystem::path& aPath, std::string_view aText);
+
+	///----------------------------------------------------------------------------------------------------
+	/// CanRead:
+	/// 	Returns true if the file can be opened for reading while no one has it open for writing.
+	/// 	False while a download, copy or linker still writes it, or while it is locked (e.g. an antivirus scan).
+	///----------------------------------------------------------------------------------------------------
+	bool CanRead(const std::filesystem::path& aPath);
 }
