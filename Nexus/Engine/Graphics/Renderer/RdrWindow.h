@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <cstdint>
 
-namespace Raidcore::UI
+namespace Raidcore::Engine::Graphics
 {
 	///----------------------------------------------------------------------------------------------------
 	/// RenderWindow_t Struct

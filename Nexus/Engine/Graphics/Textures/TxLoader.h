@@ -26,9 +26,9 @@
 #include "Services/Networking/HttpClient.h"
 #include "TxQueueEntry.h"
 #include "TxTexture.h"
-#include "UI/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
 
-namespace Raidcore::UI
+namespace Raidcore::Engine::Graphics
 {
 	///----------------------------------------------------------------------------------------------------
 	/// CTextureLoader Class
@@ -41,7 +41,7 @@ namespace Raidcore::UI
 		/// 	- aGetHttpClient: Returns the uncached shared client for a URL, so shutdown can stop remote downloads.
 		///----------------------------------------------------------------------------------------------------
 		CTextureLoader(
-			UI::RenderContext_t*                                  aRenderCtx,
+			Engine::Graphics::RenderContext_t*                    aRenderCtx,
 			std::filesystem::path                                 aOverridesDirectory,
 			std::function<Services::CHttpClient*(const std::string&)> aGetHttpClient
 		);
@@ -159,7 +159,7 @@ namespace Raidcore::UI
 		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress) override;
 
 		private:
-		UI::RenderContext_t*                       RenderContext{ nullptr };
+		Engine::Graphics::RenderContext_t*                       RenderContext{ nullptr };
 
 		std::filesystem::path                  OverridesDirectory{};
 

@@ -13,7 +13,7 @@
 
 #include "UI/Controls/CtlPagedView.h"
 #include "UI/Controls/CtlSubWindow.h"
-#include "UI/Textures/TxTexture.h"
+#include "Engine/Graphics/Textures/TxTexture.h"
 
 namespace Raidcore::UI
 {
@@ -24,9 +24,9 @@ namespace Raidcore::UI
 		void RenderContent() override;
 
 		private:
-		Texture_t*       Tex_RaidcoreLogo  = nullptr;
-		CPagedView       Pages{};
-		std::string_view ThirdPartyNotices = {};
+		Engine::Graphics::Texture_t* Tex_RaidcoreLogo  = nullptr;
+		CPagedView                   Pages{};
+		std::string_view             ThirdPartyNotices = {};
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderHeader:

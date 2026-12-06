@@ -1,8 +1,8 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  RdrMetrics.h
-/// Description  :  Definition for the renderer metrics.
+/// Name         :  TxEnum.h
+/// Description  :  Enumerations for textures.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
@@ -10,13 +10,17 @@
 
 #include <cstdint>
 
-namespace Raidcore::UI
+namespace Raidcore::Engine::Graphics
 {
 	///----------------------------------------------------------------------------------------------------
-	/// RenderMetrics_t Struct
+	/// ETextureStage Enumeration
 	///----------------------------------------------------------------------------------------------------
-	struct RenderMetrics_t
+	enum class ETextureStage : uint32_t
 	{
-		uint64_t FrameCount = 0;
+		None        = 0,
+		Prepare     = 1,
+		Ready       = 2,
+		Done        = 3,
+		INVALID     = UINT32_MAX
 	};
 }

@@ -31,7 +31,7 @@ namespace Raidcore::UI
 			| ImGuiWindowFlags_NoMove
 			| ImGuiWindowFlags_NoSavedSettings;
 
-		UI::RenderContext_t* renderctx = GW2::CContext::GetContext()->GetRendererCtx();
+		Engine::Graphics::RenderContext_t* renderctx = GW2::CContext::GetContext()->GetRendererCtx();
 
 		/* Center the modal. */
 		ImVec2 center(renderctx->Window.Width * 0.5f, renderctx->Window.Height * 0.5f);

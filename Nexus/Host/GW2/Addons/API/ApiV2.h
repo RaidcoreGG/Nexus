@@ -26,11 +26,11 @@ namespace Raidcore::GW2
 	typedef const char* (*LOCALIZATION_TRANSLATE)  (const char* aIdentifier);
 	typedef const char* (*LOCALIZATION_TRANSLATETO)(const char* aIdentifier, const char* aLanguageIdentifier);
 
-	typedef UI::Texture_t* (*TEXTURES_GETORCREATEFROMFILE)    (const char* aIdentifier, const char* aFilename);
-	typedef UI::Texture_t* (*TEXTURES_GETORCREATEFROMRESOURCE)(const char* aIdentifier, unsigned aResourceID, HMODULE aModule);
-	typedef UI::Texture_t* (*TEXTURES_GETORCREATEFROMURL)     (const char* aIdentifier, const char* aRemote, const char* aEndpoint);
-	typedef UI::Texture_t* (*TEXTURES_GETORCREATEFROMMEMORY)  (const char* aIdentifier, void* aData, size_t aSize);
-	typedef void       (*TEXTURES_LOADFROMMEMORY)         (const char* aIdentifier, void* aData, size_t aSize, UI::TEXTURES_RECEIVECALLBACK aCallback);
+	typedef Engine::Graphics::Texture_t* (*TEXTURES_GETORCREATEFROMFILE)    (const char* aIdentifier, const char* aFilename);
+	typedef Engine::Graphics::Texture_t* (*TEXTURES_GETORCREATEFROMRESOURCE)(const char* aIdentifier, unsigned aResourceID, HMODULE aModule);
+	typedef Engine::Graphics::Texture_t* (*TEXTURES_GETORCREATEFROMURL)     (const char* aIdentifier, const char* aRemote, const char* aEndpoint);
+	typedef Engine::Graphics::Texture_t* (*TEXTURES_GETORCREATEFROMMEMORY)  (const char* aIdentifier, void* aData, size_t aSize);
+	typedef void       (*TEXTURES_LOADFROMMEMORY)         (const char* aIdentifier, void* aData, size_t aSize, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
 
 	typedef void (*LOGGER_LOG2)(Core::ELogLevel aLogLevel, const char* aChannel, const char* aStr);
 

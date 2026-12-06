@@ -22,13 +22,13 @@
 #include "Host/GW2/Mumble/MblNotify.h"
 #include "Host/GW2/Mumble/MblReader.h"
 #include "UI/Renderer/RdrBackdrop.h"
-#include "UI/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Fonts/FontNotify.h"
 #include "UI/Services/Localization/LoclApi.h"
 #include "UI/Services/QoL/EscapeClosing.h"
 #include "UI/Services/Scaling/Scaling.h"
-#include "UI/Textures/TxLoader.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/Widgets/Alerts/Alerts.h"
 #include "UI/Widgets/EULA/LicenseAgreementModal.h"
 #include "UI/Widgets/MainWindow/MainWindow.h"
@@ -78,11 +78,11 @@ namespace Raidcore::UI
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
 		CUiContext(
-			UI::RenderContext_t*      aRenderContext,
-			UI::CTextureLoader*       aTextureService,
-			Engine::CDataLinkApi*         aDataLink,
-			Engine::Input::CInputBindApi* aInputBindApi,
-			GW2::CMumbleReader*        aMumbleReader
+			Engine::Graphics::RenderContext_t* aRenderContext,
+			Engine::Graphics::CTextureLoader*  aTextureService,
+			Engine::CDataLinkApi*              aDataLink,
+			Engine::Input::CInputBindApi*      aInputBindApi,
+			GW2::CMumbleReader*                aMumbleReader
 		);
 
 		///----------------------------------------------------------------------------------------------------
@@ -225,12 +225,12 @@ namespace Raidcore::UI
 
 		private:
 		/* Services */
-		UI::RenderContext_t*        RenderContext  = nullptr;
-		UI::CLocalization*          Language       = nullptr;
-		UI::CTextureLoader*         TextureService = nullptr;
-		Engine::CDataLinkApi*           DataLink       = nullptr;
-		Engine::Input::CInputBindApi*   InputBindApi   = nullptr;
-		GW2::CMumbleReader*          MumbleReader   = nullptr;
+		Engine::Graphics::RenderContext_t* RenderContext  = nullptr;
+		UI::CLocalization*                 Language       = nullptr;
+		Engine::Graphics::CTextureLoader*  TextureService = nullptr;
+		Engine::CDataLinkApi*              DataLink       = nullptr;
+		Engine::Input::CInputBindApi*      InputBindApi   = nullptr;
+		GW2::CMumbleReader*                MumbleReader   = nullptr;
 
 		/* Rendering */
 		ID3D11RenderTargetView* RenderTargetView;

@@ -213,7 +213,7 @@ namespace Raidcore::GW2
 
 		GW2::CContext*       ctx    = GW2::CContext::GetContext();
 		UI::CUiContext*     uictx  = ctx->GetUIContext();
-		UI::CTextureLoader* texapi = ctx->GetTextureService();
+		Engine::Graphics::CTextureLoader* texapi = ctx->GetTextureService();
 
 		Core::LogCritical(GW2::CH_CORE, "SHUTDOWN BEGIN | %s", reasonStr.c_str());
 

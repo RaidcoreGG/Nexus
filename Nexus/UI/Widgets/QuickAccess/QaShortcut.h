@@ -20,8 +20,8 @@
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Loader/Loader.h"
 #include "UI/Services/Localization/LoclApi.h"
-#include "UI/Textures/TxLoader.h"
-#include "UI/Textures/TxTexture.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
+#include "Engine/Graphics/Textures/TxTexture.h"
 #include "UI/UiRender.h"
 
 namespace Raidcore::UI
@@ -105,7 +105,7 @@ namespace Raidcore::UI
 		/// GetIcon:
 		/// 	Returns the icon texture, the generic icon if it did not load in time, nullptr while waiting.
 		///----------------------------------------------------------------------------------------------------
-		Texture_t* GetIcon();
+		Engine::Graphics::Texture_t* GetIcon();
 
 		///----------------------------------------------------------------------------------------------------
 		/// SetSuppression:
@@ -135,21 +135,21 @@ namespace Raidcore::UI
 		std::string                          ID             = "";
 
 		Engine::Input::CInputBindApi*                InputBindApi   = nullptr;
-		UI::CTextureLoader*                      TextureService = nullptr;
+		Engine::Graphics::CTextureLoader*            TextureService = nullptr;
 		Engine::CLoader*                             Loader         = nullptr;
 		Engine::CDataLinkApi*                        DataLink       = nullptr;
-		UI::CLocalization*                       Language       = nullptr;
-		GW2::NexusLinkData_t*                     NexusLink      = nullptr;
+		UI::CLocalization*                           Language       = nullptr;
+		GW2::NexusLinkData_t*                        NexusLink      = nullptr;
 
 		bool                                 IsValid        = false;
 		bool                                 IsSuppressed   = false;
 
 		std::string                          IconID         = "";
-		Texture_t*                           Icon           = nullptr;
+		Engine::Graphics::Texture_t*         Icon           = nullptr;
 		std::string                          IconHoverID    = "";
-		Texture_t*                           IconHover      = nullptr;
-		Texture_t*                           FallbackIcon   = nullptr;
-		Texture_t*                           FallbackHover  = nullptr;
+		Engine::Graphics::Texture_t*         IconHover      = nullptr;
+		Engine::Graphics::Texture_t*         FallbackIcon   = nullptr;
+		Engine::Graphics::Texture_t*         FallbackHover  = nullptr;
 
 		std::chrono::steady_clock::time_point IconLastAttempt{};
 		uint32_t                              IconAttempts   = 0;
@@ -181,13 +181,13 @@ namespace Raidcore::UI
 			COUNT
 		};
 
-		Texture_t* Textures[ETexIdx::COUNT] = {};
+		Engine::Graphics::Texture_t* Textures[ETexIdx::COUNT] = {};
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetNotificationTexture:
 		/// 	Returns the texture for the specified amount of notifications.
 		///----------------------------------------------------------------------------------------------------
-		Texture_t* GetNotificationTexture(uint32_t aAmount);
+		Engine::Graphics::Texture_t* GetNotificationTexture(uint32_t aAmount);
 
 		///----------------------------------------------------------------------------------------------------
 		/// ResolveIcons:
@@ -200,7 +200,7 @@ namespace Raidcore::UI
 		/// GetDisplayIcon:
 		/// 	Returns the requested or fallback icon to draw, nullptr while waiting. Mutex must be held.
 		///----------------------------------------------------------------------------------------------------
-		Texture_t* GetDisplayIcon(bool aIsHovered) const;
+		Engine::Graphics::Texture_t* GetDisplayIcon(bool aIsHovered) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderContextMenu:

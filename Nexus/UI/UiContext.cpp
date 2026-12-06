@@ -49,11 +49,11 @@ namespace Raidcore::UI
 	}
 
 	CUiContext::CUiContext(
-		UI::RenderContext_t*      aRenderContext,
-		UI::CTextureLoader*       aTextureService,
-		Engine::CDataLinkApi*         aDataLink,
-		Engine::Input::CInputBindApi* aInputBindApi,
-		GW2::CMumbleReader*        aMumbleReader
+		Engine::Graphics::RenderContext_t* aRenderContext,
+		Engine::Graphics::CTextureLoader*  aTextureService,
+		Engine::CDataLinkApi*              aDataLink,
+		Engine::Input::CInputBindApi*      aInputBindApi,
+		GW2::CMumbleReader*                aMumbleReader
 	)
 		: Engine::IRefCleaner("UiContext")
 		, Core::ILogChannel("UI Context")

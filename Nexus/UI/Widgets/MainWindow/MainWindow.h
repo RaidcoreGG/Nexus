@@ -15,7 +15,7 @@
 #include "Host/GW2/Addons/AddNotify.h"
 #include "UI/Controls/CtlSubWindow.h"
 #include "UI/Controls/CtlWindow.h"
-#include "UI/Textures/TxTexture.h"
+#include "Engine/Graphics/Textures/TxTexture.h"
 
 namespace Raidcore::UI
 {
@@ -57,7 +57,7 @@ namespace Raidcore::UI
 		bool                     IsHandleHeld   {};
 
 		private:
-		Texture_t*               Tex_RaidcoreLogo{};
+		Engine::Graphics::Texture_t*               Tex_RaidcoreLogo{};
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderBackdrop:

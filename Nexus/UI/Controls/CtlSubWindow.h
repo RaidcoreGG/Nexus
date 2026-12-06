@@ -11,7 +11,7 @@
 #include <string>
 
 #include "CtlWindow.h"
-#include "UI/Textures/TxTexture.h"
+#include "Engine/Graphics/Textures/TxTexture.h"
 
 namespace Raidcore::UI
 {

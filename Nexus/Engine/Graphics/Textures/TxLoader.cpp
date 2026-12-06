@@ -21,10 +21,10 @@
 #include "Core/Platform/Common/Time.h"
 #include "Core/Networking/Url.h"
 
-namespace Raidcore::UI
+namespace Raidcore::Engine::Graphics
 {
 	CTextureLoader::CTextureLoader(
-		UI::RenderContext_t*                                  aRenderCtx,
+		Engine::Graphics::RenderContext_t*                    aRenderCtx,
 		std::filesystem::path                                 aOverridesDirectory,
 		std::function<Services::CHttpClient*(const std::string&)> aGetHttpClient
 	) : Engine::IRefCleaner("TextureLoader"), Core::ILogChannel("Textures")

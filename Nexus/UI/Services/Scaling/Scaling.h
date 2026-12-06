@@ -16,7 +16,7 @@
 #include "Host/GW2/Mumble/MblConst.h"
 #include "Host/GW2/Mumble/MblNotify.h"
 #include "Host/GW2/Mumble/MblReader.h"
-#include "UI/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
 
 namespace Raidcore::UI
 {
@@ -32,8 +32,8 @@ namespace Raidcore::UI
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
 		CScaling(
-			UI::RenderContext_t* aRenderCtx,
-			Engine::CDataLinkApi*    aDataLink
+			Engine::Graphics::RenderContext_t* aRenderCtx,
+			Engine::CDataLinkApi*              aDataLink
 		);
 
 		///----------------------------------------------------------------------------------------------------
@@ -78,10 +78,10 @@ namespace Raidcore::UI
 		void UpdateResolution(UINT aWidth, UINT aHeight);
 
 		private:
-		UI::RenderContext_t*  RenderContext;
-		Engine::CDataLinkApi*     DataLink;
-		Mumble::Identity* MumbleIdentity;
-		GW2::NexusLinkData_t*  NexusLink;
+		Engine::Graphics::RenderContext_t* RenderContext;
+		Engine::CDataLinkApi*              DataLink;
+		Mumble::Identity*                  MumbleIdentity;
+		GW2::NexusLinkData_t*              NexusLink;
 
 		float             DpiScalingFactor;
 		float             EffectiveDpiScalingFactor;

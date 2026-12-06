@@ -13,7 +13,7 @@
 
 #include "imgui/imgui.h"
 
-#include "UI/Textures/TxTexture.h"
+#include "Engine/Graphics/Textures/TxTexture.h"
 
 namespace Raidcore::UI
 {
@@ -22,7 +22,7 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	struct Snowflake_t
 	{
-		Texture_t* Atlas;
+		Engine::Graphics::Texture_t* Atlas;
 		ImVec2     UV0;
 		ImVec2     UV1;
 		float    Size;

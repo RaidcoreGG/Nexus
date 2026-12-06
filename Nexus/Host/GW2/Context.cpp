@@ -79,15 +79,15 @@ namespace Raidcore::GW2
 		return &s_CrashHandler;
 	}
 
-	UI::RenderContext_t* CContext::GetRendererCtx()
+	Engine::Graphics::RenderContext_t* CContext::GetRendererCtx()
 	{
-		static UI::RenderContext_t s_RendererCtx = UI::RenderContext_t();
+		static Engine::Graphics::RenderContext_t s_RendererCtx = Engine::Graphics::RenderContext_t();
 		return &s_RendererCtx;
 	}
 
-	UI::CTextureLoader* CContext::GetTextureService()
+	Engine::Graphics::CTextureLoader* CContext::GetTextureService()
 	{
-		static UI::CTextureLoader s_TextureApi = UI::CTextureLoader(
+		static Engine::Graphics::CTextureLoader s_TextureApi = Engine::Graphics::CTextureLoader(
 			this->GetRendererCtx(),
 			GW2::Index(GW2::EPath::DIR_TEXTURES),
 			[this](const std::string& aURL) { return this->GetHttpClient(aURL, /*disablecache=*/ true); }

@@ -39,10 +39,10 @@ namespace Raidcore::UI
 	}
 
 	CQuickAccess::CQuickAccess(
-		Engine::CDataLinkApi*          aDataLink,
-		Engine::Input::CInputBindApi*  aInputBindApi,
-		UI::CTextureLoader*        aTextureService,
-		UI::CLocalization*         aLocalization
+		Engine::CDataLinkApi*             aDataLink,
+		Engine::Input::CInputBindApi*     aInputBindApi,
+		Engine::Graphics::CTextureLoader* aTextureService,
+		UI::CLocalization*                aLocalization
 	) 
 		: Engine::IRefCleaner("Quick Access")
 		, Core::ILogChannel("Quick Access")
@@ -148,7 +148,7 @@ namespace Raidcore::UI
 
 		uint32_t isActive = 0;
 
-		static UI::RenderContext_t* renderer = GW2::CContext::GetContext()->GetRendererCtx();
+		static Engine::Graphics::RenderContext_t* renderer = GW2::CContext::GetContext()->GetRendererCtx();
 
 		ImVec2 wndPos = this->CalcPosition(static_cast<float>(renderer->Window.Height), this->NexusLink->Scaling);
 

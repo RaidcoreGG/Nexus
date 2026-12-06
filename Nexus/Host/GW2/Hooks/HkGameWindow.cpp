@@ -17,7 +17,7 @@
 
 namespace Raidcore::GW2::Hooks
 {
-	CGameWindow::CGameWindow(UI::RenderContext_t* aRenderContext, Engine::CLoader* aLoader, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi)
+	CGameWindow::CGameWindow(Engine::Graphics::RenderContext_t* aRenderContext, Engine::CLoader* aLoader, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi)
 	{
 		assert(aRenderContext);
 		assert(aLoader);

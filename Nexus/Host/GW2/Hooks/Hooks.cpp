@@ -27,7 +27,7 @@
 #include "Host/GW2/Inputs/MouseResetFix.h"
 #include "HkGameWindow.h"
 #include "HkNotify.h"
-#include "UI/Textures/TxLoader.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
 
 namespace Raidcore::GW2::Hooks
@@ -223,7 +223,7 @@ namespace Raidcore::GW2::Hooks
 			 * comes before the game window, which starts loading addons. */
 			static GW2::CEventRouter* s_EventRouter = s_Context->GetEventRouter();
 			static CGameWindow* s_GameWindow = s_Context->GetGameWindow();
-			static UI::CTextureLoader* s_TextureLoader = s_Context->GetTextureService();
+			static Engine::Graphics::CTextureLoader* s_TextureLoader = s_Context->GetTextureService();
 			static UI::CUiContext* s_UIContext = s_Context->GetUIContext();
 
 			s_DxgiNotifier.Present(pChain);

@@ -19,9 +19,9 @@ namespace Raidcore::UI
 {
 	struct PreviewEntry_t
 	{
-		std::string ID;
-		Texture_t*  Icon;
-		bool        IsHidden;
+		std::string                  ID;
+		Engine::Graphics::Texture_t* Icon;
+		bool                         IsHidden;
 	};
 
 	/* The shortcuts at a readable size. Returns the one that was clicked, empty if none. */

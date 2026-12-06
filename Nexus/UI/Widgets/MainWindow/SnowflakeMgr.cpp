@@ -76,10 +76,10 @@ namespace Raidcore::UI
 
 		if (!imctx->CurrentWindow) { return; }
 
-		static UI::CTextureLoader* texapi = GW2::CContext::GetContext()->GetTextureService();
+		static Engine::Graphics::CTextureLoader* texapi = GW2::CContext::GetContext()->GetTextureService();
 
-		Texture_t* snow   = this->SnowRatio > 0.f ? texapi->GetOrCreate("SEASONAL_SNOWFLAKES", Resources::IconSnowflakes) : nullptr;
-		Texture_t* leaves = this->SnowRatio < 1.f ? texapi->GetOrCreate("SEASONAL_LEAVES", Resources::IconLeaves) : nullptr;
+		Engine::Graphics::Texture_t* snow   = this->SnowRatio > 0.f ? texapi->GetOrCreate("SEASONAL_SNOWFLAKES", Resources::IconSnowflakes) : nullptr;
+		Engine::Graphics::Texture_t* leaves = this->SnowRatio < 1.f ? texapi->GetOrCreate("SEASONAL_LEAVES", Resources::IconLeaves) : nullptr;
 
 		/* Loaded asynchronously, nothing to draw until the needed atlases are there. */
 		if ((this->SnowRatio > 0.f && !snow) || (this->SnowRatio < 1.f && !leaves)) { return; }
@@ -101,7 +101,7 @@ namespace Raidcore::UI
 			while (snowflakes.size() < amtSnowflakes)
 			{
 				/* Only one atlas is loaded at a ratio of 0 or 1, and rand() can reach RAND_MAX. */
-				Texture_t* atlas = !leaves ? snow : !snow ? leaves : (static_cast<float>(std::rand()) / RAND_MAX) < this->SnowRatio ? snow : leaves;
+				Engine::Graphics::Texture_t* atlas = !leaves ? snow : !snow ? leaves : (static_cast<float>(std::rand()) / RAND_MAX) < this->SnowRatio ? snow : leaves;
 
 				/* The atlas is a strip of square variants. */
 				int   cells = (std::max)(1, static_cast<int>(atlas->Width / (std::max)(atlas->Height, 1u)));

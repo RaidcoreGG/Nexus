@@ -19,7 +19,7 @@
 #include "Engine/Events/EvtSubscriber.h"
 #include "Engine/Inputs/InputBinds/IbMapping.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
-#include "UI/Textures/TxQueueEntry.h"
+#include "Engine/Graphics/Textures/TxQueueEntry.h"
 #include "UI/UiRender.h"
 
 namespace Raidcore::GW2
@@ -48,10 +48,10 @@ namespace Raidcore::GW2
 	typedef const char* (*IDX_GETADDONDIR) (const char* aName);
 	typedef const char* (*IDX_GETCOMMONDIR)();
 
-	typedef UI::Texture_t* (*TEXTURES_GET)             (const char* aIdentifier);
-	typedef void       (*TEXTURES_LOADFROMFILE)    (const char* aIdentifier, const char* aFilename, UI::TEXTURES_RECEIVECALLBACK aCallback);
-	typedef void       (*TEXTURES_LOADFROMRESOURCE)(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, UI::TEXTURES_RECEIVECALLBACK aCallback);
-	typedef void       (*TEXTURES_LOADFROMURL)     (const char* aIdentifier, const char* aRemote, const char* aEndpoint, UI::TEXTURES_RECEIVECALLBACK aCallback);
+	typedef Engine::Graphics::Texture_t* (*TEXTURES_GET)             (const char* aIdentifier);
+	typedef void       (*TEXTURES_LOADFROMFILE)    (const char* aIdentifier, const char* aFilename, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
+	typedef void       (*TEXTURES_LOADFROMRESOURCE)(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
+	typedef void       (*TEXTURES_LOADFROMURL)     (const char* aIdentifier, const char* aRemote, const char* aEndpoint, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
 
 	typedef void (*GUI_ADDRENDER)(UI::ERenderType aRenderType, UI::GUI_RENDER aRenderCallback);
 	typedef void (*GUI_REMRENDER)(UI::GUI_RENDER aRenderCallback);

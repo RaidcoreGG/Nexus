@@ -34,7 +34,7 @@
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Localization/LoclApi.h"
 #include "UI/Services/QoL/EscapeClosing.h"
-#include "UI/Textures/TxLoader.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
 #include "UI/Widgets/Alerts/Alerts.h"
 #include "UI/Widgets/QuickAccess/QuickAccess.h"
@@ -54,15 +54,15 @@ namespace Raidcore::GW2::API
 
 	static bool                  s_IsInitialized = false;
 
-	static Engine::CDataLinkApi*         s_DataLinkApi   = nullptr;
-	static Engine::CEventApi*            s_EventApi      = nullptr;
-	static GW2::CGameBindsApi*        s_GameBindsApi  = nullptr;
-	static Engine::Input::CInputBindApi* s_InputBindApi  = nullptr;
-	static Engine::Input::CRawInputApi*         s_RawInputApi   = nullptr;
-	static UI::CLocalization*        s_Localization  = nullptr;
-	static UI::CTextureLoader*       s_TextureApi    = nullptr;
-	static Engine::CLoader*              s_Loader        = nullptr;
-	static UI::RenderContext_t*      s_RenderCtx     = nullptr;
+	static Engine::CDataLinkApi*              s_DataLinkApi   = nullptr;
+	static Engine::CEventApi*                 s_EventApi      = nullptr;
+	static GW2::CGameBindsApi*                s_GameBindsApi  = nullptr;
+	static Engine::Input::CInputBindApi*      s_InputBindApi  = nullptr;
+	static Engine::Input::CRawInputApi*       s_RawInputApi   = nullptr;
+	static UI::CLocalization*                 s_Localization  = nullptr;
+	static Engine::Graphics::CTextureLoader*  s_TextureApi    = nullptr;
+	static Engine::CLoader*                   s_Loader        = nullptr;
+	static Engine::Graphics::RenderContext_t* s_RenderCtx     = nullptr;
 	static GW2::ArcDPS::CArcApi*              s_ArcApi        = nullptr;
 
 	static UI::CUiContext*           s_UiContext     = nullptr;
@@ -444,55 +444,55 @@ namespace Raidcore::GW2::API
 
 	namespace TextureLoader
 	{
-		UI::Texture_t* Get(const char* aIdentifier)
+		Engine::Graphics::Texture_t* Get(const char* aIdentifier)
 		{
 			assert(s_TextureApi);
 			return s_TextureApi->Get(aIdentifier);
 		}
 
-		UI::Texture_t* GetOrCreateFromFile(const char* aIdentifier, const char* aFilename)
+		Engine::Graphics::Texture_t* GetOrCreateFromFile(const char* aIdentifier, const char* aFilename)
 		{
 			assert(s_TextureApi);
 			return s_TextureApi->GetOrCreate(aIdentifier, aFilename);
 		}
 
-		UI::Texture_t* GetOrCreateFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule)
+		Engine::Graphics::Texture_t* GetOrCreateFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule)
 		{
 			assert(s_TextureApi);
 			return s_TextureApi->GetOrCreate(aIdentifier, aResourceID, "PNG", aModule);
 		}
 
-		UI::Texture_t* GetOrCreateFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint)
+		Engine::Graphics::Texture_t* GetOrCreateFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint)
 		{
 			assert(s_TextureApi);
 			return s_TextureApi->GetOrCreate(aIdentifier, aRemote, aEndpoint);
 		}
 
-		UI::Texture_t* GetOrCreateFromMemory(const char* aIdentifier, void* aData, size_t aSize)
+		Engine::Graphics::Texture_t* GetOrCreateFromMemory(const char* aIdentifier, void* aData, size_t aSize)
 		{
 			assert(s_TextureApi);
 			return s_TextureApi->GetOrCreate(aIdentifier, ToSpan(aData, aSize));
 		}
 
-		void LoadFromFile(const char* aIdentifier, const char* aFilename, UI::TEXTURES_RECEIVECALLBACK aCallback)
+		void LoadFromFile(const char* aIdentifier, const char* aFilename, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
 			assert(s_TextureApi);
 			s_TextureApi->Load(aIdentifier, aFilename, aCallback, true);
 		}
 
-		void LoadFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, UI::TEXTURES_RECEIVECALLBACK aCallback)
+		void LoadFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
 			assert(s_TextureApi);
 			s_TextureApi->Load(aIdentifier, aResourceID, "PNG", aModule, aCallback, true);
 		}
 
-		void LoadFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint, UI::TEXTURES_RECEIVECALLBACK aCallback)
+		void LoadFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
 			assert(s_TextureApi);
 			s_TextureApi->Load(aIdentifier, aRemote, aEndpoint, aCallback, true);
 		}
 
-		void LoadFromMemory(const char* aIdentifier, void* aData, size_t aSize, UI::TEXTURES_RECEIVECALLBACK aCallback)
+		void LoadFromMemory(const char* aIdentifier, void* aData, size_t aSize, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
 			assert(s_TextureApi);
 			s_TextureApi->Load(aIdentifier, ToSpan(aData, aSize), aCallback, true);

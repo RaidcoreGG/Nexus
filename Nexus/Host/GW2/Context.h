@@ -29,8 +29,8 @@
 #include "Host/GW2/Mumble/MblReader.h"
 #include "Host/GW2/Updater/Updater.h"
 #include "Services/Networking/HttpClient.h"
-#include "UI/Renderer/RdrContext.h"
-#include "UI/Textures/TxLoader.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
 
 namespace Raidcore::GW2
@@ -55,9 +55,9 @@ namespace Raidcore::GW2
 
 		Core::Windows::CCrashHandler* GetCrashHandler();
 
-		UI::RenderContext_t* GetRendererCtx();
+		Engine::Graphics::RenderContext_t* GetRendererCtx();
 
-		UI::CTextureLoader* GetTextureService();
+		Engine::Graphics::CTextureLoader* GetTextureService();
 
 		Engine::CDataLinkApi* GetDataLink();
 

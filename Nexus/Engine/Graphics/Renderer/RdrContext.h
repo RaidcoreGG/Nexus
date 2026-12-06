@@ -1,24 +1,32 @@
 ///----------------------------------------------------------------------------------------------------
 /// Copyright (c) Raidcore.GG - All rights reserved.
 ///
-/// Name         :  TxTexture.h
-/// Description  :  Contains the Texture data struct definition.
+/// Name         :  RdrContext.h
+/// Description  :  Definition for the renderer context.
 /// Authors      :  K. Bieniek
 ///----------------------------------------------------------------------------------------------------
 
 #pragma once
 
+#include <dxgi.h>
 #include <d3d11.h>
 
-namespace Raidcore::UI
+#include "RdrWindow.h"
+#include "RdrMetrics.h"
+
+namespace Raidcore::Engine::Graphics
 {
 	///----------------------------------------------------------------------------------------------------
-	/// Texture_t Struct
+	/// RenderContext_t Struct
 	///----------------------------------------------------------------------------------------------------
-	struct Texture_t
+	struct RenderContext_t
 	{
-		unsigned                  Width;
-		unsigned                  Height;
-		ID3D11ShaderResourceView* Resource;
+		ID3D11Device*        Device        = nullptr;
+		ID3D11DeviceContext* DeviceContext = nullptr;
+		IDXGISwapChain*      SwapChain     = nullptr;
+
+		RenderWindow_t       Window        = {};
+
+		RenderMetrics_t      Metrics       = {};
 	};
 }

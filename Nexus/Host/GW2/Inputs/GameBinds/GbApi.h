@@ -20,7 +20,7 @@
 #include "GbNotify.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Core/Logging/LogChannel.h"
-#include "UI/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
 
 #define WM_PASSTHROUGH_FIRST WM_USER + 7997
 #define WM_PASSTHROUGH_LAST  WM_USER + 7997 + WM_USER - 1
@@ -51,8 +51,8 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		CGameBindsApi(
 			Engine::Input::CRawInputApi*         aRawInputApi,
-			Engine::CEventApi*            aEventApi,
-			UI::RenderContext_t*      aRenderContext,
+			Engine::CEventApi*                   aEventApi,
+			Engine::Graphics::RenderContext_t*   aRenderContext,
 			std::filesystem::path aConfigPath
 		);
 		///----------------------------------------------------------------------------------------------------
@@ -148,8 +148,8 @@ namespace Raidcore::GW2
 
 		private:
 		Engine::Input::CRawInputApi*                                    RawInputApi;
-		Engine::CEventApi*                                       EventApi;
-		UI::RenderContext_t*                                 RenderContext;
+		Engine::CEventApi*                                              EventApi;
+		Engine::Graphics::RenderContext_t*                              RenderContext;
 
 		std::filesystem::path                            ConfigPath;
 

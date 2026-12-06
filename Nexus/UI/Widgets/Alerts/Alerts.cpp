@@ -90,7 +90,7 @@ namespace Raidcore::UI
 			float width = ImGui::CalcTextSize(message.c_str()).x;
 
 			GW2::CContext*        ctx      = GW2::CContext::GetContext();
-			UI::RenderContext_t* renderer = ctx->GetRendererCtx();
+			Engine::Graphics::RenderContext_t* renderer = ctx->GetRendererCtx();
 
 			/* center horizontally */
 			ImGui::SetNextWindowPos(ImVec2((renderer->Window.Width - width) / 2.0f, 230.0f * this->NexusLink->Scaling));

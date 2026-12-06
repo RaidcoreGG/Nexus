@@ -18,7 +18,7 @@
 #include "Core/Logging/LogEnum.h"
 #include "Host/GW2/Inputs/GameBinds/GbEnum.h"
 #include "UI/Services/Fonts/FontManager.h"
-#include "UI/Textures/TxQueueEntry.h"
+#include "Engine/Graphics/Textures/TxQueueEntry.h"
 #include "UI/UiRender.h"
 
 ///----------------------------------------------------------------------------------------------------
@@ -270,55 +270,55 @@ namespace Raidcore::GW2::API
 		/// Get:
 		/// 	Addon API wrapper function for Get.
 		///----------------------------------------------------------------------------------------------------
-		UI::Texture_t* Get(const char* aIdentifier);
+		Engine::Graphics::Texture_t* Get(const char* aIdentifier);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreateFromFile:
 		/// 	Addon API wrapper function for GetOrCreate from file.
 		///----------------------------------------------------------------------------------------------------
-		UI::Texture_t* GetOrCreateFromFile(const char* aIdentifier, const char* aFilename);
+		Engine::Graphics::Texture_t* GetOrCreateFromFile(const char* aIdentifier, const char* aFilename);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreateFromResource:
 		/// 	Addon API wrapper function for GetOrCreate from embedded resource.
 		///----------------------------------------------------------------------------------------------------
-		UI::Texture_t* GetOrCreateFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule);
+		Engine::Graphics::Texture_t* GetOrCreateFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreateFromURL:
 		/// 	Addon API wrapper function for GetOrCreate from remote URL.
 		///----------------------------------------------------------------------------------------------------
-		UI::Texture_t* GetOrCreateFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint);
+		Engine::Graphics::Texture_t* GetOrCreateFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetOrCreateFromMemory:
 		/// 	Addon API wrapper function for GetOrCreate from memory.
 		///----------------------------------------------------------------------------------------------------
-		UI::Texture_t* GetOrCreateFromMemory(const char* aIdentifier, void* aData, size_t aSize);
+		Engine::Graphics::Texture_t* GetOrCreateFromMemory(const char* aIdentifier, void* aData, size_t aSize);
 
 		///----------------------------------------------------------------------------------------------------
 		/// LoadFromFile:
 		/// 	Addon API wrapper function for LoadFromFile.
 		///----------------------------------------------------------------------------------------------------
-		void LoadFromFile(const char* aIdentifier, const char* aFilename, UI::TEXTURES_RECEIVECALLBACK aCallback);
+		void LoadFromFile(const char* aIdentifier, const char* aFilename, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
 
 		///----------------------------------------------------------------------------------------------------
 		/// LoadFromResource:
 		/// 	Addon API wrapper function for LoadFromResource.
 		///----------------------------------------------------------------------------------------------------
-		void LoadFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, UI::TEXTURES_RECEIVECALLBACK aCallback);
+		void LoadFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
 
 		///----------------------------------------------------------------------------------------------------
 		/// LoadFromURL:
 		/// 	Addon API wrapper function for LoadFromURL.
 		///----------------------------------------------------------------------------------------------------
-		void LoadFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint, UI::TEXTURES_RECEIVECALLBACK aCallback);
+		void LoadFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
 
 		///----------------------------------------------------------------------------------------------------
 		/// LoadFromMemory:
 		/// 	Addon API wrapper function for LoadFromMemory.
 		///----------------------------------------------------------------------------------------------------
-		void LoadFromMemory(const char* aIdentifier, void* aData, size_t aSize, UI::TEXTURES_RECEIVECALLBACK aCallback);
+		void LoadFromMemory(const char* aIdentifier, void* aData, size_t aSize, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback);
 	}
 
 	///----------------------------------------------------------------------------------------------------

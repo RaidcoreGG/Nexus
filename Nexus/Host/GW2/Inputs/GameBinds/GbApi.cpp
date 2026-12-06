@@ -18,7 +18,7 @@
 
 namespace Raidcore::GW2
 {
-	CGameBindsApi::CGameBindsApi(Engine::Input::CRawInputApi* aRawInputApi, Engine::CEventApi* aEventApi, UI::RenderContext_t* aRenderContext, std::filesystem::path aConfigPath) : Core::ILogChannel("GameBinds")
+	CGameBindsApi::CGameBindsApi(Engine::Input::CRawInputApi* aRawInputApi, Engine::CEventApi* aEventApi, Engine::Graphics::RenderContext_t* aRenderContext, std::filesystem::path aConfigPath) : Core::ILogChannel("GameBinds")
 	{
 		assert(aRawInputApi);
 		assert(aEventApi);

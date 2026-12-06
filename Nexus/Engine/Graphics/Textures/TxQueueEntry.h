@@ -11,7 +11,7 @@
 #include "TxEnum.h"
 #include "TxTexture.h"
 
-namespace Raidcore::UI
+namespace Raidcore::Engine::Graphics
 {
 	typedef void (*TEXTURES_RECEIVECALLBACK)(const char* aIdentifier, Texture_t* aTexture);
 

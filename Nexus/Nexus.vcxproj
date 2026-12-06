@@ -48,7 +48,7 @@
     <ClCompile Include="Host\GW2\Multibox\Multibox.cpp" />
     <ClCompile Include="Host\GW2\Mumble\MblReader.cpp" />
     <ClCompile Include="Proxy\PxyD3D11.cpp" />
-    <ClCompile Include="UI\Textures\TxLoader.cpp" />
+    <ClCompile Include="Engine\Graphics\Textures\TxLoader.cpp" />
     <ClCompile Include="UI\Controls\CtlBadge.cpp" />
     <ClCompile Include="UI\Controls\CtlBanner.cpp" />
     <ClCompile Include="UI\Controls\CtlGlyphButton.cpp" />
@@ -163,9 +163,9 @@
     <ClInclude Include="Host\GW2\Build\BuildInfo.h" />
     <ClInclude Include="Host\GW2\Inputs\MouseResetFix.h" />
     <ClInclude Include="UI\Renderer\RdrBackdrop.h" />
-    <ClInclude Include="UI\Renderer\RdrContext.h" />
-    <ClInclude Include="UI\Renderer\RdrMetrics.h" />
-    <ClInclude Include="UI\Renderer\RdrWindow.h" />
+    <ClInclude Include="Engine\Graphics\Renderer\RdrContext.h" />
+    <ClInclude Include="Engine\Graphics\Renderer\RdrMetrics.h" />
+    <ClInclude Include="Engine\Graphics\Renderer\RdrWindow.h" />
     <ClInclude Include="Host\GW2\Inputs\GameBinds\GbEnum.h" />
     <ClInclude Include="Host\GW2\Inputs\GameBinds\GbConst.h" />
     <ClInclude Include="Host\GW2\Inputs\GameBinds\GbApi.h" />
@@ -184,7 +184,7 @@
     <ClInclude Include="Engine\DataLink\DlLinkedResource.h" />
     <ClInclude Include="Engine\Events\EvtApi.h" />
     <ClInclude Include="Engine\Events\EvtSubscriber.h" />
-    <ClInclude Include="UI\Textures\TxEnum.h" />
+    <ClInclude Include="Engine\Graphics\Textures\TxEnum.h" />
     <ClInclude Include="UI\ImAnimate\ImAnimate.h" />
     <ClInclude Include="Engine\Inputs\InputBinds\IbBind.h" />
     <ClInclude Include="Engine\Inputs\InputBinds\IbApi.h" />
@@ -198,9 +198,9 @@
     <ClInclude Include="Host\GW2\Mumble\MblReader.h" />
     <ClInclude Include="Host\GW2\Mumble\MblNotify.h" />
     <ClInclude Include="Resources\Resources.h" />
-    <ClInclude Include="UI\Textures\TxQueueEntry.h" />
-    <ClInclude Include="UI\Textures\TxTexture.h" />
-    <ClInclude Include="UI\Textures\TxLoader.h" />
+    <ClInclude Include="Engine\Graphics\Textures\TxQueueEntry.h" />
+    <ClInclude Include="Engine\Graphics\Textures\TxTexture.h" />
+    <ClInclude Include="Engine\Graphics\Textures\TxLoader.h" />
     <ClInclude Include="UI\Controls\Control.h" />
     <ClInclude Include="UI\Controls\CtlBadge.h" />
     <ClInclude Include="UI\Controls\CtlBanner.h" />

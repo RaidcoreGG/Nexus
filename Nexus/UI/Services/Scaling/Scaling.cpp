@@ -14,7 +14,7 @@
 
 namespace Raidcore::UI
 {
-	CScaling::CScaling(UI::RenderContext_t* aRenderCtx, Engine::CDataLinkApi* aDataLink)
+	CScaling::CScaling(Engine::Graphics::RenderContext_t* aRenderCtx, Engine::CDataLinkApi* aDataLink)
 	{
 		this->RenderContext = aRenderCtx;
 		this->DataLink      = aDataLink;

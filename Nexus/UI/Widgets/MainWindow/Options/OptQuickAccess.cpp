@@ -60,7 +60,7 @@ namespace Raidcore::UI
 
 	void COptQuickAccessPage::RenderPlacement()
 	{
-		static UI::RenderContext_t* renderer = GW2::CContext::GetContext()->GetRendererCtx();
+		static Engine::Graphics::RenderContext_t* renderer = GW2::CContext::GetContext()->GetRendererCtx();
 
 		CQuickAccess* qactx = GetQuickAccess();
 

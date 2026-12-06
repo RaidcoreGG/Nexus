@@ -28,7 +28,7 @@
 #include "QaShortcut.h"
 #include "UI/Controls/CtlWindow.h"
 #include "UI/Services/Localization/LoclApi.h"
-#include "UI/Textures/TxLoader.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiRender.h"
 
 namespace Raidcore::UI
@@ -53,7 +53,7 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CQuickAccess(Engine::CDataLinkApi* aDataLink, Engine::Input::CInputBindApi* aInputBindApi, UI::CTextureLoader* aTextureService, UI::CLocalization* aLocalization);
+		CQuickAccess(Engine::CDataLinkApi* aDataLink, Engine::Input::CInputBindApi* aInputBindApi, Engine::Graphics::CTextureLoader* aTextureService, UI::CLocalization* aLocalization);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -140,8 +140,8 @@ namespace Raidcore::UI
 
 		private:
 		Engine::Input::CInputBindApi*                 InputBindApi       {};
-		UI::CTextureLoader*                       TextureService     {};
-		UI::CLocalization*                        Language           {};
+		Engine::Graphics::CTextureLoader*             TextureService     {};
+		UI::CLocalization*                            Language           {};
 
 		GW2::NexusLinkData_t*                      NexusLink          {};
 		Mumble::Data*                         MumbleLink         {};

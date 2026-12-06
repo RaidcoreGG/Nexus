@@ -132,7 +132,7 @@ namespace Raidcore::GW2
 	void CMumbleReader::AdvanceDerived()
 	{
 		GW2::CContext*        ctx      = GW2::CContext::GetContext();
-		UI::RenderContext_t* renderer = ctx->GetRendererCtx();
+		Engine::Graphics::RenderContext_t* renderer = ctx->GetRendererCtx();
 
 		bool tickChanged  = this->PreviousTick != this->MumbleLink->UITick;
 		bool gameFrozen   = this->PreviousFrameCounter == renderer->Metrics.FrameCount;

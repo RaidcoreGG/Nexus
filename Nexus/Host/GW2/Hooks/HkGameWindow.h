@@ -16,7 +16,7 @@
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
 #include "Engine/Loader/Loader.h"
 #include "HkNotify.h"
-#include "UI/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
 
 namespace Raidcore::GW2::Hooks
 {
@@ -29,7 +29,7 @@ namespace Raidcore::GW2::Hooks
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CGameWindow(UI::RenderContext_t* aRenderContext, Engine::CLoader* aLoader, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi);
+		CGameWindow(Engine::Graphics::RenderContext_t* aRenderContext, Engine::CLoader* aLoader, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -55,7 +55,7 @@ namespace Raidcore::GW2::Hooks
 		UINT OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam) override;
 
 		private:
-		UI::RenderContext_t* RenderContext;
+		Engine::Graphics::RenderContext_t* RenderContext;
 		Engine::CLoader*         Loader;
 		Engine::CDataLinkApi*    DataLink;
 		Engine::CEventApi*       EventApi;

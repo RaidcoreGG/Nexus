@@ -114,7 +114,7 @@ namespace Raidcore::UI
 		);
 
 		bool iconActive = false;
-		Texture_t* icon = this->GetDisplayIcon(this->IsHovering);
+		Engine::Graphics::Texture_t* icon = this->GetDisplayIcon(this->IsHovering);
 		if (ImGui::ImageButton(icon->Resource, baseSizeUnscaled * this->NexusLink->Scaling))
 		{
 			this->PopNotifcation(QAKEY_GENERIC);
@@ -122,7 +122,7 @@ namespace Raidcore::UI
 		}
 		iconActive = ImGui::IsItemHovered() || ImGui::IsItemClicked();
 
-		Texture_t* notificationIcon = this->GetNotificationTexture(static_cast<uint32_t>(this->Notifications.size()));
+		Engine::Graphics::Texture_t* notificationIcon = this->GetNotificationTexture(static_cast<uint32_t>(this->Notifications.size()));
 		if (notificationIcon)
 		{
 			ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
@@ -218,7 +218,7 @@ namespace Raidcore::UI
 		this->PopNotifcation(aKey);
 	}
 
-	Texture_t* CShortcutIcon::GetIcon()
+	Engine::Graphics::Texture_t* CShortcutIcon::GetIcon()
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
@@ -278,11 +278,11 @@ namespace Raidcore::UI
 		return refCounter;
 	}
 
-	Texture_t* CShortcutIcon::GetNotificationTexture(uint32_t aAmount)
+	Engine::Graphics::Texture_t* CShortcutIcon::GetNotificationTexture(uint32_t aAmount)
 	{
 		if (aAmount == 0) { return nullptr; }
 
-		Texture_t* icon = nullptr;
+		Engine::Graphics::Texture_t* icon = nullptr;
 
 		switch (aAmount)
 		{
@@ -354,7 +354,7 @@ namespace Raidcore::UI
 		return this->GetDisplayIcon(false) && this->GetDisplayIcon(true);
 	}
 
-	Texture_t* CShortcutIcon::GetDisplayIcon(bool aIsHovered) const
+	Engine::Graphics::Texture_t* CShortcutIcon::GetDisplayIcon(bool aIsHovered) const
 	{
 		if (this->Icon && this->IconHover) { return aIsHovered ? this->IconHover : this->Icon; }
 		if (!this->IsIconTimedOut)         { return nullptr; }
