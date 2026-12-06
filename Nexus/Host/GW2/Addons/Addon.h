@@ -96,6 +96,12 @@ namespace Raidcore::GW2
 		std::string GetVersion();
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetAPIVersion:
+		/// 	Returns the API revision the addon requested, 0 if unknown.
+		///----------------------------------------------------------------------------------------------------
+		uint32_t GetAPIVersion();
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetConfig:
 		/// 	Returns the config of the addon.
 		///----------------------------------------------------------------------------------------------------
@@ -192,6 +198,12 @@ namespace Raidcore::GW2
 		bool IsMissingRequirements() const;
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetLoadError:
+		/// 	Returns why the last load failed, None unless the addon is in the LoadError state.
+		///----------------------------------------------------------------------------------------------------
+		ELoadError GetLoadError() const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// IsUninstalled:
 		/// 	Returns true, if the addon was uninstalled.
 		///----------------------------------------------------------------------------------------------------
@@ -241,6 +253,7 @@ namespace Raidcore::GW2
 		EAddonInterfaces         ModuleInterfaces     = EAddonInterfaces::None;
 		EAddonFlags              Flags                = EAddonFlags::None;
 		std::atomic<EAddonAction> RunningAction       = EAddonAction::None;
+		std::atomic<ELoadError>   LoadError           = ELoadError::None;
 
 		Config_t*                Config               = nullptr;
 
@@ -301,6 +314,18 @@ namespace Raidcore::GW2
 		/// 	Loads the addon.
 		///----------------------------------------------------------------------------------------------------
 		void LoadInternal();
+
+		///----------------------------------------------------------------------------------------------------
+		/// FailLoad:
+		/// 	Sets the LoadError state with its reason.
+		///----------------------------------------------------------------------------------------------------
+		void FailLoad(ELoadError aReason);
+
+		///----------------------------------------------------------------------------------------------------
+		/// ClearLoadError:
+		/// 	Leaves the LoadError state, the next load attempt judges the addon again.
+		///----------------------------------------------------------------------------------------------------
+		void ClearLoadError();
 
 		///----------------------------------------------------------------------------------------------------
 		/// UnloadInternal:

@@ -204,9 +204,20 @@ namespace Raidcore::UI
 		/* Description */
 		SectionHeader(Lang::Library::SectionDescription.Text());
 
-		if (!aListing.GetDesc().empty())
+		/* A current duplicate has its own hint below. */
+		std::string loadError = aListing.IsDuplicate ? "" : GetLoadErrorText(addon);
+
+		/* The requested revision replaces the description, which an addon of another API revision may not describe correctly. */
+		if (!aListing.GetDesc().empty() && addon->GetLoadError() != GW2::ELoadError::WrongAPI)
 		{
 			ImGui::TextWrapped("%s", aListing.GetDesc().c_str());
+		}
+
+		if (!loadError.empty())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, PaletteColor(RC_ERROR));
+			ImGui::TextWrapped("%s", loadError.c_str());
+			ImGui::PopStyleColor();
 		}
 
 		if (addon->IsVersionDisabled())
@@ -224,7 +235,7 @@ namespace Raidcore::UI
 			ImGui::TextDisabled("%s", addon->GetLocation().filename().string().c_str());
 		}
 		/* Its settings and keybinds tabs only appear once it is loaded. */
-		else if (addon->SupportsLoading() && !addon->IsLoaded())
+		else if (addon->SupportsLoading() && !addon->IsLoaded() && loadError.empty())
 		{
 			ImGui::TextDisabled("%s", Lang::Addons::LoadToConfigure.Text());
 		}
@@ -340,9 +351,9 @@ namespace Raidcore::UI
 		{
 			this->UninstallConfirmationModal.SetTarget(aListing.GetName(), addon->GetLocation());
 		}
-		if (lockedHint)
+		if (addon->IsFileLocked())
 		{
-			ImGui::TooltipGeneric("%s", lockedHint);
+			ImGui::TooltipGeneric("%s", Lang::Addons::LockedUninstallRestart.Text());
 		}
 	}
 
@@ -373,6 +384,28 @@ namespace Raidcore::UI
 			next(ICON_FA_CLONE, Lang::Addons::BadgeDuplicate.Text());
 			Badge(ICON_FA_CLONE, Lang::Addons::BadgeDuplicate.Text(), EBadgeStyle::Error);
 			ImGui::TooltipGeneric("%s", Lang::Addons::DuplicateHint.Text());
+		}
+
+		if (aAddonData.Addon && aAddonData.Addon->GetLoadError() != GW2::ELoadError::None && !aAddonData.IsDuplicate)
+		{
+			next(ICON_FA_CIRCLE_EXCLAMATION, Lang::Addons::BadgeLoadError.Text());
+			Badge(ICON_FA_CIRCLE_EXCLAMATION, Lang::Addons::BadgeLoadError.Text(), EBadgeStyle::Error);
+			ImGui::TooltipGeneric("%s", GetLoadErrorText(aAddonData.Addon).c_str());
+		}
+
+		if (aAddonData.Addon && AddonToggleCtl::IsPendingRestart(aAddonData.Addon))
+		{
+			next(ICON_FA_CLOCK_ROTATE_LEFT, Lang::Addons::BadgeRestartPending.Text());
+			Badge(ICON_FA_CLOCK_ROTATE_LEFT, Lang::Addons::BadgeRestartPending.Text(), EBadgeStyle::Warning);
+			ImGui::TooltipGeneric("%s", AddonToggleCtl::IsEnabled(aAddonData.Addon)
+				? Lang::Addons::LoadDeferredHint.Text()
+				: Lang::Addons::DisableDeferredHint.Text());
+		}
+		else if (aAddonData.Addon && aAddonData.Addon->IsStateLocked())
+		{
+			next(ICON_FA_LOCK, Lang::Addons::BadgeLocked.Text());
+			Badge(ICON_FA_LOCK, Lang::Addons::BadgeLocked.Text(), EBadgeStyle::Neutral);
+			ImGui::TooltipGeneric("%s", Lang::Addons::LockedStateRestart.Text());
 		}
 
 		if (aAddonData.Addon && aAddonData.Addon->IsUpdateAvailable())

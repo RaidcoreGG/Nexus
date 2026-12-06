@@ -32,6 +32,7 @@ namespace Raidcore::Engine
 			default:
 			case EAddonState::None:
 			case EAddonState::NotLoaded:
+			case EAddonState::LoadError:
 			{
 				return false;
 			}

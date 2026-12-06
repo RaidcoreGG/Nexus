@@ -226,12 +226,13 @@ namespace Raidcore::UI
 		const EAddonsColumn column     = this->SortColumn.Get();
 		const bool          descending = this->SortDescending.Get();
 
-		/* Loaded, then not loaded, then disabled until update, then duplicates. */
+		/* Loaded, then not loaded, then disabled until update, then duplicates and load errors. */
 		auto statusRank = [](const AddonListing_t& aListing)
 		{
 			if (!aListing.Addon)                     { return 4; }
 			if (aListing.Addon->IsLoaded())          { return 0; }
 			if (aListing.IsDuplicate)                { return 3; }
+			if (aListing.Addon->GetLoadError() != GW2::ELoadError::None) { return 3; }
 			if (aListing.Addon->IsVersionDisabled()) { return 2; }
 			return 1;
 		};

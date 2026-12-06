@@ -16,6 +16,7 @@
 #include "imgui/imgui.h"
 
 #include "Core/Platform/Common/Time.h"
+#include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "UI/Services/Localization/LoclText.h"
 
@@ -71,6 +72,20 @@ namespace Raidcore::UI
 		if (days < 30)  { return FormatText(Lang::Library::AgoDays, days); }
 		if (days < 365) { return FormatText(Lang::Library::AgoMonths, days / 30); }
 		return FormatText(Lang::Library::AgoYears, days / 365);
+	}
+
+	/* Why the addon could not be loaded, empty if it did not fail. */
+	inline std::string GetLoadErrorText(GW2::CAddon* aAddon)
+	{
+		switch (aAddon->GetLoadError())
+		{
+			case GW2::ELoadError::LibraryFailed:       { return Lang::Addons::LoadErrorLibrary.Text(); }
+			case GW2::ELoadError::NoInterface:         { return Lang::Addons::LoadErrorNoInterface.Text(); }
+			case GW2::ELoadError::MissingRequirements: { return Lang::Addons::LoadErrorMissingRequirements.Text(); }
+			case GW2::ELoadError::WrongAPI:            { return FormatText(Lang::Addons::IncompatibleApi, aAddon->GetAPIVersion()); }
+			case GW2::ELoadError::Duplicate:           { return Lang::Addons::DuplicateHint.Text(); }
+			default:                                   { return ""; }
+		}
 	}
 
 	struct ClassificationBadge_t

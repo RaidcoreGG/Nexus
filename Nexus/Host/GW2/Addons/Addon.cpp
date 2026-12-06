@@ -337,6 +337,8 @@ namespace Raidcore::GW2
 			return;
 		}
 
+		this->ClearLoadError();
+
 		if (!Core::CanRead(this->Location))
 		{
 			this->State = Engine::EAddonState::NotLoaded;
@@ -372,6 +374,12 @@ namespace Raidcore::GW2
 		if (!this->HasInterface(EAddonInterfaces::Nexus))
 		{
 			this->LogDebug("Cannot load. No Nexus addon interface. (%s)", this->Location.string().c_str());
+
+			if (this->ModuleInterfaces == EAddonInterfaces::None)
+			{
+				this->FailLoad(ELoadError::NoInterface);
+			}
+
 			return;
 		}
 
@@ -387,11 +395,14 @@ namespace Raidcore::GW2
 				ecnd.message().c_str(),
 				lasterror
 			);
-			this->State = Engine::EAddonState::NotLoaded;
-
 			if (IsTransientLoadError(lasterror))
 			{
+				this->State = Engine::EAddonState::NotLoaded;
 				this->RetryLoad("Module is blocked.");
+			}
+			else
+			{
+				this->FailLoad(ELoadError::LibraryFailed);
 			}
 
 			return;
@@ -404,7 +415,16 @@ namespace Raidcore::GW2
 			this->LogDebug("Cannot load. Interface was set, but is not actually present. (%s)", this->Location.string().c_str());
 			this->ModuleInterfaces &= ~EAddonInterfaces::Nexus;
 			FreeLibrary(module);
-			this->State = Engine::EAddonState::NotLoaded;
+
+			if (this->ModuleInterfaces == EAddonInterfaces::None)
+			{
+				this->FailLoad(ELoadError::NoInterface);
+			}
+			else
+			{
+				this->State = Engine::EAddonState::NotLoaded;
+			}
+
 			return;
 		}
 
@@ -414,8 +434,7 @@ namespace Raidcore::GW2
 		{
 			this->LogWarning("Cannot load. Addon definition was nullptr. (%s)", this->Location.string().c_str());
 			FreeLibrary(module);
-			this->State = Engine::EAddonState::NotLoaded;
-			this->Flags |= EAddonFlags::MissingReqs;
+			this->FailLoad(ELoadError::MissingRequirements);
 			return;
 		}
 
@@ -425,13 +444,9 @@ namespace Raidcore::GW2
 		{
 			this->LogWarning("Cannot load. Addon definition does not fulfill minimum requirements. (%s)", this->Location.string().c_str());
 			FreeLibrary(module);
-			this->State = Engine::EAddonState::NotLoaded;
-			this->Flags |= EAddonFlags::MissingReqs;
+			this->FailLoad(ELoadError::MissingRequirements);
 			return;
 		}
-
-		/* Unset requirements flag. */
-		this->Flags &= ~EAddonFlags::MissingReqs;
 
 		if (!this->Config)
 		{
@@ -444,7 +459,7 @@ namespace Raidcore::GW2
 		{
 			this->LogWarning("Canceled load. Addon is a duplicate. (%s)", this->Location.string().c_str());
 			FreeLibrary(module);
-			this->State = Engine::EAddonState::NotLoaded;
+			this->FailLoad(ELoadError::Duplicate);
 			return;
 		}
 
@@ -466,7 +481,7 @@ namespace Raidcore::GW2
 				this->Location.string().c_str()
 			);
 			FreeLibrary(module);
-			this->State = Engine::EAddonState::NotLoaded;
+			this->FailLoad(ELoadError::WrongAPI);
 			return;
 		}
 
@@ -515,6 +530,20 @@ namespace Raidcore::GW2
 			this->NexusAddonDefV1->Flags,
 			time / std::chrono::microseconds(1)
 		);
+	}
+
+	void CAddon::FailLoad(ELoadError aReason)
+	{
+		this->LoadError = aReason;
+		this->State = Engine::EAddonState::LoadError;
+	}
+
+	void CAddon::ClearLoadError()
+	{
+		if (this->State != Engine::EAddonState::LoadError) { return; }
+
+		this->LoadError = ELoadError::None;
+		this->State = Engine::EAddonState::NotLoaded;
 	}
 
 	void CAddon::UnloadInternal()
@@ -638,6 +667,16 @@ namespace Raidcore::GW2
 		return "";
 	}
 
+	uint32_t CAddon::GetAPIVersion()
+	{
+		if (this->NexusAddonDefV1)
+		{
+			return this->NexusAddonDefV1->APIVersion;
+		}
+
+		return 0;
+	}
+
 	Config_t* CAddon::GetConfig()
 	{
 		return this->Config;
@@ -680,7 +719,12 @@ namespace Raidcore::GW2
 
 	bool CAddon::IsMissingRequirements() const
 	{
-		return (this->Flags & EAddonFlags::MissingReqs) == EAddonFlags::MissingReqs;
+		return this->LoadError == ELoadError::MissingRequirements;
+	}
+
+	ELoadError CAddon::GetLoadError() const
+	{
+		return this->LoadError;
 	}
 
 	bool CAddon::IsUninstalled() const
@@ -729,6 +773,7 @@ namespace Raidcore::GW2
 
 		this->MD5 = md5;
 		this->EnumInterfaces();
+		this->ClearLoadError();
 
 		/* No config yet means it never got that far, a new config loads by default. */
 		if (!this->Config || this->Config->LastLoadState)

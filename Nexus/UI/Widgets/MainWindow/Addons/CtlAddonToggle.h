@@ -41,6 +41,17 @@ namespace Raidcore::UI
 		}
 
 		///----------------------------------------------------------------------------------------------------
+		/// IsPendingRestart:
+		/// 	Returns true, if a state-locked addon will load or unload the next time the game starts.
+		///----------------------------------------------------------------------------------------------------
+		inline bool IsPendingRestart(GW2::CAddon* aAddon)
+		{
+			GW2::Config_t* config = aAddon->GetConfig();
+
+			return config && aAddon->IsStateLocked() && config->LastLoadState != aAddon->IsLoaded();
+		}
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetButtonText:
 		/// 	Returns the text of the toggle state button. E.g. "Load" or "Unload".
 		///----------------------------------------------------------------------------------------------------
@@ -54,23 +65,17 @@ namespace Raidcore::UI
 					? Lang::Addons::Unloading.Text()
 					: "...";
 			}
-			else /* Addon is not busy. */
+			else if (IsPendingRestart(aAddon))
 			{
-				if (IsEnabled(aAddon))
-				{
-					buttonText = Lang::Addons::Unload.Text();
-				}
-				else
-				{
-					buttonText = Lang::Addons::Load.Text();
-				}
-
-				GW2::Config_t* config = aAddon->GetConfig();
-
-				if (config && aAddon->IsStateLocked() && (config->LastLoadState != aAddon->IsLoaded()))
-				{
-					buttonText.append("*");
-				}
+				buttonText = IsEnabled(aAddon)
+					? Lang::Addons::LoadDeferred.Text()
+					: Lang::Addons::DisableDeferred.Text();
+			}
+			else
+			{
+				buttonText = IsEnabled(aAddon)
+					? Lang::Addons::Unload.Text()
+					: Lang::Addons::Load.Text();
 			}
 
 			return buttonText;
@@ -137,9 +142,15 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		inline void Tooltip(GW2::CAddon* aAddon)
 		{
-			if (aAddon->IsStateLocked())
+			if (IsPendingRestart(aAddon))
 			{
-				ImGui::TooltipGeneric(Lang::Addons::LockedStateRestart.Text());
+				ImGui::TooltipGeneric("%s", IsEnabled(aAddon)
+					? Lang::Addons::LoadDeferredHint.Text()
+					: Lang::Addons::DisableDeferredHint.Text());
+			}
+			else if (aAddon->IsStateLocked())
+			{
+				ImGui::TooltipGeneric("%s", Lang::Addons::LockedStateRestart.Text());
 			}
 		}
 	}

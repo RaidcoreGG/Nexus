@@ -19,6 +19,7 @@ namespace Raidcore::Engine
 	{
 		None,
 		NotLoaded,
+		LoadError, /* Not loaded, the load failed for a reason that a retry does not fix. */
 		Loaded
 	};
 }

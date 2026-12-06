@@ -37,8 +37,14 @@ namespace Raidcore::UI
 
 		if (aAddonData.Addon)
 		{
-			/* The loader refuses a duplicate, a load button would do nothing. */
-			if (!aAddonData.Addon->SupportsLoading() || aAddonData.IsDuplicate) { return; }
+			/* The loader refuses these until the file changes, a load button would do nothing. */
+			GW2::ELoadError loadError = aAddonData.Addon->GetLoadError();
+
+			if (!aAddonData.Addon->SupportsLoading() || aAddonData.IsDuplicate
+				|| loadError == GW2::ELoadError::MissingRequirements || loadError == GW2::ELoadError::WrongAPI)
+			{
+				return;
+			}
 
 			if (ImGui::Button(AddonToggleCtl::GetButtonText(aAddonData.Addon).c_str(), ImVec2(aWidth, 0)))
 			{

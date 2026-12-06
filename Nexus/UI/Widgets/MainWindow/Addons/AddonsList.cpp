@@ -51,34 +51,51 @@ namespace Raidcore::UI
 			bool        IsShown;
 			uint32_t    Color;
 			const char* Glyph;
-			const char* Tooltip;
+			std::string Tooltip;
 		};
+
+		constexpr size_t INDICATOR_TYPES = 5;
 
 		auto getIndicators = [&](const AddonListing_t& aListing)
 		{
 			GW2::CAddon* addon = aListing.Addon;
 
-			return std::array<Indicator_t, 3>
+			bool isPendingRestart = AddonToggleCtl::IsPendingRestart(addon);
+
+			Indicator_t locked = isPendingRestart
+				? Indicator_t{ true, RC_WARNING, ICON_FA_CLOCK_ROTATE_LEFT, AddonToggleCtl::IsEnabled(addon)
+					? Lang::Addons::LoadDeferredHint.Text()
+					: Lang::Addons::DisableDeferredHint.Text() }
+				: Indicator_t{ addon->IsStateLocked(), RC_TEXT_MUTED, ICON_FA_LOCK, Lang::Addons::LockedStateRestart.Text() };
+
+			return std::array<Indicator_t, INDICATOR_TYPES>
 			{
+				Indicator_t{ addon->GetLoadError() != GW2::ELoadError::None && !aListing.IsDuplicate, RC_ERROR,   ICON_FA_CIRCLE_EXCLAMATION,   GetLoadErrorText(addon)            },
 				Indicator_t{ addon->IsUpdateAvailable(),                                         RC_SUCCESS, ICON_FA_DOWNLOAD,             Lang::Library::BadgeUpdate.Text()  },
 				Indicator_t{ !aListing.HasLibDef && this->HasLibrary && addon->SupportsLoading(), RC_WARNING, ICON_FA_TRIANGLE_EXCLAMATION, Lang::Library::Unclassified.Text() },
-				Indicator_t{ aListing.IsDuplicate,                                                RC_ERROR,   ICON_FA_CLONE,                Lang::Addons::DuplicateHint.Text() }
+				Indicator_t{ aListing.IsDuplicate,                                                RC_ERROR,   ICON_FA_CLONE,                Lang::Addons::DuplicateHint.Text() },
+				locked
 			};
 		};
 
-		/* The indicator column is as wide as the most indicators of any row, so the names line up. */
+		/* Each type of indicator that any row shows gets its own column, so the same icon lines up across rows. */
+		std::array<int, INDICATOR_TYPES> indicatorColumn{};
+		indicatorColumn.fill(-1);
 		int indicatorColumns = 0;
 
 		for (const AddonListing_t& listing : this->Addons)
 		{
-			int amt = 0;
+			std::array<Indicator_t, INDICATOR_TYPES> indicators = getIndicators(listing);
 
-			for (const Indicator_t& indicator : getIndicators(listing))
+			for (size_t i = 0; i < INDICATOR_TYPES; i++)
 			{
-				amt += indicator.IsShown ? 1 : 0;
+				if (indicators[i].IsShown) { indicatorColumn[i] = 0; }
 			}
+		}
 
-			indicatorColumns = (std::max)(indicatorColumns, amt);
+		for (int& column : indicatorColumn)
+		{
+			if (column == 0) { column = indicatorColumns++; }
 		}
 
 		for (AddonListing_t& listing : this->Addons)
@@ -145,20 +162,22 @@ namespace Raidcore::UI
 			/* Indicator column in front, after the status strip. */
 			float indicatorX = rowMin.x + barWidth + style.FramePadding.x * 2.f;
 
-			for (const Indicator_t& indicator : getIndicators(listing))
+			std::array<Indicator_t, INDICATOR_TYPES> indicators = getIndicators(listing);
+
+			for (size_t i = 0; i < INDICATOR_TYPES; i++)
 			{
+				const Indicator_t& indicator = indicators[i];
+
 				if (!indicator.IsShown) { continue; }
 
-				ImVec2 pos = ImVec2(indicatorX, rowMin.y + (rowHeight - lineHeight) / 2.f);
+				ImVec2 pos = ImVec2(indicatorX + glyphWidth * indicatorColumn[i], rowMin.y + (rowHeight - lineHeight) / 2.f);
 				drawList->AddText(pos, ImGui::ColorConvertFloat4ToU32(PaletteColor(indicator.Color)), indicator.Glyph);
 
 				/* By rect: the row owns the hover. */
 				if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(pos, ImVec2(pos.x + glyphWidth, pos.y + lineHeight)))
 				{
-					ImGui::SetTooltip("%s", indicator.Tooltip);
+					ImGui::SetTooltip("%s", indicator.Tooltip.c_str());
 				}
-
-				indicatorX += glyphWidth;
 			}
 
 			/* Name, clipped before the pin. */

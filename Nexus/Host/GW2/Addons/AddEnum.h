@@ -57,6 +57,20 @@ namespace Raidcore::GW2
 	};
 
 	///----------------------------------------------------------------------------------------------------
+	/// ELoadError Enumeration
+	/// 	Why the addon is in the LoadError state.
+	///----------------------------------------------------------------------------------------------------
+	enum class ELoadError : uint32_t
+	{
+		None,
+		LibraryFailed,       /* LoadLibrary failed for a reason that a retry does not fix. */
+		NoInterface,         /* The file is not an addon of any supported type. */
+		MissingRequirements, /* The addon definition is missing or does not fulfill the minimum requirements. */
+		WrongAPI,            /* The addon requested an API revision that does not exist. */
+		Duplicate            /* Another installed file has the same signature. */
+	};
+
+	///----------------------------------------------------------------------------------------------------
 	/// EAddonFlags Enumeration
 	///----------------------------------------------------------------------------------------------------
 	enum class EAddonFlags : uint32_t
@@ -66,7 +80,6 @@ namespace Raidcore::GW2
 		Destroying      = 1 << 1,
 		FileLocked      = 1 << 2,
 		StateLocked     = 1 << 3,
-		MissingReqs     = 1 << 4,
 		Uninstalled     = 1 << 5,
 		UpdateAvailable = 1 << 6
 	};
