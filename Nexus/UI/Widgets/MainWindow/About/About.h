@@ -9,7 +9,9 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 
+#include "UI/Controls/CtlPagedView.h"
 #include "UI/Controls/CtlSubWindow.h"
 #include "UI/Textures/TxTexture.h"
 
@@ -22,7 +24,9 @@ namespace Raidcore::UI
 		void RenderContent() override;
 
 		private:
-		Texture_t* Tex_RaidcoreLogo = nullptr;
+		Texture_t*       Tex_RaidcoreLogo  = nullptr;
+		CPagedView       Pages{};
+		std::string_view ThirdPartyNotices = {};
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderHeader:
@@ -31,9 +35,21 @@ namespace Raidcore::UI
 		void RenderHeader();
 
 		///----------------------------------------------------------------------------------------------------
+		/// RenderLinks:
+		/// 	Renders the social link buttons, wrapping to the next line when out of space.
+		///----------------------------------------------------------------------------------------------------
+		void RenderLinks();
+
+		///----------------------------------------------------------------------------------------------------
 		/// RenderChangelog:
 		/// 	Renders the changelog with its headings and bullets.
 		///----------------------------------------------------------------------------------------------------
 		void RenderChangelog(const std::string& aChangelog);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderThirdPartyNotices:
+		/// 	Renders the embedded third-party notices.
+		///----------------------------------------------------------------------------------------------------
+		void RenderThirdPartyNotices();
 	};
 }
