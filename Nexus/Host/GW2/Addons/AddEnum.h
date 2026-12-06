@@ -72,6 +72,18 @@ namespace Raidcore::GW2
 	};
 
 	///----------------------------------------------------------------------------------------------------
+	/// EUpdateCheckResult Enumeration
+	/// 	The result of an on-demand update check.
+	///----------------------------------------------------------------------------------------------------
+	enum class EUpdateCheckResult : uint32_t
+	{
+		Failed,
+		UpToDate,
+		Available, /* Found, but the update mode does not apply it, or applying it failed. */
+		Updated
+	};
+
+	///----------------------------------------------------------------------------------------------------
 	/// EAddonFlags Enumeration
 	///----------------------------------------------------------------------------------------------------
 	enum class EAddonFlags : uint32_t

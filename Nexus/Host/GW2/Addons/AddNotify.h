@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <string>
 
+#include "AddEnum.h"
 #include "Engine/Notifier/Notifier.h"
 
 namespace Raidcore::GW2
@@ -74,6 +75,14 @@ namespace Raidcore::GW2
 		/// 	aIsUpdated is true, if an update was found and applied.
 		///----------------------------------------------------------------------------------------------------
 		virtual void OnAddonCheckedAndUpdated(uint32_t aSignature, bool aIsUpdated) {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonUpdateChecked:
+		/// 	Called on the addon's thread, when a check queued with CAddon::CheckUpdate (not scheduled) finished,
+		/// 	or with Updated, when an update queued with CAddon::Update was applied.
+		/// 	Not called for Updated, if the addon is locked: OnAddonUpdatedRestart was called instead.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnAddonUpdateChecked(const std::string& aName, EUpdateCheckResult aResult) {}
 	};
 
 	///----------------------------------------------------------------------------------------------------
@@ -127,6 +136,14 @@ namespace Raidcore::GW2
 			for (const auto& entry : this->Subscribers())
 			{
 				entry.Subscriber->OnAddonCheckedAndUpdated(aSignature, aIsUpdated);
+			}
+		}
+
+		void NotifyAddonUpdateChecked(const std::string& aName, EUpdateCheckResult aResult)
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnAddonUpdateChecked(aName, aResult);
 			}
 		}
 	};

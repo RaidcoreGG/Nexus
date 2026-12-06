@@ -158,11 +158,19 @@ namespace Raidcore::GW2
 
 	void CAddon::CheckUpdate(bool aIsScheduled)
 	{
-		this->QueueAction(aIsScheduled ? EAddonAction::CheckUpdateScheduled : EAddonAction::CheckUpdate);
+		if (aIsScheduled)
+		{
+			this->QueueAction(EAddonAction::CheckUpdateScheduled);
+			return;
+		}
+
+		this->IsUpdateCheckQueued = true;
+		this->QueueAction(EAddonAction::CheckUpdate);
 	}
 
 	void CAddon::CheckAndUpdate()
 	{
+		this->IsUpdateCheckQueued = true;
 		this->QueueAction(EAddonAction::CheckAndUpdate);
 	}
 
@@ -283,7 +291,8 @@ namespace Raidcore::GW2
 			}
 			case EAddonAction::CheckUpdate:
 			{
-				this->CheckUpdateInternal(/*scheduled=*/false);
+				this->CheckUpdateOnDemand();
+				this->IsUpdateCheckQueued = false;
 				break;
 			}
 			case EAddonAction::CheckUpdateScheduled:
@@ -297,19 +306,25 @@ namespace Raidcore::GW2
 
 				bool isUpdated = false;
 
-				/* An update queued by the update mode finds nothing left to do. */
 				if (this->IsUpdateAvailable())
 				{
 					this->UpdateInternal();
 					isUpdated = !this->IsUpdateAvailable();
 				}
 
+				this->IsUpdateCheckQueued = false;
 				this->NotifyAddonCheckedAndUpdated(this->GetSignature(), isUpdated);
 				break;
 			}
 			case EAddonAction::Update:
 			{
 				this->UpdateInternal();
+
+				/* UpdateInternal already notified, if it takes effect after restarting. */
+				if (!this->IsUpdateAvailable() && !(this->IsLoaded() && this->IsStateLocked()))
+				{
+					this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Updated);
+				}
 				break;
 			}
 		}
@@ -756,6 +771,16 @@ namespace Raidcore::GW2
 	bool CAddon::IsUpdateAvailable() const
 	{
 		return (this->Flags & EAddonFlags::UpdateAvailable) == EAddonFlags::UpdateAvailable;
+	}
+
+	bool CAddon::IsCheckingForUpdates() const
+	{
+		EAddonAction running = this->RunningAction;
+
+		return this->IsUpdateCheckQueued
+			|| running == EAddonAction::CheckUpdate
+			|| running == EAddonAction::CheckUpdateScheduled
+			|| running == EAddonAction::CheckAndUpdate;
 	}
 
 	bool CAddon::IsVersionDisabled() const
@@ -1219,14 +1244,14 @@ namespace Raidcore::GW2
 		return "";
 	}
 
-	void CAddon::CheckUpdateInternal(bool aIsScheduled)
+	bool CAddon::CheckUpdateInternal(bool aIsScheduled)
 	{
 		this->LogTrace("CAddon::CheckUpdateInternal(%s, %s)", aIsScheduled ? "scheduled" : "manual", this->Location.string().c_str());
 
 		if (this->IsUpdateAvailable())
 		{
 			/* Already checked. */
-			return;
+			return true;
 		}
 
 		long long now = Core::Time::GetTimestamp();
@@ -1264,14 +1289,14 @@ namespace Raidcore::GW2
 
 			if (!doCheck)
 			{
-				return;
+				return false;
 			}
 		}
 
 		if (!this->NexusAddonDefV1)
 		{
 			this->LogWarning("Canceled update check. No Nexus addon interface. (%s)", this->Location.string().c_str());
-			return;
+			return false;
 		}
 
 		this->UpdateRemoteSHA256.clear();
@@ -1280,39 +1305,80 @@ namespace Raidcore::GW2
 		/* The library is the source of truth for listed addons, the provider and update link are the fallback. */
 		bool isSelfUpdating = this->NexusAddonDefV1->Provider == EUpdateProvider::Self;
 
+		bool isChecked = false;
+
 		if (!isSelfUpdating && this->CheckUpdateViaLibrary())
 		{
-			this->LastCheckedTimestamp = now;
-			this->OnUpdateChecked();
-			return;
+			isChecked = true;
 		}
-
-		switch (this->NexusAddonDefV1->Provider)
+		else
 		{
-			case EUpdateProvider::Raidcore:
+			switch (this->NexusAddonDefV1->Provider)
 			{
-				this->LogWarning("Using unimplemented provider. (%s)", this->Location.string().c_str());
-				break;
-			}
-			case EUpdateProvider::GitHub:
-			{
-				this->CheckUpdateViaGitHub();
-				break;
-			}
-			case EUpdateProvider::Direct:
-			{
-				this->CheckUpdateViaDirect();
-				break;
-			}
-			case EUpdateProvider::Self:
-			{
-				this->LogTrace("Canceled update check. Provider is self. (%s)", this->Location.string().c_str());
-				break;
+				case EUpdateProvider::Raidcore:
+				{
+					this->LogWarning("Using unimplemented provider. (%s)", this->Location.string().c_str());
+					break;
+				}
+				case EUpdateProvider::GitHub:
+				{
+					isChecked = this->CheckUpdateViaGitHub();
+					break;
+				}
+				case EUpdateProvider::Direct:
+				{
+					isChecked = this->CheckUpdateViaDirect();
+					break;
+				}
+				case EUpdateProvider::Self:
+				{
+					this->LogTrace("Canceled update check. Provider is self. (%s)", this->Location.string().c_str());
+					isChecked = true;
+					break;
+				}
 			}
 		}
 
 		this->LastCheckedTimestamp = now;
-		this->OnUpdateChecked();
+
+		/* On-demand checks apply their result themselves. */
+		if (aIsScheduled)
+		{
+			this->OnUpdateChecked();
+		}
+
+		return isChecked;
+	}
+
+	void CAddon::CheckUpdateOnDemand()
+	{
+		if (!this->CheckUpdateInternal(/*scheduled=*/false))
+		{
+			this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Failed);
+			return;
+		}
+
+		if (!this->IsUpdateAvailable())
+		{
+			this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::UpToDate);
+			return;
+		}
+
+		if (this->ShouldUpdate())
+		{
+			this->UpdateInternal();
+		}
+
+		if (this->IsUpdateAvailable())
+		{
+			this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Available);
+			return;
+		}
+
+		/* UpdateInternal already notified that it takes effect after restarting. */
+		if (this->IsLoaded() && this->IsStateLocked()) { return; }
+
+		this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Updated);
 	}
 
 	void CAddon::OnUpdateChecked()
@@ -1321,7 +1387,8 @@ namespace Raidcore::GW2
 
 		if (this->ShouldUpdate())
 		{
-			this->Update();
+			/* Applied here, so the Update action is only queued on demand. */
+			this->UpdateInternal();
 		}
 		else if (this->Config->UpdateMode == EUpdateMode::Notify)
 		{
@@ -1421,7 +1488,7 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	void CAddon::CheckUpdateViaGitHub()
+	bool CAddon::CheckUpdateViaGitHub()
 	{
 		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
 
@@ -1441,7 +1508,7 @@ namespace Raidcore::GW2
 				response.Error.c_str()
 			);
 
-			return;
+			return false;
 		}
 
 		std::string targetUrl;
@@ -1508,9 +1575,11 @@ namespace Raidcore::GW2
 				targetVersion == Core::Version_t{} ? "(no release with a valid version tag and .dll asset)" : targetVersion.string().c_str()
 			);
 		}
+
+		return true;
 	}
 
-	void CAddon::CheckUpdateViaDirect()
+	bool CAddon::CheckUpdateViaDirect()
 	{
 		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
 
@@ -1541,7 +1610,7 @@ namespace Raidcore::GW2
 				response.Error.c_str()
 			);
 
-			return;
+			return false;
 		}
 
 		assert(response.Content.length() >= MD5_LENGTH);
@@ -1587,6 +1656,8 @@ namespace Raidcore::GW2
 				md5.string().c_str()
 			);
 		}
+
+		return true;
 	}
 
 	void CAddon::UpdateInternal()

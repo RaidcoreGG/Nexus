@@ -90,6 +90,12 @@ namespace Raidcore::UI
 		void OnAddonUpdateAvailable(const std::string& aName) override;
 
 		///----------------------------------------------------------------------------------------------------
+		/// OnAddonUpdateChecked:
+		/// 	Alerts the result of an on-demand update check.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonUpdateChecked(const std::string& aName, GW2::EUpdateCheckResult aResult) override;
+
+		///----------------------------------------------------------------------------------------------------
 		/// OnSelfUpdated:
 		/// 	Alerts that Nexus was updated and takes effect after restarting.
 		///----------------------------------------------------------------------------------------------------

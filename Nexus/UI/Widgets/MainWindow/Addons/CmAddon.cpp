@@ -50,7 +50,11 @@ namespace Raidcore::UI
 				}
 				else
 				{
-					if (ImGui::Selectable(Lang::Addons::CheckForUpdates.Text()))
+					if (this->Data->Addon->IsCheckingForUpdates())
+					{
+						ImGui::Selectable(Lang::Addons::CheckingForUpdates.Text(), false, ImGuiSelectableFlags_Disabled);
+					}
+					else if (ImGui::Selectable(Lang::Addons::CheckForUpdates.Text()))
 					{
 						this->Data->Addon->CheckUpdate();
 					}

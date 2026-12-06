@@ -140,6 +140,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdate:
 		/// 	Checks if an update is available.
+		/// 	Unless scheduled, applies it in Automatic mode and notifies OnAddonUpdateChecked when done.
 		///----------------------------------------------------------------------------------------------------
 		void CheckUpdate(bool aIsScheduled = false);
 
@@ -152,7 +153,7 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// Update:
-		/// 	Updates the addon.
+		/// 	Updates the addon and notifies OnAddonUpdateChecked, if it was updated.
 		///----------------------------------------------------------------------------------------------------
 		void Update();
 
@@ -223,6 +224,12 @@ namespace Raidcore::GW2
 		bool IsUpdateAvailable() const;
 
 		///----------------------------------------------------------------------------------------------------
+		/// IsCheckingForUpdates:
+		/// 	Returns true, if an update check is queued or running.
+		///----------------------------------------------------------------------------------------------------
+		bool IsCheckingForUpdates() const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// IsVersionDisabled:
 		/// 	Returns true, if the specific addon version was disabled.
 		///----------------------------------------------------------------------------------------------------
@@ -260,6 +267,7 @@ namespace Raidcore::GW2
 		EAddonInterfaces         ModuleInterfaces     = EAddonInterfaces::None;
 		EAddonFlags              Flags                = EAddonFlags::None;
 		std::atomic<EAddonAction> RunningAction       = EAddonAction::None;
+		std::atomic<bool>         IsUpdateCheckQueued = false;
 		std::atomic<ELoadError>   LoadError           = ELoadError::None;
 
 		Config_t*                Config               = nullptr;
@@ -355,9 +363,16 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateInternal:
-		/// 	Checks if an update is available.
+		/// 	Checks if an update is available. Applies the update mode, if scheduled.
+		/// 	Returns false, if the check did not run or failed.
 		///----------------------------------------------------------------------------------------------------
-		void CheckUpdateInternal(bool aIsScheduled = false);
+		bool CheckUpdateInternal(bool aIsScheduled = false);
+
+		///----------------------------------------------------------------------------------------------------
+		/// CheckUpdateOnDemand:
+		/// 	Checks for an update, applies it in Automatic mode and notifies OnAddonUpdateChecked.
+		///----------------------------------------------------------------------------------------------------
+		void CheckUpdateOnDemand();
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnUpdateChecked:
@@ -367,9 +382,9 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateViaGitHub:
-		/// 	Updates via GitHub.
+		/// 	Updates via GitHub. Returns false, if the releases could not be fetched.
 		///----------------------------------------------------------------------------------------------------
-		void CheckUpdateViaGitHub();
+		bool CheckUpdateViaGitHub();
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateViaLibrary:
@@ -380,9 +395,9 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateViaDirect:
-		/// 	Updates via direct download.
+		/// 	Updates via direct download. Returns false, if the MD5 could not be fetched.
 		///----------------------------------------------------------------------------------------------------
-		void CheckUpdateViaDirect();
+		bool CheckUpdateViaDirect();
 
 		///----------------------------------------------------------------------------------------------------
 		/// UpdateInternal:

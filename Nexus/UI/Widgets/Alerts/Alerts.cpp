@@ -162,6 +162,33 @@ namespace Raidcore::UI
 		this->Notify(EAlertType::Info, aName, ": ", Lang::Library::BadgeUpdate);
 	}
 
+	void CAlerts::OnAddonUpdateChecked(const std::string& aName, GW2::EUpdateCheckResult aResult)
+	{
+		switch (aResult)
+		{
+			case GW2::EUpdateCheckResult::Failed:
+			{
+				this->Notify(EAlertType::Error, aName, ": ", Lang::Addons::UpdateCheckFailed);
+				break;
+			}
+			case GW2::EUpdateCheckResult::UpToDate:
+			{
+				this->Notify(EAlertType::Info, aName, " ", Lang::Addons::UpToDate);
+				break;
+			}
+			case GW2::EUpdateCheckResult::Available:
+			{
+				this->Notify(EAlertType::Info, aName, ": ", Lang::Library::BadgeUpdate);
+				break;
+			}
+			case GW2::EUpdateCheckResult::Updated:
+			{
+				this->Notify(EAlertType::Info, aName, " ", Lang::Addons::Updated);
+				break;
+			}
+		}
+	}
+
 	void CAlerts::OnSelfUpdated()
 	{
 		this->Notify(EAlertType::Info, "Nexus ", Lang::Addons::UpdatedRestart);
