@@ -47,7 +47,7 @@ namespace Raidcore::GW2
 		None,
 		Create,
 		Destroy,
-		EnumInterfaces,
+		Inspect,
 		Load,
 		Unload,
 		Uninstall,

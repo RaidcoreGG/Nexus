@@ -82,6 +82,12 @@ namespace Raidcore::Engine
 		virtual void Uninstall() = 0;
 
 		///----------------------------------------------------------------------------------------------------
+		/// Inspect:
+		/// 	Re-reads the file of an unloaded addon after it changed on disk, and loads it if wanted.
+		///----------------------------------------------------------------------------------------------------
+		virtual void Inspect() = 0;
+
+		///----------------------------------------------------------------------------------------------------
 		/// Destroy:
 		/// 	Queues unloading the addon for good; no other action runs afterwards.
 		/// 	The destructor waits for it, so queue it first to destroy several addons at once.

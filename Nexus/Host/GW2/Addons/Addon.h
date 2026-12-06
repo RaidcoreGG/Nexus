@@ -120,6 +120,12 @@ namespace Raidcore::GW2
 		void Uninstall() override;
 
 		///----------------------------------------------------------------------------------------------------
+		/// Inspect:
+		/// 	Queues re-reading the file after it changed on disk while unloaded.
+		///----------------------------------------------------------------------------------------------------
+		void Inspect() override;
+
+		///----------------------------------------------------------------------------------------------------
 		/// Destroy:
 		/// 	Drops pending actions and queues unloading the addon for good.
 		///----------------------------------------------------------------------------------------------------
@@ -307,6 +313,13 @@ namespace Raidcore::GW2
 		/// 	Uninstalls the addon.
 		///----------------------------------------------------------------------------------------------------
 		void UninstallInternal();
+
+		///----------------------------------------------------------------------------------------------------
+		/// InspectInternal:
+		/// 	Updates MD5 and interfaces of an unloaded addon whose file changed, then loads it if the user
+		/// 	wants it loaded. Loaded addons are reloaded instead.
+		///----------------------------------------------------------------------------------------------------
+		void InspectInternal();
 
 		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateInternal:

@@ -137,6 +137,11 @@ namespace Raidcore::GW2
 		this->QueueAction(EAddonAction::Uninstall);
 	}
 
+	void CAddon::Inspect()
+	{
+		this->QueueAction(EAddonAction::Inspect);
+	}
+
 	void CAddon::Destroy()
 	{
 		this->CancelLoadRetry();
@@ -247,9 +252,9 @@ namespace Raidcore::GW2
 				this->EventApi->Raise(0, EV_ADDON_DESTROYED);
 				break;
 			}
-			case EAddonAction::EnumInterfaces:
+			case EAddonAction::Inspect:
 			{
-				this->EnumInterfaces();
+				this->InspectInternal();
 				break;
 			}
 			case EAddonAction::Load:
@@ -709,6 +714,27 @@ namespace Raidcore::GW2
 	bool CAddon::SupportsUpdates() const
 	{
 		return this->HasInterface(EAddonInterfaces::Nexus);
+	}
+
+	void CAddon::InspectInternal()
+	{
+		if (this->IsLoaded()) { return; }
+
+		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
+
+		/* Unreadable again: the next scan sees the change and inspects it again. Equal: already inspected. */
+		if (md5.empty() || (md5 == this->GetMD5() && this->HasReadInterfaces)) { return; }
+
+		this->LogDebug("File changed while unloaded. Inspecting. (%s)", this->Location.string().c_str());
+
+		this->MD5 = md5;
+		this->EnumInterfaces();
+
+		/* No config yet means it never got that far, a new config loads by default. */
+		if (!this->Config || this->Config->LastLoadState)
+		{
+			this->LoadInternal();
+		}
 	}
 
 	void CAddon::UninstallInternal()

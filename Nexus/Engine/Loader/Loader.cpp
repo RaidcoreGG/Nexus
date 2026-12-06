@@ -589,14 +589,18 @@ namespace Raidcore::Engine
 				continue;
 			}
 
-			/* If the MD5 has changed, reload the addon. */
+			/* If the MD5 has changed, reload the addon, or inspect it so the change is not detected again. */
 			if (md5 != addon->GetMD5())
 			{
-				this->LogDebug("File changed. Reloading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
+				this->LogDebug("File changed: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
 				if (addon->IsLoaded())
 				{
 					addon->Unload();
 					addon->Load();
+				}
+				else
+				{
+					addon->Inspect();
 				}
 
 				continue;
