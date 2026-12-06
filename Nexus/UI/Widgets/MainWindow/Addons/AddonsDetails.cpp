@@ -109,11 +109,36 @@ namespace Raidcore::UI
 		ImGui::BeginGroup();
 		this->RenderPrimaryAction(listing, btnWidth);
 
-		if (addon->SupportsLoading() && addon->IsUpdateAvailable())
+		if (addon->SupportsUpdates())
 		{
-			if (ImGui::Button(Lang::Addons::Update.Text(), ImVec2(btnWidth, 0)))
+			GW2::EAddonAction running = addon->GetRunningAction();
+
+			bool isChecking = running == GW2::EAddonAction::CheckUpdate || running == GW2::EAddonAction::CheckUpdateScheduled;
+			bool isBusy     = isChecking || running == GW2::EAddonAction::Update;
+
+			const char* label = addon->IsUpdateAvailable()
+				? Lang::Addons::Update.Text()
+				: (isChecking ? Lang::Addons::CheckingForUpdates.Text() : Lang::Addons::CheckForUpdates.Text());
+
+			if (isBusy) { ImGui::PushStyleVar(ImGuiStyleVar_Alpha, style.Alpha * 0.5f); }
+
+			if (ImGui::Button(label, ImVec2(btnWidth, 0)) && !isBusy)
 			{
-				addon->Update();
+				if (addon->IsUpdateAvailable())
+				{
+					addon->Update();
+				}
+				else
+				{
+					addon->CheckUpdate();
+				}
+			}
+
+			if (isBusy) { ImGui::PopStyleVar(); }
+
+			if (addon->IsStateLocked() && addon->IsLoaded())
+			{
+				ImGui::TooltipGeneric("%s", Lang::Addons::LockedUpdateRestart.Text());
 			}
 		}
 		ImGui::EndGroup();
