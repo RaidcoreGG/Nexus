@@ -27,6 +27,7 @@
 #include "UI/Controls/CtlPalette.h"
 #include "UI/Controls/CtlSetting.h"
 #include "UI/Controls/CtlSideNav.h"
+#include "UI/Widgets/Alerts/Alerts.h"
 
 namespace Raidcore::UI
 {
@@ -51,6 +52,96 @@ namespace Raidcore::UI
 	void CAddonsWindow::OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature)
 	{
 		this->Invalidate(static_cast<signed int>(aSignature));
+
+		/* Destroying drops the queued check, it would never finish. */
+		if (aState == GW2::EAddonStateNotify::Destroyed)
+		{
+			const std::lock_guard<std::mutex> lock(this->UpdateCheckMutex);
+
+			auto it = this->UpdateCheckPending.find(aSignature);
+
+			if (it != this->UpdateCheckPending.end())
+			{
+				this->UpdateCheckPending.erase(it);
+				this->FinishUpdateCheck();
+			}
+		}
+	}
+
+	void CAddonsWindow::OnAddonCheckedAndUpdated(uint32_t aSignature, bool aIsUpdated)
+	{
+		const std::lock_guard<std::mutex> lock(this->UpdateCheckMutex);
+
+		auto it = this->UpdateCheckPending.find(aSignature);
+
+		if (it == this->UpdateCheckPending.end()) { return; }
+
+		this->UpdateCheckPending.erase(it);
+
+		if (aIsUpdated)
+		{
+			this->UpdateCheckUpdated++;
+		}
+
+		this->FinishUpdateCheck();
+	}
+
+	void CAddonsWindow::CheckAllForUpdates()
+	{
+		if (this->IsCheckingUpdates) { return; }
+
+		Engine::CLoader* loader = GW2::CContext::GetContext()->GetLoader();
+
+		std::vector<GW2::CAddon*> addons;
+
+		for (Engine::IAddon* base : loader->GetAddons())
+		{
+			GW2::CAddon* addon = dynamic_cast<GW2::CAddon*>(base);
+
+			if (addon && addon->SupportsUpdates() && addon->GetSignature() != 0)
+			{
+				addons.push_back(addon);
+			}
+		}
+
+		{
+			const std::lock_guard<std::mutex> lock(this->UpdateCheckMutex);
+
+			this->IsCheckingUpdates  = true;
+			this->UpdateCheckUpdated = 0;
+			this->UpdateCheckPending.clear();
+
+			/* All are pending before the first check is queued, so an early finish cannot end the run. */
+			for (GW2::CAddon* addon : addons)
+			{
+				this->UpdateCheckPending.insert(addon->GetSignature());
+			}
+
+			this->FinishUpdateCheck();
+		}
+
+		for (GW2::CAddon* addon : addons)
+		{
+			addon->CheckAndUpdate();
+		}
+	}
+
+	void CAddonsWindow::FinishUpdateCheck()
+	{
+		if (!this->IsCheckingUpdates || !this->UpdateCheckPending.empty()) { return; }
+
+		this->IsCheckingUpdates = false;
+
+		CAlerts* alerts = GW2::CContext::GetContext()->GetUIContext()->GetAlerts();
+
+		if (this->UpdateCheckUpdated == 0)
+		{
+			alerts->Notify(EAlertType::Info, Lang::Addons::AllUpToDate);
+		}
+		else
+		{
+			alerts->Notify(EAlertType::Info, Lang::Addons::UpdatedCount, " " + std::to_string(this->UpdateCheckUpdated));
+		}
 	}
 
 	void CAddonsWindow::Invalidate()

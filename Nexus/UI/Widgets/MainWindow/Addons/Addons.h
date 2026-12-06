@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -91,6 +92,8 @@ namespace Raidcore::UI
 
 		void OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature) override;
 
+		void OnAddonCheckedAndUpdated(uint32_t aSignature, bool aIsUpdated) override;
+
 		private:
 		/* Declared first: the settings below take their keys from it. */
 		const EAddonsPage           Page;
@@ -127,8 +130,26 @@ namespace Raidcore::UI
 		std::string                 ContentID;
 		uint32_t                    ContentSig = 0;
 
+		/* The "Check for Updates" run of all addons. Finished by addon threads. */
+		std::mutex                       UpdateCheckMutex;
+		std::unordered_multiset<uint32_t> UpdateCheckPending; /* Signatures whose check has not finished. */
+		uint32_t                         UpdateCheckUpdated = 0;
+		std::atomic<bool>                IsCheckingUpdates  = false;
+
 		void SetContent(AddonListing_t& aAddonData);
 		void ClearContent();
+
+		///----------------------------------------------------------------------------------------------------
+		/// CheckAllForUpdates:
+		/// 	Checks every addon for an update and applies the found ones, reported by one alert at the end.
+		///----------------------------------------------------------------------------------------------------
+		void CheckAllForUpdates();
+
+		///----------------------------------------------------------------------------------------------------
+		/// FinishUpdateCheck:
+		/// 	Alerts the result once no check is pending. Caller holds UpdateCheckMutex.
+		///----------------------------------------------------------------------------------------------------
+		void FinishUpdateCheck();
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderSortBar:

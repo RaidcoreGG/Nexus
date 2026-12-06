@@ -144,6 +144,13 @@ namespace Raidcore::GW2
 		void CheckUpdate(bool aIsScheduled = false);
 
 		///----------------------------------------------------------------------------------------------------
+		/// CheckAndUpdate:
+		/// 	Checks for an update and applies a found one, whatever the update mode.
+		/// 	Notifies OnAddonCheckedAndUpdated when done.
+		///----------------------------------------------------------------------------------------------------
+		void CheckAndUpdate();
+
+		///----------------------------------------------------------------------------------------------------
 		/// Update:
 		/// 	Updates the addon.
 		///----------------------------------------------------------------------------------------------------

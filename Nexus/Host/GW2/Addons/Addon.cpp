@@ -161,6 +161,11 @@ namespace Raidcore::GW2
 		this->QueueAction(aIsScheduled ? EAddonAction::CheckUpdateScheduled : EAddonAction::CheckUpdate);
 	}
 
+	void CAddon::CheckAndUpdate()
+	{
+		this->QueueAction(EAddonAction::CheckAndUpdate);
+	}
+
 	void CAddon::Update()
 	{
 		this->QueueAction(EAddonAction::Update);
@@ -284,6 +289,22 @@ namespace Raidcore::GW2
 			case EAddonAction::CheckUpdateScheduled:
 			{
 				this->CheckUpdateInternal(/*scheduled=*/true);
+				break;
+			}
+			case EAddonAction::CheckAndUpdate:
+			{
+				this->CheckUpdateInternal(/*scheduled=*/false);
+
+				bool isUpdated = false;
+
+				/* An update queued by the update mode finds nothing left to do. */
+				if (this->IsUpdateAvailable())
+				{
+					this->UpdateInternal();
+					isUpdated = !this->IsUpdateAvailable();
+				}
+
+				this->NotifyAddonCheckedAndUpdated(this->GetSignature(), isUpdated);
 				break;
 			}
 			case EAddonAction::Update:

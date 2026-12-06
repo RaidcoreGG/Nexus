@@ -67,6 +67,13 @@ namespace Raidcore::GW2
 		/// 	Called on the addon's thread, when an update was found, but the update mode only notifies.
 		///----------------------------------------------------------------------------------------------------
 		virtual void OnAddonUpdateAvailable(const std::string& aName) {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonCheckedAndUpdated:
+		/// 	Called on the addon's thread, when a check queued with CAddon::CheckAndUpdate finished.
+		/// 	aIsUpdated is true, if an update was found and applied.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnAddonCheckedAndUpdated(uint32_t aSignature, bool aIsUpdated) {}
 	};
 
 	///----------------------------------------------------------------------------------------------------
@@ -112,6 +119,14 @@ namespace Raidcore::GW2
 			for (const auto& entry : this->Subscribers())
 			{
 				entry.Subscriber->OnAddonUpdateAvailable(aName);
+			}
+		}
+
+		void NotifyAddonCheckedAndUpdated(uint32_t aSignature, bool aIsUpdated)
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnAddonCheckedAndUpdated(aSignature, aIsUpdated);
 			}
 		}
 	};

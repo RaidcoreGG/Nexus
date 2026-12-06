@@ -197,92 +197,17 @@ namespace Raidcore::UI
 
 			ImGui::SameLine();
 
-			static int checkedForUpdates = -1;
-			static int queuedForCheck = -1;
-			static int updatedCount = -1;
+			bool isChecking = this->IsCheckingUpdates;
 
-			/* Update all */
-			if (ImGui::Button(checkedForUpdates == -1 ? Lang::Addons::CheckForUpdates.Text() : Lang::Addons::CheckingForUpdates.Text()))
+			if (isChecking) { ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * 0.5f); }
+
+			if (ImGui::Button(isChecking ? Lang::Addons::CheckingForUpdates.Text() : Lang::Addons::CheckForUpdates.Text()) && !isChecking)
 			{
-				throw "Not Implemented";
-				/*if (checkedForUpdates == -1)
-				{
-					const std::lock_guard<std::mutex> lock(loader->Mutex);
-					{
-						checkedForUpdates = 0;
-						queuedForCheck = 0;
-						updatedCount = 0;
-
-						// pre-iterate to get the count of how many need to be checked, else one call might finish before the count can be incremented
-						for (auto addon : loader->Addons)
-						{
-							if (nullptr == addon->Definitions) { continue; }
-							queuedForCheck++;
-						}
-
-						if (queuedForCheck == 0)
-						{
-							checkedForUpdates = -1;
-						}
-
-						for (auto addon : loader->Addons)
-						{
-							if (nullptr == addon->Definitions) { continue; }
-
-							std::filesystem::path tmpPath = addon->Path.string();
-
-							std::thread([this, tmpPath, addon]()
-							{
-								AddonInfo_t addonInfo
-								{
-									addon->Definitions->Signature,
-									addon->Definitions->Name,
-									addon->Definitions->Version,
-									addon->Definitions->Provider,
-									addon->Definitions->UpdateLink != nullptr
-										? addon->Definitions->UpdateLink
-										: "",
-									addon->MD5,
-									addon->AllowPrereleases
-								};
-
-								CContext* ctx = CContext::GetContext();
-								CUiContext* uictx = ctx->GetUIContext();
-								CUpdater* updater = ctx->GetUpdater();
-								CAlerts* alertctx = uictx->GetAlerts();
-
-								if (addon->Definitions->Provider != EUpdateProvider::Self && updater->UpdateAddon(tmpPath, addonInfo, false, 5 * 60))
-								{
-									loader->QueueAddon(ELoaderAction::Reload, tmpPath);
-
-									alertctx->Notify(EAlertType::Info,
-										std::format("{} {}",
-										addon->Definitions->Name,
-										addon->State == EAddonState::LoadedLOCKED
-										? Lang::Addons::UpdatedRestart.Text()
-										: Lang::Addons::Updated.Text()
-									).c_str()
-									);
-
-									updatedCount++;
-								}
-								checkedForUpdates++;
-
-								if (checkedForUpdates == queuedForCheck)
-								{
-									checkedForUpdates = -1;
-									queuedForCheck = 0;
-
-									if (updatedCount == 0)
-									{
-										alertctx->Notify(EAlertType::Info, Lang::Addons::AllUpToDate.Text());
-									}
-								}
-							}).detach();
-						}
-					}
-				}*/
+				this->CheckAllForUpdates();
 			}
+
+			if (isChecking) { ImGui::PopStyleVar(); }
+
 			ImGui::TooltipGeneric(Lang::Addons::CheckForUpdatesHint.Text());
 
 			ImGui::SameLine();

@@ -113,7 +113,8 @@ namespace Raidcore::UI
 		{
 			GW2::EAddonAction running = addon->GetRunningAction();
 
-			bool isChecking = running == GW2::EAddonAction::CheckUpdate || running == GW2::EAddonAction::CheckUpdateScheduled;
+			bool isChecking = running == GW2::EAddonAction::CheckUpdate || running == GW2::EAddonAction::CheckUpdateScheduled
+				|| running == GW2::EAddonAction::CheckAndUpdate;
 			bool isBusy     = isChecking || running == GW2::EAddonAction::Update;
 
 			const char* label = addon->IsUpdateAvailable()

@@ -53,6 +53,7 @@ namespace Raidcore::GW2
 		Uninstall,
 		CheckUpdate,
 		CheckUpdateScheduled,
+		CheckAndUpdate,
 		Update
 	};
 
