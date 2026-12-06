@@ -33,7 +33,7 @@ namespace Raidcore::Engine::Graphics
 	///----------------------------------------------------------------------------------------------------
 	/// CTextureLoader Class
 	///----------------------------------------------------------------------------------------------------
-	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IPresentNotifyHandler
+	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IRenderNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------

@@ -29,16 +29,14 @@ namespace Raidcore::GW2::Hooks
 		this->DataLink      = aDataLink;
 		this->EventApi      = aEventApi;
 
-		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Attach(Engine::Graphics::PRESENT_PRIO_WINDOW);
-		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Attach(Engine::Graphics::RESIZE_PRIO_WINDOW);
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_WINDOW);
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_SHUTDOWN);
 	}
 
 	CGameWindow::~CGameWindow()
 	{
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
-		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Detach();
-		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
 	}
 
 	void CGameWindow::OnPresentNotify()

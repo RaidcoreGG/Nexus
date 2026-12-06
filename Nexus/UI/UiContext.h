@@ -61,8 +61,7 @@ namespace Raidcore::UI
 		, public CUiBinds
 		, public CUiStyle
 		, public Engine::Input::IWndProcNotifyHandler
-		, public Engine::Graphics::IPresentNotifyHandler
-		, public Engine::Graphics::IResizeNotifyHandler
+		, public Engine::Graphics::IRenderNotifyHandler
 		, public GW2::IMumbleIdentityNotifyHandler
 		, public Engine::Input::IInputBindUpdateNotifyHandler
 		, public UI::IFontUpdateNotifyHandler

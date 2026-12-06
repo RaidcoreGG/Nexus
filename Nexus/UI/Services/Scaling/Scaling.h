@@ -25,7 +25,7 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	class CScaling
 		: public GW2::IMumbleIdentityNotifyHandler
-		, public Engine::Graphics::IResizeNotifyHandler
+		, public Engine::Graphics::IRenderNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------

@@ -36,7 +36,7 @@ namespace Raidcore::GW2::Hooks
 	/// CRenderNotifier Class
 	/// 	Source of the present and resize notifications raised by the swap chain detours.
 	///----------------------------------------------------------------------------------------------------
-	class CRenderNotifier : public Engine::Graphics::IPresentNotifier, public Engine::Graphics::IResizeNotifier
+	class CRenderNotifier : public Engine::Graphics::IRenderNotifier
 	{
 		public:
 		void Present()

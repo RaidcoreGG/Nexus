@@ -27,12 +27,12 @@ namespace Raidcore::UI
 		this->MinResolutionScalingFactor = 1.0f;
 
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_SCALING);
-		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Attach(Engine::Graphics::RESIZE_PRIO_SCALING);
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_SCALING);
 	}
 
 	CScaling::~CScaling()
 	{
-		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Detach();
 	}
 

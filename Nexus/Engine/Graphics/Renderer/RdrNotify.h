@@ -14,31 +14,34 @@
 
 namespace Raidcore::Engine::Graphics
 {
-	constexpr int32_t PRESENT_PRIO_WINDOW   = 0;
-	constexpr int32_t PRESENT_PRIO_TEXTURES = 200;
-	constexpr int32_t PRESENT_PRIO_UI       = 300;
-
-	constexpr int32_t RESIZE_PRIO_UI        = 100;
-	constexpr int32_t RESIZE_PRIO_SCALING   = 150;
-	constexpr int32_t RESIZE_PRIO_WINDOW    = 200;
+	constexpr int32_t RENDER_PRIO_SCALING  = 0;
+	constexpr int32_t RENDER_PRIO_WINDOW   = 100;
+	constexpr int32_t RENDER_PRIO_TEXTURES = 200;
+	constexpr int32_t RENDER_PRIO_UI       = 300;
 
 	///----------------------------------------------------------------------------------------------------
-	/// IPresentNotifyHandler Interface
+	/// IRenderNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------
-	class IPresentNotifyHandler : public Engine::INotifyHandler<IPresentNotifyHandler>
+	class IRenderNotifyHandler : public Engine::INotifyHandler<IRenderNotifyHandler>
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// OnPresentNotify:
 		/// 	Called every frame, before the game presents it.
 		///----------------------------------------------------------------------------------------------------
-		virtual void OnPresentNotify() = 0;
+		virtual void OnPresentNotify() {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnResizeNotify:
+		/// 	Called before the back buffers are resized.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) {}
 	};
 
 	///----------------------------------------------------------------------------------------------------
-	/// IPresentNotifier Interface
+	/// IRenderNotifier Interface
 	///----------------------------------------------------------------------------------------------------
-	class IPresentNotifier : public Engine::INotifier<IPresentNotifyHandler>
+	class IRenderNotifier : public Engine::INotifier<IRenderNotifyHandler>
 	{
 		protected:
 		void NotifyPresent()
@@ -48,27 +51,7 @@ namespace Raidcore::Engine::Graphics
 				entry.Subscriber->OnPresentNotify();
 			}
 		}
-	};
 
-	///----------------------------------------------------------------------------------------------------
-	/// IResizeNotifyHandler Interface
-	///----------------------------------------------------------------------------------------------------
-	class IResizeNotifyHandler : public Engine::INotifyHandler<IResizeNotifyHandler>
-	{
-		public:
-		///----------------------------------------------------------------------------------------------------
-		/// OnResizeNotify:
-		/// 	Called before the back buffers are resized.
-		///----------------------------------------------------------------------------------------------------
-		virtual void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) = 0;
-	};
-
-	///----------------------------------------------------------------------------------------------------
-	/// IResizeNotifier Interface
-	///----------------------------------------------------------------------------------------------------
-	class IResizeNotifier : public Engine::INotifier<IResizeNotifyHandler>
-	{
-		protected:
 		void NotifyResize(uint32_t aWidth, uint32_t aHeight)
 		{
 			for (const auto& entry : this->Subscribers())

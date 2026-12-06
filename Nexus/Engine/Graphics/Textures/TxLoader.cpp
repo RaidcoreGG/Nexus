@@ -42,7 +42,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			this->ProcessDownloads(aToken);
 		}};
-		this->Attach(PRESENT_PRIO_TEXTURES);
+		this->Attach(RENDER_PRIO_TEXTURES);
 	}
 
 	CTextureLoader::~CTextureLoader()

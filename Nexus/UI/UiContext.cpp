@@ -82,8 +82,7 @@ namespace Raidcore::UI
 		this->ApplyStyle();
 		this->LoadFonts();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_UI);
-		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Attach(Engine::Graphics::PRESENT_PRIO_UI);
-		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Attach(Engine::Graphics::RESIZE_PRIO_UI);
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_UI);
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_UI);
 		this->INotifyHandler<IInputBindUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
@@ -94,8 +93,7 @@ namespace Raidcore::UI
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<IInputBindUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Detach();
-		this->INotifyHandler<Engine::Graphics::IResizeNotifyHandler>::Detach();
-		this->INotifyHandler<Engine::Graphics::IPresentNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
 
 		ImGui::DestroyContext();

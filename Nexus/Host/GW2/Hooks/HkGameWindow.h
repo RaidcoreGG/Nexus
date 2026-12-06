@@ -23,7 +23,7 @@ namespace Raidcore::GW2::Hooks
 	///----------------------------------------------------------------------------------------------------
 	/// CGameWindow Class
 	///----------------------------------------------------------------------------------------------------
-	class CGameWindow : public Engine::Graphics::IPresentNotifyHandler, public Engine::Graphics::IResizeNotifyHandler, public Engine::Input::IWndProcNotifyHandler
+	class CGameWindow : public Engine::Graphics::IRenderNotifyHandler, public Engine::Input::IWndProcNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
