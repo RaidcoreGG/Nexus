@@ -154,6 +154,7 @@ class CQuickAccess : public virtual IWindow
 	std::map<std::string, ContextItem_t> OrphanedCallbacks;
 
 	float                                Opacity                  = 0.50f;
+	int                                  NativeItems              = 0;
 
 	Texture_t*                           IconNotification1        = nullptr;
 	Texture_t*                           IconNotification2        = nullptr;

@@ -564,8 +564,7 @@
       <AdditionalDependencies>advapi32.lib;crypt32.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MTd.lib;libcrypto64MTd.lib</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
-      <Command>git submodule update --init --remote --recursive
-CALL "$(SolutionDir)Scripts\branch.bat" "$(ProjectDir)src"
+      <Command>CALL "$(SolutionDir)Scripts\branch.bat" "$(ProjectDir)src"
 CALL "$(SolutionDir)Scripts\version.bat" "$(ProjectDir)src"
 CALL "$(SolutionDir)Scripts\remoteurl.bat" "$(ProjectDir)src"</Command>
     </PreBuildEvent>
@@ -602,8 +601,7 @@ CALL "$(SolutionDir)Scripts\remoteurl.bat" "$(ProjectDir)src"</Command>
       <AdditionalDependencies>advapi32.lib;crypt32.lib;gdi32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;ws2_32.lib;libssl64MT.lib;libcrypto64MT.lib</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
-      <Command>git submodule update --init --remote --recursive
-CALL "$(SolutionDir)Scripts\branch.bat" "$(ProjectDir)src"
+      <Command>CALL "$(SolutionDir)Scripts\branch.bat" "$(ProjectDir)src"
 CALL "$(SolutionDir)Scripts\version.bat" "$(ProjectDir)src"
 CALL "$(SolutionDir)Scripts\remoteurl.bat" "$(ProjectDir)src"</Command>
     </PreBuildEvent>

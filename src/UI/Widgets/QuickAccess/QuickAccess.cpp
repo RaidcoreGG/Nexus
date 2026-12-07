@@ -8,6 +8,7 @@
 
 #include "QuickAccess.h"
 
+#include <ctime>
 #include <vector>
 
 #include "ImAnimate/ImAnimate.h"
@@ -21,8 +22,6 @@
 #include "Core/Preferences/PrefContext.h"
 #include "Resources/ResConst.h"
 #include "UI/UIContext.h"
-
-#define GW2_QUICKACCESS_ITEMS 10;
 
 float size = 32.0f;
 
@@ -54,6 +53,14 @@ CQuickAccess::CQuickAccess(CDataLinkApi* aDataLink, CLogApi* aLogger, CInputBind
 	this->Offset.x = settingsCtx->Get<float>(OPT_QAOFFSETX, 0.0f);
 	this->Offset.y = settingsCtx->Get<float>(OPT_QAOFFSETY, 0.0f);
 	this->Visibility = settingsCtx->Get<EQaVisibility>(OPT_QAVISIBILITY, EQaVisibility::AlwaysShow);
+
+	/* 2026-12-08 18:00 CET patch adds a native quick access icon. */
+	std::tm patchTime{};
+	patchTime.tm_year = 2026 - 1900;
+	patchTime.tm_mon = 11;
+	patchTime.tm_mday = 8;
+	patchTime.tm_hour = 17;
+	this->NativeItems = std::time(nullptr) >= _mkgmtime(&patchTime) ? 11 : 10;
 
 	this->EventApi->Subscribe(EV_ADDON_LOADED, CQuickAccess::OnAddonLoaded);
 }
@@ -160,7 +167,7 @@ void CQuickAccess::Render()
 	switch (this->Location)
 	{
 		case EQaPosition::Extend:
-			pos.x += (size * UIRoot::ScalingFactor) * GW2_QUICKACCESS_ITEMS;
+			pos.x += (size * UIRoot::ScalingFactor) * this->NativeItems;
 			break;
 		case EQaPosition::Under:
 			pos.y += size * UIRoot::ScalingFactor;
