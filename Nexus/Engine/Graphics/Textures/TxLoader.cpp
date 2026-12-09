@@ -10,6 +10,7 @@
 
 #include <d3d11.h>
 #include <filesystem>
+#include <vector>
 
 #pragma warning(push, 0)
 #define STB_IMAGE_IMPLEMENTATION
@@ -42,12 +43,19 @@ namespace Raidcore::Engine::Graphics
 		{
 			this->ProcessDownloads(aToken);
 		}};
-		this->Attach(Engine::ADVANCE_PRIO_TEXTURES);
+		this->CreateWorker = Clockwork::Dispatcher<void>{[this](Clockwork::CancellationToken aToken)
+		{
+			this->ProcessCreation(aToken);
+		}};
+
+		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Attach(Engine::ADVANCE_PRIO_TEXTURES);
+		this->INotifyHandler<IWindowNotifyHandler>::Attach(WINDOW_PRIO_TEXTURES);
 	}
 
 	CTextureLoader::~CTextureLoader()
 	{
-		this->Detach();
+		this->INotifyHandler<IWindowNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Detach();
 
 		// TODO: Free textures here. Issue: https://github.com/RaidcoreGG/Nexus/issues/138
 	}
@@ -97,7 +105,21 @@ namespace Raidcore::Engine::Graphics
 				}
 				case ETextureStage::Ready:
 				{
-					this->CreateTexture(it->first, it->second);
+					if (this->IsDeviceReady && !this->IsFreeThreaded)
+					{
+						unsigned char* data = it->second.Data;
+						it->second.Data = nullptr;
+
+						Texture_t* texture = this->CreateResource(it->first, it->second.Width, it->second.Height, data);
+						stbi_image_free(data);
+
+						this->Complete(it->first, texture);
+					}
+					++it;
+					break;
+				}
+				case ETextureStage::Creating:
+				{
 					++it;
 					break;
 				}
@@ -110,10 +132,9 @@ namespace Raidcore::Engine::Graphics
 						it->second.Data = nullptr;
 					}
 
-					/* Only dispatch invalid textures. Created (Done) already were dispatched. */
-					if (it->second.Stage == ETextureStage::INVALID && it->second.Callback)
+					if (it->second.Callback)
 					{
-						this->DispatchTexture(it->first, nullptr, it->second.Callback);
+						this->DispatchTexture(it->first, it->second.Stage == ETextureStage::Done ? it->second.Texture : nullptr, it->second.Callback);
 					}
 
 					it = this->QueuedTextures.erase(it);
@@ -121,6 +142,21 @@ namespace Raidcore::Engine::Graphics
 				}
 			}
 		}
+	}
+
+	void CTextureLoader::OnWindowNotify()
+	{
+		if (this->IsDeviceReady || !this->RenderContext->Device)
+		{
+			return;
+		}
+
+		this->IsFreeThreaded = !(this->RenderContext->Device->GetCreationFlags() & D3D11_CREATE_DEVICE_SINGLETHREADED);
+		this->IsDeviceReady = true;
+
+		this->LogDebug("Device known, creating textures %s.", this->IsFreeThreaded ? "on a worker" : "on the render thread");
+
+		this->RequestCreation();
 	}
 
 	Texture_t* CTextureLoader::Get(const char* aIdentifier)
@@ -212,23 +248,16 @@ namespace Raidcore::Engine::Graphics
 		/* Queue the callback. */
 		this->Enqueue(aIdentifier, aCallback);
 
-		if (!std::filesystem::exists(aFilename))
+		this->QueueDecode(aIdentifier, [this, identifier = std::string(aIdentifier), filename = std::string(aFilename ? aFilename : "")](int* aWidth, int* aHeight) -> unsigned char*
 		{
-			this->LogWarning("File provided does not exist: %s (%s)", aFilename, aIdentifier);
+			if (!std::filesystem::exists(filename))
+			{
+				this->LogWarning("File provided does not exist: %s (%s)", filename.c_str(), identifier.c_str());
+				return nullptr;
+			}
 
-			/* nullptr response on fail */
-			this->DispatchTexture(aIdentifier, nullptr, aCallback);
-			this->Dequeue(aIdentifier);
-
-			return;
-		}
-
-		// Load from disk into a raw RGBA buffer
-		int width = 0;
-		int height = 0;
-		unsigned char* data = stbi_load(aFilename, &width, &height, NULL, 4);
-
-		this->Enqueue(aIdentifier, data, width, height);
+			return stbi_load(filename.c_str(), aWidth, aHeight, NULL, 4);
+		});
 	}
 
 	void CTextureLoader::Load(const char* aIdentifier, unsigned aResourceID, LPCSTR aResourceType, HMODULE aModule, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing)
@@ -267,30 +296,23 @@ namespace Raidcore::Engine::Graphics
 		/* Queue the callback. */
 		this->Enqueue(aIdentifier, aCallback);
 
-		/* Load the texture. */
-		int width = 0;
-		int height = 0;
-		int components = 0;
-		unsigned char* data = nullptr;
-
-		if (!aData.empty())
+		/* Copied, as the caller's memory is only valid for this call. */
+		this->QueueDecode(aIdentifier, [this, identifier = std::string(aIdentifier), bytes = std::vector<uint8_t>(aData.begin(), aData.end())](int* aWidth, int* aHeight) -> unsigned char*
 		{
-			data = stbi_load_from_memory(aData.data(), static_cast<int>(aData.size()), &width, &height, &components, 4);
-		}
+			unsigned char* data = nullptr;
 
-		if (!data)
-		{
-			this->LogDebug("Failed to decode texture from memory (%s)", aIdentifier);
+			if (!bytes.empty())
+			{
+				data = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), aWidth, aHeight, NULL, 4);
+			}
 
-			/* nullptr response on fail */
-			this->DispatchTexture(aIdentifier, nullptr, aCallback);
-			this->Dequeue(aIdentifier);
+			if (!data)
+			{
+				this->LogDebug("Failed to decode texture from memory (%s)", identifier.c_str());
+			}
 
-			return;
-		}
-
-		/* Queue the data. */
-		this->Enqueue(aIdentifier, data, width, height);
+			return data;
+		});
 	}
 
 	std::map<std::string, Texture_t*> CTextureLoader::GetRegistry() const
@@ -401,11 +423,12 @@ namespace Raidcore::Engine::Graphics
 
 		if (std::filesystem::exists(overridepath))
 		{
-			int width = 0;
-			int height = 0;
-			unsigned char* data = stbi_load(overridepath.string().c_str(), &width, &height, NULL, 4);
+			this->Enqueue(aIdentifier, aCallback);
 
-			this->Enqueue(aIdentifier, data, width, height);
+			this->QueueDecode(aIdentifier, [overridepath](int* aWidth, int* aHeight) -> unsigned char*
+			{
+				return stbi_load(overridepath.string().c_str(), aWidth, aHeight, NULL, 4);
+			});
 
 			/* Signal to stop processing. */
 			return true;
@@ -484,28 +507,51 @@ namespace Raidcore::Engine::Graphics
 	{
 		if (!aIdentifier) { return; }
 
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-
-		auto it = this->QueuedTextures.find(aIdentifier);
-
-		if (it != this->QueuedTextures.end())
 		{
-			it->second.Stage = ETextureStage::Ready;
-			it->second.Data   = aData;
-			it->second.Width  = aWidth;
-			it->second.Height = aHeight;
-		}
-		else
-		{
-			QueuedTexture_t entry{};
-			entry.Stage = ETextureStage::Ready;
-			entry.Data = aData;
-			entry.Width = aWidth;
-			entry.Height = aHeight;
-			entry.Time = Core::Time::GetTimestampMs();
+			const std::lock_guard<std::mutex> lock(this->Mutex);
 
-			this->QueuedTextures.emplace(aIdentifier, entry);
+			auto it = this->QueuedTextures.find(aIdentifier);
+
+			if (it != this->QueuedTextures.end())
+			{
+				it->second.Stage = ETextureStage::Ready;
+				it->second.Data   = aData;
+				it->second.Width  = aWidth;
+				it->second.Height = aHeight;
+			}
+			else
+			{
+				QueuedTexture_t entry{};
+				entry.Stage = ETextureStage::Ready;
+				entry.Data = aData;
+				entry.Width = aWidth;
+				entry.Height = aHeight;
+				entry.Time = Core::Time::GetTimestampMs();
+
+				this->QueuedTextures.emplace(aIdentifier, entry);
+			}
 		}
+
+		this->RequestCreation();
+	}
+
+	void CTextureLoader::QueueDecode(const char* aIdentifier, std::function<unsigned char*(int*, int*)> aDecode)
+	{
+		Clockwork::Run<void>(Clockwork::ETaskPriority::Normal, [this, identifier = std::string(aIdentifier), decode = std::move(aDecode)](Clockwork::CancellationToken aToken)
+		{
+			int width = 0;
+			int height = 0;
+			unsigned char* data = decode(&width, &height);
+
+			if (!data)
+			{
+				/* nullptr response on fail */
+				this->Dequeue(identifier.c_str());
+				return;
+			}
+
+			this->Enqueue(identifier.c_str(), data, width, height);
+		});
 	}
 
 	void CTextureLoader::Dequeue(const char* aIdentifier)
@@ -522,18 +568,20 @@ namespace Raidcore::Engine::Graphics
 		}
 	}
 
-	void CTextureLoader::CreateTexture(const std::string& aIdentifier, QueuedTexture_t& aQueuedTexture)
+	Texture_t* CTextureLoader::CreateResource(const std::string& aIdentifier, unsigned aWidth, unsigned aHeight, const unsigned char* aData)
 	{
-		if (this->RenderContext->Device == nullptr || this->RenderContext->DeviceContext == nullptr)
+		assert(this->RenderContext->Device && "Texture created before the device is known.");
+
+		if (!aData || aWidth == 0 || aHeight == 0)
 		{
-			this->LogDebug("RenderContext not ready. Device: %p DeviceContext: %p", this->RenderContext->Device, this->RenderContext->DeviceContext);
-			return;
+			this->LogDebug("No pixel data for texture \"%s\".", aIdentifier.c_str());
+			return nullptr;
 		}
 
 		/* Create texture description. */
 		D3D11_TEXTURE2D_DESC desc{};
-		desc.Width            = aQueuedTexture.Width;
-		desc.Height           = aQueuedTexture.Height;
+		desc.Width            = aWidth;
+		desc.Height           = aHeight;
 		desc.MipLevels        = 1;
 		desc.ArraySize        = 1;
 		desc.Format           = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -544,7 +592,7 @@ namespace Raidcore::Engine::Graphics
 
 		/* Create Texture. */
 		D3D11_SUBRESOURCE_DATA subResource{};
-		subResource.pSysMem          = aQueuedTexture.Data;
+		subResource.pSysMem          = aData;
 		subResource.SysMemPitch      = desc.Width * 4;
 		subResource.SysMemSlicePitch = 0;
 
@@ -553,14 +601,8 @@ namespace Raidcore::Engine::Graphics
 
 		if (!pTexture)
 		{
-			this->LogDebug("pTexture was null");
-			stbi_image_free(aQueuedTexture.Data);
-			aQueuedTexture.Data = nullptr;
-
-			/* Manual dequeue, because of Mutex lock. */
-			aQueuedTexture.Stage = ETextureStage::INVALID;
-
-			return;
+			this->LogDebug("CreateTexture2D failed for texture \"%s\".", aIdentifier.c_str());
+			return nullptr;
 		}
 
 		/* Create SRV. */
@@ -575,23 +617,73 @@ namespace Raidcore::Engine::Graphics
 
 		pTexture->Release();
 
-		Texture_t* result = new Texture_t{
-			aQueuedTexture.Width,
-			aQueuedTexture.Height,
+		return new Texture_t{
+			aWidth,
+			aHeight,
 			srv
 		};
+	}
 
-		this->Registry.emplace(aIdentifier, result);
-
-		this->DispatchTexture(aIdentifier, result, aQueuedTexture.Callback);
-
-		if (aQueuedTexture.Data)
+	void CTextureLoader::Complete(const std::string& aIdentifier, Texture_t* aTexture)
+	{
+		if (aTexture)
 		{
-			stbi_image_free(aQueuedTexture.Data);
-			aQueuedTexture.Data = nullptr;
+			this->Registry.emplace(aIdentifier, aTexture);
 		}
 
-		aQueuedTexture.Stage = ETextureStage::Done;
+		auto it = this->QueuedTextures.find(aIdentifier);
+
+		/* Dropped or invalidated while it was created: registered, but nothing to dispatch to. */
+		if (it == this->QueuedTextures.end() || it->second.Stage == ETextureStage::INVALID)
+		{
+			return;
+		}
+
+		it->second.Texture = aTexture;
+		it->second.Stage   = aTexture ? ETextureStage::Done : ETextureStage::INVALID;
+	}
+
+	void CTextureLoader::ProcessCreation(Clockwork::CancellationToken aToken)
+	{
+		struct Claimed_t
+		{
+			std::string    Identifier;
+			unsigned       Width;
+			unsigned       Height;
+			unsigned char* Data;
+		};
+
+		std::vector<Claimed_t> claimed;
+
+		{
+			const std::lock_guard<std::mutex> lock(this->Mutex);
+
+			for (auto& [id, qtex] : this->QueuedTextures)
+			{
+				if (qtex.Stage != ETextureStage::Ready) { continue; }
+
+				/* Claimed, so a parallel run skips it; the data moves here, so the advance never frees it in use. */
+				qtex.Stage = ETextureStage::Creating;
+				claimed.push_back(Claimed_t{ id, qtex.Width, qtex.Height, qtex.Data });
+				qtex.Data = nullptr;
+			}
+		}
+
+		for (Claimed_t& entry : claimed)
+		{
+			Texture_t* texture = this->CreateResource(entry.Identifier, entry.Width, entry.Height, entry.Data);
+			stbi_image_free(entry.Data);
+
+			const std::lock_guard<std::mutex> lock(this->Mutex);
+			this->Complete(entry.Identifier, texture);
+		}
+	}
+
+	void CTextureLoader::RequestCreation()
+	{
+		if (!this->IsDeviceReady || !this->IsFreeThreaded) { return; }
+
+		this->CreateWorker();
 	}
 
 	void CTextureLoader::DispatchTexture(const std::string& aIdentifier, Texture_t* aTexture, TEXTURES_RECEIVECALLBACK aCallback)

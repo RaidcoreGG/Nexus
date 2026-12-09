@@ -18,15 +18,13 @@
 
 namespace Raidcore::GW2::Hooks
 {
-	CGameWindow::CGameWindow(Engine::Graphics::RenderContext_t* aRenderContext, Engine::CLoader* aLoader, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi)
+	CGameWindow::CGameWindow(Engine::Graphics::RenderContext_t* aRenderContext, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi)
 	{
 		assert(aRenderContext);
-		assert(aLoader);
 		assert(aDataLink);
 		assert(aEventApi);
 
 		this->RenderContext = aRenderContext;
-		this->Loader        = aLoader;
 		this->DataLink      = aDataLink;
 		this->EventApi      = aEventApi;
 
@@ -78,11 +76,8 @@ namespace Raidcore::GW2::Hooks
 
 			Hooks::Target::WndProc = (WNDPROC)SetWindowLongPtr(this->RenderContext->Window.Handle, GWLP_WNDPROC, (LONG_PTR)Hooks::Detour::WndProc);
 
-			/* Before the addons load below: the UI is created on this notification. */
 			this->NotifyWindow();
 		}
-
-		this->Loader->InitDirectoryUpdates();
 	}
 
 	void CGameWindow::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)

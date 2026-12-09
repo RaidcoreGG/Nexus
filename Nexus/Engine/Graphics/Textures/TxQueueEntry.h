@@ -28,5 +28,6 @@ namespace Raidcore::Engine::Graphics
 		unsigned char*           Data;
 		std::string              DownloadURL;
 		TEXTURES_RECEIVECALLBACK Callback;
+		Texture_t*               Texture;   /* Set once created, dispatched on the next advance. */
 	};
 }

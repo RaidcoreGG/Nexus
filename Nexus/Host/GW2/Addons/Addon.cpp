@@ -72,6 +72,7 @@ namespace Raidcore::GW2
 
 		this->ActionQueue = std::make_shared<AddonActionQueue_t>();
 		this->ActionQueue->Owner = this;
+		this->ActionQueue->Dispatcher = ctx->GetAddonDispatcher();
 
 		/* Does the initial enumerate addon interfaces and raises a create event. */
 		this->QueueAction(EAddonAction::Create);
@@ -199,7 +200,7 @@ namespace Raidcore::GW2
 
 		aQueue->IsQueued = true;
 
-		Clockwork::Run<void>(Clockwork::ETaskPriority::Normal, [aQueue](Clockwork::CancellationToken aToken)
+		aQueue->Dispatcher->Dispatch([aQueue]()
 		{
 			CAddon::DrainActions(aQueue);
 		});

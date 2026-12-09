@@ -17,6 +17,7 @@ namespace Raidcore::Engine::Graphics
 	constexpr int32_t RENDER_PRIO_SCALING  = 0;
 	constexpr int32_t RENDER_PRIO_WINDOW   = 100;
 	constexpr int32_t RENDER_PRIO_UI       = 300;
+	constexpr int32_t RENDER_PRIO_ADDONS   = 400;
 
 	///----------------------------------------------------------------------------------------------------
 	/// IRenderNotifyHandler Interface

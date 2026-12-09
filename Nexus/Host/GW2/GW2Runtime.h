@@ -12,6 +12,7 @@
 
 #include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Runtime/Runtime.h"
+#include "Host/GW2/Addons/AddonDispatcher.h"
 #include "Host/GW2/Addons/Config/CfgManager.h"
 #include "Host/GW2/Addons/Library/LibManager.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
@@ -73,6 +74,8 @@ namespace Raidcore::GW2
 		GW2::ArcDPS::CArcApi* GetArcApi();
 
 		GW2::CConfigMgr* GetCfgMgr();
+
+		GW2::CAddonDispatcher* GetAddonDispatcher();
 
 		protected:
 		void Migrate() override;

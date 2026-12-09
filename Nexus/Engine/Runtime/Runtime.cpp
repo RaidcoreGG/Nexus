@@ -80,7 +80,6 @@ namespace Raidcore::Engine
 		/* Before attaching, so every component is subscribed before the game can raise a notification. */
 		this->Registry.Create();
 
-		/* Before attaching, which starts the loader. */
 		this->RegisterAddonTypes(this->GetLoader());
 
 		this->Attach();

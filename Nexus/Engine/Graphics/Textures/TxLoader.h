@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <condition_variable>
 #include <filesystem>
 #include <functional>
@@ -17,6 +18,7 @@
 #include <string>
 #include <windows.h>
 
+#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Runtime/AdvanceNotify.h"
 #include "Services/Resources/PackFile.h"
 #include "Services/Async/Clockwork/Dispatcher.h"
@@ -33,11 +35,12 @@ namespace Raidcore::Engine::Graphics
 	///----------------------------------------------------------------------------------------------------
 	/// CTextureLoader Class
 	///----------------------------------------------------------------------------------------------------
-	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public Engine::IAdvanceNotifyHandler
+	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public Engine::IAdvanceNotifyHandler, public IWindowNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	Queues requests right away and creates textures on a worker once the device is known.
 		/// 	- aGetHttpClient: Returns the uncached shared client for a URL, so shutdown can stop remote downloads.
 		///----------------------------------------------------------------------------------------------------
 		CTextureLoader(
@@ -62,9 +65,16 @@ namespace Raidcore::Engine::Graphics
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnAdvanceNotify:
-		/// 	Processes all currently queued textures.
+		/// 	Dispatches the created textures to their callbacks on the render thread and drops expired
+		/// 	entries. Creates the textures here instead if the device is single-threaded.
 		///----------------------------------------------------------------------------------------------------
 		void OnAdvanceNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnWindowNotify:
+		/// 	Marks the device as known and creates the textures that are ready.
+		///----------------------------------------------------------------------------------------------------
+		void OnWindowNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Get:
@@ -164,6 +174,10 @@ namespace Raidcore::Engine::Graphics
 		std::map<std::string, QueuedTexture_t> QueuedTextures{};
 
 		Clockwork::Dispatcher<void>            TextureWorker{};
+		Clockwork::Dispatcher<void>            CreateWorker{};
+
+		std::atomic<bool>                      IsDeviceReady{ false };
+		bool                                   IsFreeThreaded{ true }; /* Written before IsDeviceReady is set. */
 
 		///----------------------------------------------------------------------------------------------------
 		/// ProcessRequest:
@@ -211,16 +225,43 @@ namespace Raidcore::Engine::Graphics
 		void Enqueue(const char* aIdentifier, unsigned char* aData, int aWidth, int aHeight);
 
 		///----------------------------------------------------------------------------------------------------
+		/// QueueDecode:
+		/// 	Decodes on a worker into RGBA pixels and queues them, or drops the entry if decoding failed,
+		/// 	so the callback runs on the render thread either way.
+		///----------------------------------------------------------------------------------------------------
+		void QueueDecode(const char* aIdentifier, std::function<unsigned char*(int* aWidth, int* aHeight)> aDecode);
+
+		///----------------------------------------------------------------------------------------------------
 		/// Dequeue:
 		/// 	Drops a queue entry.
 		///----------------------------------------------------------------------------------------------------
 		void Dequeue(const char* aIdentifier);
 
 		///----------------------------------------------------------------------------------------------------
-		/// CreateTexture:
-		/// 	Creates a texture and adds it to the registry.
+		/// CreateResource:
+		/// 	Creates the texture and its view on the device. Only uses the device, never the context, so
+		/// 	any thread may call it unless the device is single-threaded. Returns nullptr on failure.
 		///----------------------------------------------------------------------------------------------------
-		void CreateTexture(const std::string& aIdentifier, QueuedTexture_t& aQueuedTexture);
+		Texture_t* CreateResource(const std::string& aIdentifier, unsigned aWidth, unsigned aHeight, const unsigned char* aData);
+
+		///----------------------------------------------------------------------------------------------------
+		/// Complete:
+		/// 	Adds a created texture to the registry and marks the entry for dispatch, or invalid if creation
+		/// 	failed. Requires the mutex.
+		///----------------------------------------------------------------------------------------------------
+		void Complete(const std::string& aIdentifier, Texture_t* aTexture);
+
+		///----------------------------------------------------------------------------------------------------
+		/// ProcessCreation:
+		/// 	Worker function: claims the entries that are ready and creates their textures.
+		///----------------------------------------------------------------------------------------------------
+		void ProcessCreation(Clockwork::CancellationToken aToken);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RequestCreation:
+		/// 	Starts the creation worker, if the device is known and free-threaded.
+		///----------------------------------------------------------------------------------------------------
+		void RequestCreation();
 
 		///----------------------------------------------------------------------------------------------------
 		/// DispatchTexture:

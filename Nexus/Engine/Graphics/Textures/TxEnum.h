@@ -21,6 +21,7 @@ namespace Raidcore::Engine::Graphics
 		Prepare     = 1,
 		Ready       = 2,
 		Done        = 3,
+		Creating    = 4,
 		INVALID     = UINT32_MAX
 	};
 }

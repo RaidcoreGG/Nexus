@@ -33,6 +33,7 @@
 namespace Raidcore::GW2
 {
 	class CAddon;
+	class CAddonDispatcher;
 
 	///----------------------------------------------------------------------------------------------------
 	/// AddonActionQueue_t Struct
@@ -45,6 +46,7 @@ namespace Raidcore::GW2
 		std::condition_variable  ConVar;               /* Signals the end of a drain. */
 		std::queue<EAddonAction> Actions;
 		CAddon*                  Owner      = nullptr; /* nullptr once the addon is destroyed.            */
+		CAddonDispatcher*        Dispatcher = nullptr; /* Dispatches the drain once addons are ready.     */
 		bool                     IsQueued   = false;   /* A drain task is queued or running.               */
 		bool                     IsDraining = false;   /* A drain task is executing actions right now.     */
 	};

@@ -8,10 +8,16 @@
 
 #pragma once
 
+#include <cstdint>
+
 #include "Engine/Notifier/Notifier.h"
 
 namespace Raidcore::Engine::Graphics
 {
+	constexpr int32_t WINDOW_PRIO_UI       = 0;
+	constexpr int32_t WINDOW_PRIO_ADDONS   = 100;
+	constexpr int32_t WINDOW_PRIO_TEXTURES = 200;
+
 	///----------------------------------------------------------------------------------------------------
 	/// IWindowNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------

@@ -117,7 +117,7 @@ namespace Raidcore::GW2
 	CRuntime::CRuntime(HMODULE aModule)
 		: Engine::CRuntime(aModule, CreatePaths(aModule))
 	{
-		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach();
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_UI);
 	}
 
 	CRuntime::~CRuntime()
@@ -135,6 +135,11 @@ namespace Raidcore::GW2
 		aRegistry->Register<GW2::CConfigMgr>([](Engine::CResolver&)
 		{
 			return CreateConfigMgr();
+		});
+
+		aRegistry->Register<GW2::CAddonDispatcher>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CAddonDispatcher>(aResolver.Get<Engine::Graphics::RenderContext_t>());
 		});
 
 		aRegistry->Register<GW2::ArcDPS::CArcApi>([](Engine::CResolver&)
@@ -179,7 +184,6 @@ namespace Raidcore::GW2
 		{
 			return std::make_unique<GW2::Hooks::CGameWindow>(
 				aResolver.Get<Engine::Graphics::RenderContext_t>(),
-				aResolver.Get<Engine::CLoader>(),
 				aResolver.Get<Engine::CDataLinkApi>(),
 				aResolver.Get<Engine::CEventApi>()
 			);
@@ -346,5 +350,10 @@ namespace Raidcore::GW2
 	GW2::CConfigMgr* CRuntime::GetCfgMgr()
 	{
 		return this->GetRegistry()->Get<GW2::CConfigMgr>();
+	}
+
+	GW2::CAddonDispatcher* CRuntime::GetAddonDispatcher()
+	{
+		return this->GetRegistry()->Get<GW2::CAddonDispatcher>();
 	}
 }

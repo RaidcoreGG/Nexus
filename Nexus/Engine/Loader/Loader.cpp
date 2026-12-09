@@ -33,6 +33,8 @@ namespace Raidcore::Engine
 		{
 			std::filesystem::create_directories(aDirectory);
 		}
+
+		this->InitDirectoryUpdates();
 	}
 
 	CLoader::~CLoader()
@@ -44,13 +46,17 @@ namespace Raidcore::Engine
 	{
 		assert(aFactoryFunction);
 
-		const std::lock_guard<std::mutex> lock(this->Mutex);
+		{
+			const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		std::wstring ext = NormalizeExtension(std::move(aExtension));
+			std::wstring ext = NormalizeExtension(std::move(aExtension));
 
-		assert(!this->Factories.contains(ext) && "Addon type already registered.");
+			assert(!this->Factories.contains(ext) && "Addon type already registered.");
 
-		this->Factories[ext] = aFactoryFunction;
+			this->Factories[ext] = aFactoryFunction;
+		}
+
+		this->RequestScan();
 	}
 
 	void CLoader::Shutdown()

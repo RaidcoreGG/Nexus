@@ -140,8 +140,8 @@ namespace Raidcore::Engine
 
 		///----------------------------------------------------------------------------------------------------
 		/// RegisterAddonTypes:
-		/// 	Registers the addon file types with the loader, after the components are created and before
-		/// 	attaching starts the loader.
+		/// 	Registers the addon file types with the loader, after the components are created. Each
+		/// 	registration queues a scan that picks up the files of that type.
 		///----------------------------------------------------------------------------------------------------
 		virtual void RegisterAddonTypes(CLoader* aLoader) = 0;
 

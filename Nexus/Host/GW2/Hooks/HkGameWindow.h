@@ -14,7 +14,6 @@
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
-#include "Engine/Loader/Loader.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
@@ -33,7 +32,7 @@ namespace Raidcore::GW2::Hooks
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CGameWindow(Engine::Graphics::RenderContext_t* aRenderContext, Engine::CLoader* aLoader, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi);
+		CGameWindow(Engine::Graphics::RenderContext_t* aRenderContext, Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -67,7 +66,6 @@ namespace Raidcore::GW2::Hooks
 
 		private:
 		Engine::Graphics::RenderContext_t* RenderContext;
-		Engine::CLoader*                   Loader;
 		Engine::CDataLinkApi*              DataLink;
 		Engine::CEventApi*                 EventApi;
 

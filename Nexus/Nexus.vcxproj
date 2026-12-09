@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Host\GW2\Addons\Addon.cpp" />
+    <ClCompile Include="Host\GW2\Addons\AddonDispatcher.cpp" />
     <ClCompile Include="Host\GW2\Addons\Config\CfgManager.cpp" />
     <ClCompile Include="Host\GW2\Addons\Library\LibAddon.cpp" />
     <ClCompile Include="Host\GW2\Addons\Library\LibManager.cpp" />
@@ -126,6 +127,7 @@
   <ItemGroup>
     <ClInclude Include="Host\GW2\Addons\AddEnum.h" />
     <ClInclude Include="Host\GW2\Addons\Addon.h" />
+    <ClInclude Include="Host\GW2\Addons\AddonDispatcher.h" />
     <ClInclude Include="Host\GW2\Addons\Config\CfgEnum.h" />
     <ClInclude Include="Host\GW2\Addons\Config\CfgManager.h" />
     <ClInclude Include="Host\GW2\Addons\Config\Config.h" />

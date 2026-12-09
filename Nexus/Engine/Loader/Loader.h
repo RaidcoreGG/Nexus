@@ -56,6 +56,7 @@ namespace Raidcore::Engine
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	Starts watching and scanning the directory right away.
 		///----------------------------------------------------------------------------------------------------
 		CLoader(std::filesystem::path aDirectory);
 
@@ -67,8 +68,8 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		/// RegisterType:
 		/// 	Registers the factory creating addons from files with the extension (e.g. L".dll").
-		/// 	Files without a registered extension are ignored. Register before InitDirectoryUpdates.
-		/// 	Registering an extension twice asserts; release builds replace the factory.
+		/// 	Files without a registered extension are ignored; registering queues a scan, which picks up
+		/// 	the files of the new type. Registering an extension twice asserts; release builds replace the factory.
 		///----------------------------------------------------------------------------------------------------
 		void RegisterType(std::wstring aExtension, IADDON_FACTORY aFactoryFunction);
 
@@ -78,13 +79,6 @@ namespace Raidcore::Engine
 		/// 	thereby unloads every addon.
 		///----------------------------------------------------------------------------------------------------
 		void Shutdown();
-
-		///----------------------------------------------------------------------------------------------------
-		/// InitDirectoryUpdates:
-		/// 	Starts the directory watcher and the scan schedule, and queues the initial scan.
-		/// 	Only the first call has an effect.
-		///----------------------------------------------------------------------------------------------------
-		void InitDirectoryUpdates();
 
 		///----------------------------------------------------------------------------------------------------
 		/// NotifyChanges:
@@ -169,6 +163,13 @@ namespace Raidcore::Engine
 		std::unordered_map<std::wstring, IADDON_FACTORY> Factories;
 		std::vector<IAddon*>                             Addons;
 		std::map<std::filesystem::path, LoaderBusyFile_t> BusyFiles;
+
+		///----------------------------------------------------------------------------------------------------
+		/// InitDirectoryUpdates:
+		/// 	Starts the directory watcher and the scan schedule, and queues the initial scan.
+		/// 	Only the first call has an effect.
+		///----------------------------------------------------------------------------------------------------
+		void InitDirectoryUpdates();
 
 		///----------------------------------------------------------------------------------------------------
 		/// DeinitDirectoryUpdates:
