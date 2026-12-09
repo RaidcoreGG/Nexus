@@ -17,7 +17,7 @@
 #include <string>
 #include <windows.h>
 
-#include "Engine/Graphics/Renderer/RdrNotify.h"
+#include "Engine/Runtime/AdvanceNotify.h"
 #include "Services/Resources/PackFile.h"
 #include "Services/Async/Clockwork/Dispatcher.h"
 
@@ -33,7 +33,7 @@ namespace Raidcore::Engine::Graphics
 	///----------------------------------------------------------------------------------------------------
 	/// CTextureLoader Class
 	///----------------------------------------------------------------------------------------------------
-	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IRenderNotifyHandler
+	class CTextureLoader : public Core::ILogChannel, public virtual Engine::IRefCleaner, public Engine::IAdvanceNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -61,16 +61,10 @@ namespace Raidcore::Engine::Graphics
 		void Shutdown();
 
 		///----------------------------------------------------------------------------------------------------
-		/// Advance:
+		/// OnAdvanceNotify:
 		/// 	Processes all currently queued textures.
 		///----------------------------------------------------------------------------------------------------
-		void Advance();
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnPresentNotify:
-		/// 	Advances the queued textures.
-		///----------------------------------------------------------------------------------------------------
-		void OnPresentNotify() override;
+		void OnAdvanceNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Get:

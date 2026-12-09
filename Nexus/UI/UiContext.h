@@ -54,6 +54,7 @@ namespace Raidcore::UI
 		, public Engine::Input::IWndProcNotifyHandler
 		, public Engine::Graphics::IRenderNotifyHandler
 		, public UI::IFontUpdateNotifyHandler
+		, public UI::ILanguageUpdateNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -107,6 +108,18 @@ namespace Raidcore::UI
 		/// 	Applies the default font to ImGui.
 		///----------------------------------------------------------------------------------------------------
 		void OnFontUpdateNotify(const char* aIdentifier, ImFont* aFont) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnFontAtlasUpdateNotify:
+		/// 	Uploads the new atlases, and io.Fonts again if it was replaced.
+		///----------------------------------------------------------------------------------------------------
+		void OnFontAtlasUpdateNotify(UI::EFontsUpdate aUpdate) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnLanguageUpdateNotify:
+		/// 	Gives the font manager the active texts, so their glyphs are built.
+		///----------------------------------------------------------------------------------------------------
+		void OnLanguageUpdateNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// AddFontSet:

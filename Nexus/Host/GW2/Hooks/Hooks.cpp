@@ -15,6 +15,7 @@
 #include <dxgi1_2.h>
 #include <dxgi1_4.h>
 #include <dxgiformat.h>
+#include <mutex>
 #include <windows.h>
 
 #include "Services/Hooking/minhook/mh_hook.h"
@@ -27,6 +28,7 @@
 #include "Host/GW2/Inputs/MouseResetFix.h"
 #include "HkGameWindow.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
+#include "Engine/Runtime/AdvanceNotify.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
 
@@ -39,15 +41,22 @@ namespace Raidcore::GW2::Hooks
 	class CRenderNotifier : public Engine::Graphics::IRenderNotifier
 	{
 		public:
-		void Present(IDXGISwapChain* aSwapChain)
+		///----------------------------------------------------------------------------------------------------
+		/// SwapChain:
+		/// 	Notifies a new swap chain. Separate from the present notification, so components created on it
+		/// 	see the same frame.
+		///----------------------------------------------------------------------------------------------------
+		void SwapChain(IDXGISwapChain* aSwapChain)
 		{
-			/* Separate from the present notification, so components created on it see the same frame. */
-			if (aSwapChain != this->SwapChain)
+			if (aSwapChain != this->CurrentSwapChain)
 			{
-				this->SwapChain = aSwapChain;
+				this->CurrentSwapChain = aSwapChain;
 				this->NotifySwapChain();
 			}
+		}
 
+		void Present()
+		{
 			this->NotifyPresent();
 		}
 
@@ -57,10 +66,28 @@ namespace Raidcore::GW2::Hooks
 		}
 
 		private:
-		IDXGISwapChain* SwapChain = nullptr;
+		IDXGISwapChain* CurrentSwapChain = nullptr;
 	};
 
 	static CRenderNotifier s_RenderNotifier;
+
+	///----------------------------------------------------------------------------------------------------
+	/// CAdvanceNotifier Class
+	/// 	Source of the engine advance, raised once per frame by the present detour.
+	///----------------------------------------------------------------------------------------------------
+	class CAdvanceNotifier : public Engine::IAdvanceNotifier
+	{
+		public:
+		void Advance()
+		{
+			this->NotifyAdvance();
+		}
+	};
+
+	static CAdvanceNotifier s_AdvanceNotifier;
+
+	/* Other swap chains may present on other threads: one frame's advance and present must not interleave with another's. */
+	static std::recursive_mutex s_FrameMutex;
 
 	///----------------------------------------------------------------------------------------------------
 	/// CWndProcNotifier Class
@@ -239,7 +266,13 @@ namespace Raidcore::GW2::Hooks
 			static Engine::Graphics::RenderContext_t* s_RenderContext = s_Context->GetRendererCtx();
 
 			s_RenderContext->SwapChain = pChain;
-			s_RenderNotifier.Present(pChain);
+
+			{
+				const std::lock_guard<std::recursive_mutex> lock(s_FrameMutex);
+				s_RenderNotifier.SwapChain(pChain);
+				s_AdvanceNotifier.Advance();
+				s_RenderNotifier.Present();
+			}
 
 			return Target::DXGIPresent(pChain, SyncInterval, Flags);
 		}
@@ -249,7 +282,10 @@ namespace Raidcore::GW2::Hooks
 			/* The game may resize before its first present. */
 			static CGameWindow* s_GameWindow = GW2::CContext::GetContext()->GetGameWindow();
 
-			s_RenderNotifier.Resize(Width, Height);
+			{
+				const std::lock_guard<std::recursive_mutex> lock(s_FrameMutex);
+				s_RenderNotifier.Resize(Width, Height);
+			}
 
 			return Target::DXGIResizeBuffers(pChain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
 		}

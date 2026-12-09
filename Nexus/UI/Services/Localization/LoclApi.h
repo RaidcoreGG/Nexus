@@ -18,6 +18,7 @@
 #include "Core/Logging/LogChannel.h"
 #include "Services/Preferences/PrefSetting.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
+#include "Engine/Runtime/AdvanceNotify.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "LoclAtlas.h"
 #include "LoclNotify.h"
@@ -30,9 +31,9 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	/// CLocalization Class
 	/// 	Sources: the locale files, then one atlas per addon that set texts, in the order they first did.
-	/// 	A view merges them; it is built on a worker and replaces the current one in Advance when ready.
+	/// 	A view merges them; it is built on a worker and replaces the current one on the next advance when ready.
 	///----------------------------------------------------------------------------------------------------
-	class CLocalization : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IGameLanguageNotifyHandler, public ILanguageUpdateNotifier
+	class CLocalization : public Core::ILogChannel, public virtual Engine::IRefCleaner, public Engine::IAdvanceNotifyHandler, public IGameLanguageNotifyHandler, public ILanguageUpdateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -52,11 +53,11 @@ namespace Raidcore::UI
 		void OnGameLanguageNotify(const char* aLanguage) override;
 
 		///----------------------------------------------------------------------------------------------------
-		/// Advance:
-		/// 	Applies queued changes, swaps in finished files and views and starts the next load or build. UI thread only.
-		/// 	Returns true if the texts changed.
+		/// OnAdvanceNotify:
+		/// 	Applies queued changes, swaps in finished files and views and starts the next load or build.
+		/// 	Notifies the language update if the texts changed.
 		///----------------------------------------------------------------------------------------------------
-		bool Advance();
+		void OnAdvanceNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Translate:
@@ -100,13 +101,13 @@ namespace Raidcore::UI
 		/// GetActiveTexts:
 		/// 	Returns the texts shown in the active language (with their English fallbacks) and every language
 		/// 	display name, e.g. to collect the glyphs the fonts need.
-		/// 	UI thread only; valid until the next Advance that returns true.
+		/// 	UI thread only; valid until the next language update.
 		///----------------------------------------------------------------------------------------------------
 		std::vector<const char*> GetActiveTexts();
 
 		///----------------------------------------------------------------------------------------------------
 		/// CleanupRefs:
-		/// 	Removes the texts set by a module in the address range with the next Advance.
+		/// 	Removes the texts set by a module in the address range with the next advance.
 		/// 	Returns 0: addons cannot remove their texts themselves, so they are no leftover references.
 		///----------------------------------------------------------------------------------------------------
 		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress) override;
@@ -119,7 +120,7 @@ namespace Raidcore::UI
 
 		uint32_t                             ThreadID = 0;
 
-		/* Written from any thread, applied in Advance. */
+		/* Written from any thread, applied on the next advance. */
 		std::mutex                           ChangesMutex;
 		std::vector<LocaleChange_t>          Changes;
 		std::string                          QueuedLanguage;
@@ -132,7 +133,7 @@ namespace Raidcore::UI
 		std::vector<AddonAtlas_t>            AddonAtlases;
 		bool                                 IsViewDirty = false;  /* Files or addon atlases changed, the view must be built again. */
 
-		/* Lookups read CurrentView while a frame is drawn; Advance swaps in NextView before rendering. */
+		/* Lookups read CurrentView while a frame is drawn; the advance swaps in NextView before rendering. */
 		std::shared_ptr<const LocaleView_t>  CurrentView;
 		CTask<LocaleView_t>                  NextView;
 		const LocaleViewLanguage_t*          ActiveLanguage = nullptr;

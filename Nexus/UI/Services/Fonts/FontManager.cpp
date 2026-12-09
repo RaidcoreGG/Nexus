@@ -34,6 +34,8 @@ namespace Raidcore::UI
 		ImGui::GetCurrentContext()->FontSize = storedFontSz;
 
 		this->SetTexts({});
+
+		this->Attach(Engine::ADVANCE_PRIO_FONTS);
 	}
 
 	FontAtlas_t::~FontAtlas_t()
@@ -327,6 +329,8 @@ namespace Raidcore::UI
 
 	CFontManager::~CFontManager()
 	{
+		this->Detach();
+
 		if (this->Build.valid())
 		{
 			this->Build.wait();
@@ -335,13 +339,14 @@ namespace Raidcore::UI
 		this->InvalidateDeviceObjects();
 	}
 
-	EFontsUpdate CFontManager::Advance()
+	void CFontManager::OnAdvanceNotify()
 	{
 		if (this->Build.valid())
 		{
-			if (this->Build.wait_for(std::chrono::seconds(0)) != std::future_status::ready) { return EFontsUpdate::None; }
+			if (this->Build.wait_for(std::chrono::seconds(0)) != std::future_status::ready) { return; }
 
-			return this->Apply(this->Build.get());
+			this->NotifyFontAtlasUpdate(this->Apply(this->Build.get()));
+			return;
 		}
 
 		std::vector<FontPlanFont_t> fonts;
@@ -350,7 +355,7 @@ namespace Raidcore::UI
 		{
 			const std::lock_guard<std::mutex> lock(this->Mutex);
 
-			if (this->IsFontAtlasBuilt) { return EFontsUpdate::None; }
+			if (this->IsFontAtlasBuilt) { return; }
 			this->IsFontAtlasBuilt = true;
 
 			for (const ManagedFont_t& font : this->Registry)
@@ -444,7 +449,6 @@ namespace Raidcore::UI
 		}
 
 		this->Build = std::async(std::launch::async, BuildAtlases, std::move(keys), std::move(toBuild), std::move(fallbacks), std::move(cachePath), std::move(collected));
-		return EFontsUpdate::None;
 	}
 
 	bool CFontManager::IsReady() const
@@ -1001,7 +1005,7 @@ namespace Raidcore::UI
 			{
 				font.Size = aFontSize;
 
-				/* invalidate the font atlas to be rebuilt on Advance */
+				/* invalidate the font atlas to be rebuilt on the next advance */
 				this->IsFontAtlasBuilt = false;
 			}
 		}
@@ -1047,7 +1051,7 @@ namespace Raidcore::UI
 
 		this->Registry.push_back(font);
 
-		/* invalidate the font atlas to be rebuilt on Advance */
+		/* invalidate the font atlas to be rebuilt on the next advance */
 		this->IsFontAtlasBuilt = false;
 	}
 

@@ -16,7 +16,6 @@ namespace Raidcore::Engine::Graphics
 {
 	constexpr int32_t RENDER_PRIO_SCALING  = 0;
 	constexpr int32_t RENDER_PRIO_WINDOW   = 100;
-	constexpr int32_t RENDER_PRIO_TEXTURES = 200;
 	constexpr int32_t RENDER_PRIO_UI       = 300;
 
 	///----------------------------------------------------------------------------------------------------

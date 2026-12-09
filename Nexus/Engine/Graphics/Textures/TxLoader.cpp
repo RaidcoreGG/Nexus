@@ -42,7 +42,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			this->ProcessDownloads(aToken);
 		}};
-		this->Attach(RENDER_PRIO_TEXTURES);
+		this->Attach(Engine::ADVANCE_PRIO_TEXTURES);
 	}
 
 	CTextureLoader::~CTextureLoader()
@@ -69,12 +69,7 @@ namespace Raidcore::Engine::Graphics
 		}
 	}
 
-	void CTextureLoader::OnPresentNotify()
-	{
-		this->Advance();
-	}
-
-	void CTextureLoader::Advance()
+	void CTextureLoader::OnAdvanceNotify()
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 

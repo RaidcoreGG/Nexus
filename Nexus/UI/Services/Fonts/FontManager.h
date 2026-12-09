@@ -25,6 +25,7 @@
 #include "Services/Resources/PackFile.h"
 #include "Services/Preferences/PrefSetting.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
+#include "Engine/Runtime/AdvanceNotify.h"
 #include "FontNotify.h"
 
 namespace Raidcore::UI
@@ -99,19 +100,9 @@ namespace Raidcore::UI
 	};
 
 	///----------------------------------------------------------------------------------------------------
-	/// EFontsUpdate Enumeration
-	///----------------------------------------------------------------------------------------------------
-	enum class EFontsUpdate
-	{
-		None,
-		Atlases,     /* Upload the new atlases with CreateDeviceObjects. */
-		DefaultAtlas /* io.Fonts was replaced, the renderer backend has to upload it again. */
-	};
-
-	///----------------------------------------------------------------------------------------------------
 	/// CFontManager Class
 	///----------------------------------------------------------------------------------------------------
-	class CFontManager : public virtual Engine::IRefCleaner, public Core::ILogChannel, public IFontUpdateNotifier
+	class CFontManager : public virtual Engine::IRefCleaner, public Core::ILogChannel, public Engine::IAdvanceNotifyHandler, public IFontUpdateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -124,17 +115,17 @@ namespace Raidcore::UI
 		~CFontManager();
 
 		///----------------------------------------------------------------------------------------------------
-		/// Advance:
+		/// OnAdvanceNotify:
 		/// 	Starts a rebuild of the font atlases on worker threads if a font changed, and applies a finished
-		/// 	one: swaps the atlases and notifies the callbacks of the fonts that changed and the font update
-		/// 	subscribers. The previous atlases
+		/// 	one: swaps the atlases and notifies the callbacks of the fonts that changed, the font update
+		/// 	subscribers, then the font atlas update. The previous atlases
 		/// 	stay in use until then. Only atlases whose fonts, sizes, glyph ranges or fallbacks changed are built.
 		/// 	Each font gets its own atlas, merged fonts join the atlas of the font before them.
 		/// 	Glyphs: every font gets the glyph set, fonts added through AddFont also the ranges they declare.
 		/// 	The glyph set is the base ranges, the texts of SetTexts and every glyph CollectMissingGlyphs found.
 		/// 	The atlas of FONT_DEFAULT is io.Fonts, uploaded by the renderer backend; the others by CreateDeviceObjects.
 		///----------------------------------------------------------------------------------------------------
-		EFontsUpdate Advance();
+		void OnAdvanceNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsReady:
@@ -145,7 +136,7 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		/// SetTexts:
 		/// 	Sets the texts whose glyphs belong to the glyph set, e.g. the active locale texts. Replaces the
-		/// 	previous texts. Rebuilds the atlases with the next Advance only if the glyph set changed.
+		/// 	previous texts. Rebuilds the atlases on the next advance only if the glyph set changed.
 		/// 	Render thread only.
 		///----------------------------------------------------------------------------------------------------
 		void SetTexts(const std::vector<const char*>& aTexts);
@@ -159,8 +150,8 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// CollectMissingGlyphs:
-		/// 	Adds the glyphs that were drawn as placeholders to the glyph set, they are built with the next
-		/// 	Advance. The set only grows, also across sessions through the glyph cache. Render thread only.
+		/// 	Adds the glyphs that were drawn as placeholders to the glyph set, they are built on the next
+		/// 	advance. The set only grows, also across sessions through the glyph cache. Render thread only.
 		///----------------------------------------------------------------------------------------------------
 		void CollectMissingGlyphs(const ImDrawData* aDrawData);
 
@@ -295,7 +286,7 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// UpdateRanges:
-		/// 	Builds the glyph set and rebuilds the atlases with the next Advance if it changed.
+		/// 	Builds the glyph set and rebuilds the atlases on the next advance if it changed.
 		///----------------------------------------------------------------------------------------------------
 		void UpdateRanges();
 

@@ -91,12 +91,14 @@ namespace Raidcore::UI
 
 		s_Localization = this;
 
-		this->Attach();
+		this->INotifyHandler<IGameLanguageNotifyHandler>::Attach();
+		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Attach(Engine::ADVANCE_PRIO_LOCALIZATION);
 	}
 
 	CLocalization::~CLocalization()
 	{
-		this->Detach();
+		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Detach();
+		this->INotifyHandler<IGameLanguageNotifyHandler>::Detach();
 
 		if (s_Localization == this)
 		{
@@ -106,9 +108,9 @@ namespace Raidcore::UI
 		this->ActiveLanguage = nullptr;
 	}
 
-	bool CLocalization::Advance()
+	void CLocalization::OnAdvanceNotify()
 	{
-		/* Set thread ID. We may only call Advance from the UI thread. */
+		/* Set thread ID. The advance runs on the UI thread. */
 		if (this->ThreadID == 0)
 		{
 			this->ThreadID = GetCurrentThreadId();
@@ -184,8 +186,6 @@ namespace Raidcore::UI
 		{
 			this->NotifyLanguageUpdate();
 		}
-
-		return textsChanged;
 	}
 
 	bool CLocalization::ApplyChanges(std::vector<LocaleChange_t>& aChanges)
@@ -273,7 +273,7 @@ namespace Raidcore::UI
 
 	const char* CLocalization::Translate(const char* aIdentifier, const char* aLanguageIdentifier)
 	{
-		/* Advance swaps the view on the UI thread; ThreadID is set by the first Advance. */
+		/* The advance swaps the view on the UI thread; ThreadID is set by the first advance. */
 		assert((this->ThreadID == 0 || this->ThreadID == GetCurrentThreadId()) && "Translate is UI thread only.");
 
 		if (aIdentifier == nullptr) { return aIdentifier; }

@@ -291,6 +291,7 @@
     <ClInclude Include="Engine\Inputs\RawInput\RiApi.h" />
     <ClInclude Include="Engine\Inputs\RawInput\WndProcNotify.h" />
     <ClInclude Include="Engine\Notifier\Notifier.h" />
+    <ClInclude Include="Engine\Runtime\AdvanceNotify.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Resources\Nexus.rc" />

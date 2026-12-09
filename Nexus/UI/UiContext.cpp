@@ -83,10 +83,12 @@ namespace Raidcore::UI
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_UI);
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_UI);
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
+		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Attach();
 	}
 
 	CUiContext::~CUiContext()
 	{
+		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
@@ -98,21 +100,6 @@ namespace Raidcore::UI
 
 	void CUiContext::OnPresentNotify()
 	{
-		/* preload localization and font changes */
-		if (this->Language.Advance())
-		{
-			this->FontManager.SetTexts(this->Language.GetActiveTexts());
-		}
-		UI::EFontsUpdate fontsUpdate = this->FontManager.Advance();
-		if (fontsUpdate == UI::EFontsUpdate::DefaultAtlas)
-		{
-			this->Backend.InvalidateFontTexture();
-		}
-		if (fontsUpdate != UI::EFontsUpdate::None)
-		{
-			this->Backend.CreateFontDeviceObjects();
-		}
-
 		const std::lock_guard<std::mutex> lock = this->RenderMgr.Lock();
 
 		/* pre-render callbacks */
@@ -181,6 +168,21 @@ namespace Raidcore::UI
 		{
 			ImGui::GetIO().FontDefault = aFont;
 		}
+	}
+
+	void CUiContext::OnFontAtlasUpdateNotify(UI::EFontsUpdate aUpdate)
+	{
+		if (aUpdate == UI::EFontsUpdate::DefaultAtlas)
+		{
+			this->Backend.InvalidateFontTexture();
+		}
+
+		this->Backend.CreateFontDeviceObjects();
+	}
+
+	void CUiContext::OnLanguageUpdateNotify()
+	{
+		this->FontManager.SetTexts(this->Language.GetActiveTexts());
 	}
 
 	UINT CUiContext::OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam)
