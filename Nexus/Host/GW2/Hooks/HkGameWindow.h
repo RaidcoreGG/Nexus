@@ -13,7 +13,6 @@
 
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
-#include "Engine/Inputs/RawInput/WndProcNotify.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
@@ -25,7 +24,6 @@ namespace Raidcore::GW2::Hooks
 	///----------------------------------------------------------------------------------------------------
 	class CGameWindow
 		: public Engine::Graphics::IRenderNotifyHandler
-		, public Engine::Input::IWndProcNotifyHandler
 		, public Engine::Graphics::IWindowNotifier
 	{
 		public:
@@ -57,12 +55,6 @@ namespace Raidcore::GW2::Hooks
 		/// 	Stores the new window size and raises EV_WINDOW_RESIZED.
 		///----------------------------------------------------------------------------------------------------
 		void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) override;
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnWndProcNotify:
-		/// 	Shuts down on WM_DESTROY. Never consumes.
-		///----------------------------------------------------------------------------------------------------
-		UINT OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam) override;
 
 		private:
 		Engine::Graphics::RenderContext_t* RenderContext;

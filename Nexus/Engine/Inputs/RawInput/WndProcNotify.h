@@ -20,7 +20,6 @@ namespace Raidcore::Engine::Input
 	constexpr int32_t WNDPROC_PRIO_INPUTBINDS = 400;
 	constexpr int32_t WNDPROC_PRIO_GAMEBINDS  = 500;
 	constexpr int32_t WNDPROC_PRIO_MOUSEFIX   = 600;
-	constexpr int32_t WNDPROC_PRIO_SHUTDOWN   = 1000;
 
 	///----------------------------------------------------------------------------------------------------
 	/// IWndProcNotifyHandler Interface

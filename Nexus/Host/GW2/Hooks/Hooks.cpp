@@ -240,7 +240,16 @@ namespace Raidcore::GW2::Hooks
 	{
 		LRESULT __stdcall WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		{
-			if (s_WndProcNotifier.WndProc(hWnd, uMsg, wParam, lParam) == NOTIFY_CONSUMED) { return 0; }
+			UINT result = s_WndProcNotifier.WndProc(hWnd, uMsg, wParam, lParam);
+
+			/* Never consumable: the game must tear down, and Nexus must shut down while the device is still valid. */
+			if (uMsg == WM_DESTROY)
+			{
+				Engine::CRuntime::Get()->Shutdown(WM_DESTROY);
+				return CallWindowProcA(Target::WndProc, hWnd, uMsg, wParam, lParam);
+			}
+
+			if (result == NOTIFY_CONSUMED) { return 0; }
 
 			return CallWindowProcA(Target::WndProc, hWnd, uMsg, wParam, lParam);
 		}

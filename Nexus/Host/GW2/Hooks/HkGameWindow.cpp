@@ -12,7 +12,6 @@
 #include <d3d11.h>
 
 #include "Host/GW2/Addons/API/NexusLink.h"
-#include "Engine/Runtime/Runtime.h"
 #include "HkConst.h"
 #include "Hooks.h"
 
@@ -28,14 +27,12 @@ namespace Raidcore::GW2::Hooks
 		this->DataLink      = aDataLink;
 		this->EventApi      = aEventApi;
 
-		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_WINDOW);
-		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_SHUTDOWN);
+		this->Attach(Engine::Graphics::RENDER_PRIO_WINDOW);
 	}
 
 	CGameWindow::~CGameWindow()
 	{
-		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
-		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
+		this->Detach();
 	}
 
 	void CGameWindow::OnPresentNotify()
@@ -100,15 +97,5 @@ namespace Raidcore::GW2::Hooks
 		}
 
 		this->EventApi->Raise(EV_WINDOW_RESIZED);
-	}
-
-	UINT CGameWindow::OnWndProcNotify(HWND& hWnd, UINT& uMsg, WPARAM& wParam, LPARAM& lParam)
-	{
-		if (uMsg == WM_DESTROY)
-		{
-			Engine::CRuntime::Get()->Shutdown(uMsg);
-		}
-
-		return 1;
 	}
 }
