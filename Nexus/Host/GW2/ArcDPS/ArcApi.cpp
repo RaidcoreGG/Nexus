@@ -9,7 +9,7 @@
 #include "ArcApi.h"
 
 #include "ArcExtensionDef.h"
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "Host/GW2/Index/Index.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 
@@ -17,7 +17,7 @@ namespace Raidcore::GW2::ArcDPS
 {
 	static void s_ReceiveExtension(ArcDPS::ExtensionDefRaw_t* aExtensionDef)
 	{
-		GW2::CContext::GetContext()->GetArcApi()->ReceiveExtension(aExtensionDef);
+		GW2::CRuntime::Get()->GetArcApi()->ReceiveExtension(aExtensionDef);
 	}
 
 	CArcApi::~CArcApi()

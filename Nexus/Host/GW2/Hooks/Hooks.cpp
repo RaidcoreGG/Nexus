@@ -20,8 +20,8 @@
 
 #include "Services/Hooking/minhook/mh_hook.h"
 
-#include "Host/GW2/Context.h"
-#include "Host/GW2/Main.h"
+#include "Host/GW2/GW2Runtime.h"
+#include "Engine/Runtime/Runtime.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Core/Logging/LogApi.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
@@ -157,7 +157,7 @@ namespace Raidcore::GW2::Hooks
 		{
 			UnregisterClassA(wc.lpszClassName, wc.hInstance);
 
-			Core::LogCritical(GW2::CH_CORE, "Failed creating temporary window.");
+			Core::LogCritical(Engine::CH_CORE, "Failed creating temporary window.");
 			return;
 		}
 
@@ -188,7 +188,7 @@ namespace Raidcore::GW2::Hooks
 			LPVOID* vtbl1 = swap1 ? *reinterpret_cast<LPVOID**>(swap1) : nullptr;
 			LPVOID* vtbl3 = swap3 ? *reinterpret_cast<LPVOID**>(swap3) : nullptr;
 
-			Core::LogDebug(GW2::CH_CORE, "HOOK BEGIN");
+			Core::LogDebug(Engine::CH_CORE, "HOOK BEGIN");
 
 			/* Create and enable VT hooks. */
 			/* Follow the jump chain to work nicely with various other hooks. */
@@ -213,7 +213,7 @@ namespace Raidcore::GW2::Hooks
 
 			MH_EnableHook(MH_ALL_HOOKS);
 
-			Core::LogDebug(GW2::CH_CORE, "HOOK END");
+			Core::LogDebug(Engine::CH_CORE, "HOOK END");
 
 			/* Release the temporary interfaces. */
 			context->Release();
@@ -222,7 +222,7 @@ namespace Raidcore::GW2::Hooks
 		}
 		else
 		{
-			Core::LogCritical(GW2::CH_CORE, "Failed to create D3D11 device and swapchain.");
+			Core::LogCritical(Engine::CH_CORE, "Failed to create D3D11 device and swapchain.");
 		}
 
 		/* Destroy the temporary window. */
@@ -240,12 +240,12 @@ namespace Raidcore::GW2::Hooks
 	{
 		LRESULT __stdcall WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		{
-			static GW2::CContext* s_Context = GW2::CContext::GetContext();
+			static GW2::CRuntime* s_Runtime = GW2::CRuntime::Get();
 
 			/* Created here, so they are subscribed before the first message is notified. */
-			static Engine::Input::CRawInputApi*   s_RawInputApi   = s_Context->GetRawInputApi();
-			static GW2::CGameBindsApi*  s_GameBindsApi  = s_Context->GetGameBindsApi();
-			static GW2::CMouseResetFix* s_MouseResetFix = s_Context->GetMouseResetFix();
+			static Engine::Input::CRawInputApi*   s_RawInputApi   = s_Runtime->GetRawInputApi();
+			static GW2::CGameBindsApi*  s_GameBindsApi  = s_Runtime->GetGameBindsApi();
+			static GW2::CMouseResetFix* s_MouseResetFix = s_Runtime->GetMouseResetFix();
 
 			if (s_WndProcNotifier.WndProc(hWnd, uMsg, wParam, lParam) == NOTIFY_CONSUMED) { return 0; }
 
@@ -254,16 +254,16 @@ namespace Raidcore::GW2::Hooks
 
 		HRESULT __stdcall DXGIPresent(IDXGISwapChain* pChain, UINT SyncInterval, UINT Flags)
 		{
-			static GW2::CContext* s_Context = GW2::CContext::GetContext();
+			static GW2::CRuntime* s_Runtime = GW2::CRuntime::Get();
 
 			/* Created here, so they are subscribed before the first present is notified. The event router
 			 * and the Mumble reader (it shares the Mumble and NexusLink resources) come before the game
 			 * window, which creates the UI through its window notification and then starts loading addons. */
-			static GW2::CEventRouter* s_EventRouter = s_Context->GetEventRouter();
-			static GW2::CMumbleReader* s_MumbleReader = s_Context->GetMumbleReader();
-			static CGameWindow* s_GameWindow = s_Context->GetGameWindow();
-			static Engine::Graphics::CTextureLoader* s_TextureLoader = s_Context->GetTextureService();
-			static Engine::Graphics::RenderContext_t* s_RenderContext = s_Context->GetRendererCtx();
+			static GW2::CEventRouter* s_EventRouter = s_Runtime->GetEventRouter();
+			static GW2::CMumbleReader* s_MumbleReader = s_Runtime->GetMumbleReader();
+			static CGameWindow* s_GameWindow = s_Runtime->GetGameWindow();
+			static Engine::Graphics::CTextureLoader* s_TextureLoader = s_Runtime->GetTextureService();
+			static Engine::Graphics::RenderContext_t* s_RenderContext = s_Runtime->GetRendererCtx();
 
 			s_RenderContext->SwapChain = pChain;
 
@@ -280,7 +280,7 @@ namespace Raidcore::GW2::Hooks
 		HRESULT __stdcall DXGIResizeBuffers(IDXGISwapChain* pChain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags)
 		{
 			/* The game may resize before its first present. */
-			static CGameWindow* s_GameWindow = GW2::CContext::GetContext()->GetGameWindow();
+			static CGameWindow* s_GameWindow = GW2::CRuntime::Get()->GetGameWindow();
 
 			{
 				const std::lock_guard<std::recursive_mutex> lock(s_FrameMutex);

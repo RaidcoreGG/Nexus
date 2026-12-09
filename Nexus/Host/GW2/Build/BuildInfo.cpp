@@ -10,7 +10,7 @@
 
 #include <mutex>
 
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "Services/Networking/HttpClient.h"
 
 namespace Raidcore::GW2
@@ -27,7 +27,7 @@ namespace Raidcore::GW2
 			return s_GameBuild;
 		}
 
-		Services::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient("http://assetcdn.101.arenanetworks.com", /*disablecache=*/ true);
+		Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient("http://assetcdn.101.arenanetworks.com", /*disablecache=*/ true);
 
 		Services::HttpResponse_t result = client->Get("/latest64/101");
 

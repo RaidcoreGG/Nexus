@@ -10,7 +10,7 @@
 
 #include <windows.h>
 
-#include "Host/GW2/Main.h"
+#include "Engine/Runtime/Runtime.h"
 #include "Proxy.h"
 #include "PxyEnum.h"
 
@@ -21,7 +21,7 @@ static Raidcore::Proxy::ProxyModule_t s_ProxyModule{};
 PROXY HRESULT __stdcall CreateDXGIFactory(REFIID riid, void** ppFactory)
 {
 	s_ProxyModule.Init(PROXY_MODULE_NAME);
-	Raidcore::GW2::Initialize(Raidcore::Proxy::EProxyFunction::DXGI_CreateDXGIFactory);
+	Raidcore::Engine::CRuntime::Get()->Initialize(Raidcore::Proxy::EProxyFunction::DXGI_CreateDXGIFactory);
 
 	static thread_local bool s_InProxyCall = false;
 
@@ -38,7 +38,7 @@ PROXY HRESULT __stdcall CreateDXGIFactory(REFIID riid, void** ppFactory)
 PROXY HRESULT __stdcall CreateDXGIFactory1(REFIID riid, void** ppFactory)
 {
 	s_ProxyModule.Init(PROXY_MODULE_NAME);
-	Raidcore::GW2::Initialize(Raidcore::Proxy::EProxyFunction::DXGI_CreateDXGIFactory1);
+	Raidcore::Engine::CRuntime::Get()->Initialize(Raidcore::Proxy::EProxyFunction::DXGI_CreateDXGIFactory1);
 
 	static thread_local bool s_InProxyCall = false;
 
@@ -55,7 +55,7 @@ PROXY HRESULT __stdcall CreateDXGIFactory1(REFIID riid, void** ppFactory)
 PROXY HRESULT __stdcall CreateDXGIFactory2(UINT Flags, REFIID riid, void** ppFactory)
 {
 	s_ProxyModule.Init(PROXY_MODULE_NAME);
-	Raidcore::GW2::Initialize(Raidcore::Proxy::EProxyFunction::DXGI_CreateDXGIFactory2);
+	Raidcore::Engine::CRuntime::Get()->Initialize(Raidcore::Proxy::EProxyFunction::DXGI_CreateDXGIFactory2);
 
 	static thread_local bool s_InProxyCall = false;
 
@@ -73,7 +73,7 @@ PROXY HRESULT __stdcall CreateDXGIFactory2(UINT Flags, REFIID riid, void** ppFac
 PROXY HRESULT __stdcall DXGIGetDebugInterface1(UINT Flags, REFIID riid, void** ppDebug)
 {
 	s_ProxyModule.Init(PROXY_MODULE_NAME);
-	Raidcore::GW2::Initialize(Raidcore::Proxy::EProxyFunction::DXGI_DXGIGetDebugInterface1);
+	Raidcore::Engine::CRuntime::Get()->Initialize(Raidcore::Proxy::EProxyFunction::DXGI_DXGIGetDebugInterface1);
 
 	static thread_local bool s_InProxyCall = false;
 
@@ -91,7 +91,7 @@ PROXY HRESULT __stdcall DXGIGetDebugInterface1(UINT Flags, REFIID riid, void** p
 PROXY HRESULT __stdcall DXGIDeclareAdapterRemovalSupport()
 {
 	s_ProxyModule.Init(PROXY_MODULE_NAME);
-	Raidcore::GW2::Initialize(Raidcore::Proxy::EProxyFunction::DXGI_DXGIDeclareAdapterRemovalSupport);
+	Raidcore::Engine::CRuntime::Get()->Initialize(Raidcore::Proxy::EProxyFunction::DXGI_DXGIDeclareAdapterRemovalSupport);
 
 	static thread_local bool s_InProxyCall = false;
 

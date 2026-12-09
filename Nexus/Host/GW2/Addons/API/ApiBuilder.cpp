@@ -20,7 +20,7 @@
 #include "ApiV4.h"
 #include "ApiV5.h"
 #include "ApiV6.h"
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
@@ -699,7 +699,7 @@ namespace Raidcore::GW2::API
 	{
 		if (!s_IsInitialized)
 		{
-			GW2::CContext* ctx   = GW2::CContext::GetContext();
+			GW2::CRuntime* ctx   = GW2::CRuntime::Get();
 
 			s_DataLinkApi   = ctx->GetDataLink();
 			s_EventApi      = ctx->GetEventApi();

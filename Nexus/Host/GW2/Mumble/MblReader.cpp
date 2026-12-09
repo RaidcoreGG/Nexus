@@ -16,7 +16,7 @@
 using json = nlohmann::json;
 
 #include "Core/Platform/Common/CmdLine.h"
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "MblExtensions.h"
 
 namespace Raidcore::GW2
@@ -131,7 +131,7 @@ namespace Raidcore::GW2
 
 	void CMumbleReader::AdvanceDerived()
 	{
-		GW2::CContext*        ctx      = GW2::CContext::GetContext();
+		GW2::CRuntime*        ctx      = GW2::CRuntime::Get();
 		Engine::Graphics::RenderContext_t* renderer = ctx->GetRendererCtx();
 
 		bool tickChanged  = this->PreviousTick != this->MumbleLink->UITick;

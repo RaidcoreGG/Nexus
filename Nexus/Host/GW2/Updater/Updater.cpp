@@ -10,7 +10,7 @@
 
 #include <fstream>
 
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Host/GW2/Index/Index.h"
 #include "Core/Platform/Common/Path.h"
@@ -141,7 +141,7 @@ namespace Raidcore::GW2
 	bool CUpdater::FetchRemote()
 	{
 		/* The client is not dependency injected, as we only create it on demand. */
-		Services::CHttpClient* raidcoreapi = GW2::CContext::GetContext()->GetHttpClient("https://api.raidcore.gg");
+		Services::CHttpClient* raidcoreapi = GW2::CRuntime::Get()->GetHttpClient("https://api.raidcore.gg");
 
 		/* Request version info, bypass cache. */
 		Services::HttpResponse_t result = raidcoreapi->Get("/gw2/nexus", "", 0);
@@ -206,7 +206,7 @@ namespace Raidcore::GW2
 
 	bool CUpdater::IsUpdateAvailable()
 	{
-		return this->GetRemoteVersion() > GW2::CContext::GetContext()->GetVersion();
+		return this->GetRemoteVersion() > GW2::CRuntime::Get()->GetVersion();
 	}
 
 	std::string CUpdater::GetChangelog()
@@ -348,7 +348,7 @@ namespace Raidcore::GW2
 
 		if (!aRelease.DownloadURL.empty())
 		{
-			Services::CHttpClient* client = GW2::CContext::GetContext()->GetHttpClient(aRelease.DownloadURL, /*disablecache=*/ true);
+			Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient(aRelease.DownloadURL, /*disablecache=*/ true);
 
 			Services::HttpResponse_t result = client->Download(target, Core::Url::GetEndpoint(aRelease.DownloadURL));
 
@@ -394,7 +394,7 @@ namespace Raidcore::GW2
 			}
 		}
 
-		Services::CHttpClient* githubclient = GW2::CContext::GetContext()->GetHttpClient("https://github.com", /*disablecache=*/ true);
+		Services::CHttpClient* githubclient = GW2::CRuntime::Get()->GetHttpClient("https://github.com", /*disablecache=*/ true);
 
 		Services::HttpResponse_t ghresult = githubclient->Download(
 			GW2::Index(GW2::EPath::NexusDLL_Update),
@@ -493,7 +493,7 @@ namespace Raidcore::GW2
 		bool isFirstCheck = !this->HasChecked;
 		this->HasChecked  = true;
 
-		const Core::Version_t& currentVersion = GW2::CContext::GetContext()->GetVersion();
+		const Core::Version_t& currentVersion = GW2::CRuntime::Get()->GetVersion();
 
 		/* The first client takes the patch mutex at startup and clears the files of the last update. */
 		if (isFirstCheck && this->CreatePatchMutex())

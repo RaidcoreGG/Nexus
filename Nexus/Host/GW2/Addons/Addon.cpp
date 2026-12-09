@@ -17,7 +17,7 @@
 #include "Host/GW2/Addons/AddProvider.h"
 #include "Host/GW2/Addons/API/ApiBuilder.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "Host/GW2/Index/Index.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
 #include "Core/Platform/Common/Path.h"
@@ -65,7 +65,7 @@ namespace Raidcore::GW2
 		this->Location = aLocation;
 		this->MD5 = Core::Crypt::MD5FromFile(aLocation);
 
-		GW2::CContext* ctx = GW2::CContext::GetContext();
+		GW2::CRuntime* ctx = GW2::CRuntime::Get();
 		this->Loader = ctx->GetLoader();
 		this->EventApi = ctx->GetEventApi();
 		this->ConfigMgr = ctx->GetCfgMgr();
@@ -541,7 +541,7 @@ namespace Raidcore::GW2
 
 		this->NotifyAddonState(EAddonStateNotify::Loaded, this->NexusAddonDefV1->Signature);
 		this->EventApi->Raise(EV_ADDON_LOADED, &this->NexusAddonDefV1->Signature);
-		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED, static_cast<void*>(GW2::CContext::GetContext()->GetMumbleReader()->GetMumbleIdentity()));
+		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED, static_cast<void*>(GW2::CRuntime::Get()->GetMumbleReader()->GetMumbleIdentity()));
 
 		this->Config->LastGameBuild = GW2::GetGameBuild();
 		this->Config->LastName = this->NexusAddonDefV1->GetName();
@@ -1398,7 +1398,7 @@ namespace Raidcore::GW2
 
 	bool CAddon::CheckUpdateViaLibrary()
 	{
-		GW2::CContext* context = GW2::CContext::GetContext();
+		GW2::CRuntime* context = GW2::CRuntime::Get();
 
 		Services::CHttpClient* client = context->GetHttpClient("https://api.raidcore.gg");
 
@@ -1492,7 +1492,7 @@ namespace Raidcore::GW2
 	{
 		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
 
-		GW2::CContext* context = GW2::CContext::GetContext();
+		GW2::CRuntime* context = GW2::CRuntime::Get();
 
 		Services::CHttpClient* client = context->GetHttpClient("https://api.github.com");
 
@@ -1583,7 +1583,7 @@ namespace Raidcore::GW2
 	{
 		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
 
-		GW2::CContext* context = GW2::CContext::GetContext();
+		GW2::CRuntime* context = GW2::CRuntime::Get();
 
 		Services::CHttpClient* client = context->GetHttpClient(this->NexusAddonDefV1->GetUpdateLink());
 
@@ -1766,7 +1766,7 @@ namespace Raidcore::GW2
 		/* <GW2>/addons/Nexus/Temp/<filename>_<random>.dll */
 		std::filesystem::path tmpDownload = GW2::Index(GW2::EPath::DIR_TEMP) / (this->Location.stem().string() + std::format("_{:08X}", rand()) + ".dll");
 
-		GW2::CContext* context = GW2::CContext::GetContext();
+		GW2::CRuntime* context = GW2::CRuntime::Get();
 
 		Services::CHttpClient* client = context->GetHttpClient(this->UpdateRemote);
 

@@ -12,7 +12,7 @@
 #include <d3d11.h>
 
 #include "Host/GW2/Addons/API/NexusLink.h"
-#include "Host/GW2/Main.h"
+#include "Engine/Runtime/Runtime.h"
 #include "HkConst.h"
 #include "Hooks.h"
 
@@ -111,7 +111,7 @@ namespace Raidcore::GW2::Hooks
 	{
 		if (uMsg == WM_DESTROY)
 		{
-			GW2::Shutdown(uMsg);
+			Engine::CRuntime::Get()->Shutdown(uMsg);
 		}
 
 		return 1;

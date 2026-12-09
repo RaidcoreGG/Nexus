@@ -12,7 +12,7 @@
 
 #include "Services/Async/Clockwork/Clockwork.h"
 
-#include "Host/GW2/Context.h"
+#include "Host/GW2/GW2Runtime.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 #include "GbConst.h"
 
