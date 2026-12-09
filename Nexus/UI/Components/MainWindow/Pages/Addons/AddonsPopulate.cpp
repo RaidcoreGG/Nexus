@@ -169,7 +169,8 @@ namespace Raidcore::UI
 		{
 			{ GW2::ELibraryClassification::MacroUsage,   this->FilterMacros.Get()       },
 			{ GW2::ELibraryClassification::MemoryAccess, this->FilterMemoryAccess.Get() },
-			{ GW2::ELibraryClassification::GenAIUsage,   this->FilterGenAI.Get()        }
+			{ GW2::ELibraryClassification::GenAIUsage,   this->FilterGenAI.Get()        },
+			{ GW2::ELibraryClassification::Modification, this->FilterModification.Get() }
 		};
 
 		for (auto it = this->Addons.begin(); it != this->Addons.end();)

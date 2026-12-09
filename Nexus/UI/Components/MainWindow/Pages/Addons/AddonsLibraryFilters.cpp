@@ -138,7 +138,8 @@ namespace Raidcore::UI
 		{
 			{ "Macros",       &Lang::Library::BadgeMacros,       &this->FilterMacros       },
 			{ "MemoryAccess", &Lang::Library::BadgeMemoryAccess, &this->FilterMemoryAccess },
-			{ "GenAI",        &Lang::Library::BadgeGenAI,        &this->FilterGenAI        }
+			{ "GenAI",        &Lang::Library::BadgeGenAI,        &this->FilterGenAI        },
+			{ "Modification", &Lang::Library::BadgeModification, &this->FilterModification }
 		};
 
 		for (const ClassificationFilter_t& filter : filters)

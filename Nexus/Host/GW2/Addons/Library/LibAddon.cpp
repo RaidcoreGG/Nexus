@@ -122,6 +122,7 @@ namespace Raidcore::GW2
 			if      (flag == "MacroUsage")   { this->Classification = this->Classification | ELibraryClassification::MacroUsage;   }
 			else if (flag == "MemoryAccess") { this->Classification = this->Classification | ELibraryClassification::MemoryAccess; }
 			else if (flag == "GenAIUsage")   { this->Classification = this->Classification | ELibraryClassification::GenAIUsage;   }
+			else if (flag == "Modification") { this->Classification = this->Classification | ELibraryClassification::Modification; }
 		}
 
 		auto deps = aJson.find("dependencies");

@@ -336,5 +336,6 @@ namespace Raidcore::UI
 		Services::CSetting<EClassificationFilter> FilterMacros      { this->Page == EAddonsPage::Library ? "LibraryFilterMacros"       : "AddonsFilterMacros",       EClassificationFilter::Any, [this](const EClassificationFilter&) { this->IsStale = true; } };
 		Services::CSetting<EClassificationFilter> FilterMemoryAccess{ this->Page == EAddonsPage::Library ? "LibraryFilterMemoryAccess" : "AddonsFilterMemoryAccess", EClassificationFilter::Any, [this](const EClassificationFilter&) { this->IsStale = true; } };
 		Services::CSetting<EClassificationFilter> FilterGenAI       { this->Page == EAddonsPage::Library ? "LibraryFilterGenAI"        : "AddonsFilterGenAI",        EClassificationFilter::Any, [this](const EClassificationFilter&) { this->IsStale = true; } };
+		Services::CSetting<EClassificationFilter> FilterModification{ this->Page == EAddonsPage::Library ? "LibraryFilterModification" : "AddonsFilterModification", EClassificationFilter::Any, [this](const EClassificationFilter&) { this->IsStale = true; } };
 	};
 }

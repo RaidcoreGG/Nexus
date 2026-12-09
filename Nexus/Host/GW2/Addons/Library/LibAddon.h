@@ -29,7 +29,8 @@ namespace Raidcore::GW2
 		None         = 0,
 		MacroUsage   = 1 << 0,
 		MemoryAccess = 1 << 1,
-		GenAIUsage   = 1 << 2
+		GenAIUsage   = 1 << 2,
+		Modification = 1 << 3
 	};
 
 	inline ELibraryClassification operator|(ELibraryClassification aLhs, ELibraryClassification aRhs)

@@ -97,13 +97,14 @@ namespace Raidcore::UI
 	};
 
 	/* The same icons and wording as raidcore.gg. */
-	inline const std::array<ClassificationBadge_t, 3>& GetClassificationBadges()
+	inline const std::array<ClassificationBadge_t, 4>& GetClassificationBadges()
 	{
-		static const std::array<ClassificationBadge_t, 3> s_Badges =
+		static const std::array<ClassificationBadge_t, 4> s_Badges =
 		{{
-			{ GW2::ELibraryClassification::MacroUsage,   ICON_FA_ROBOT,         &Lang::Library::BadgeMacros,       &Lang::Library::MacrosHint       },
-			{ GW2::ELibraryClassification::MemoryAccess, ICON_FA_MEMORY,        &Lang::Library::BadgeMemoryAccess, &Lang::Library::MemoryAccessHint },
-			{ GW2::ELibraryClassification::GenAIUsage,   ICON_FA_HEXAGON_NODES, &Lang::Library::BadgeGenAI,        &Lang::Library::GenAIHint        }
+			{ GW2::ELibraryClassification::MacroUsage,   ICON_FA_ROBOT,              &Lang::Library::BadgeMacros,       &Lang::Library::MacrosHint       },
+			{ GW2::ELibraryClassification::MemoryAccess, ICON_FA_MEMORY,             &Lang::Library::BadgeMemoryAccess, &Lang::Library::MemoryAccessHint },
+			{ GW2::ELibraryClassification::GenAIUsage,   ICON_FA_HEXAGON_NODES,      &Lang::Library::BadgeGenAI,        &Lang::Library::GenAIHint        },
+			{ GW2::ELibraryClassification::Modification, ICON_FA_SCREWDRIVER_WRENCH, &Lang::Library::BadgeModification, &Lang::Library::ModificationHint }
 		}};
 
 		return s_Badges;
