@@ -17,6 +17,7 @@
 #include "Core/Platform/Common/File.h"
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
 #include "Host/GW2/Addons/Addon.h"
+#include "Host/GW2/Addons/Library/LibManager.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Context.h"
 #include "Host/GW2/Hooks/HkCrashFilter.h"
@@ -165,6 +166,11 @@ namespace Raidcore::GW2
 			libmgr->AddSource("https://api.raidcore.gg/gw2/addons");
 			libmgr->SetCategorySource("https://api.raidcore.gg/gw2/addons/categories");
 			libmgr->Update();
+
+			Clockwork::Schedule(GW2::LIBRARY_REFRESH_INTERVAL, [libmgr](Clockwork::CancellationToken aToken)
+			{
+				libmgr->Update();
+			}, std::chrono::steady_clock::now() + GW2::LIBRARY_REFRESH_INTERVAL);
 		});
 
 		/* Prefetch game build. */

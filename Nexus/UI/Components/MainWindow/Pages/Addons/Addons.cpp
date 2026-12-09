@@ -63,6 +63,7 @@ namespace Raidcore::UI
 		this->IconGlyph = aPage == EAddonsPage::Library ? ICON_FA_BOX_OPEN : ICON_FA_PUZZLE_PIECE;
 
 		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach(GW2::ADDONSTATE_PRIO_ADDONSWINDOW);
+		this->INotifyHandler<GW2::ILibraryUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<Engine::Input::IInputBindUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Attach();
 	}
@@ -71,7 +72,13 @@ namespace Raidcore::UI
 	{
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Input::IInputBindUpdateNotifyHandler>::Detach();
+		this->INotifyHandler<GW2::ILibraryUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Detach();
+	}
+
+	void CAddonsPage::OnLibraryUpdateNotify()
+	{
+		this->IsStale = true;
 	}
 
 	void CAddonsPage::OnInputBindUpdateNotify()

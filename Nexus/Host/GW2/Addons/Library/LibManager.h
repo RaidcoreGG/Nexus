@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -18,13 +19,18 @@
 #include "Core/Logging/LogChannel.h"
 #include "Services/Networking/HttpClient.h"
 #include "LibAddon.h"
+#include "LibNotify.h"
 
 namespace Raidcore::GW2
 {
+	constexpr std::chrono::minutes LIBRARY_REFRESH_INTERVAL{ 30 };
+
 	///----------------------------------------------------------------------------------------------------
 	/// CLibraryMgr Class
 	///----------------------------------------------------------------------------------------------------
-	class CLibraryMgr : public Core::ILogChannel
+	class CLibraryMgr
+		: public Core::ILogChannel
+		, public ILibraryUpdateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------

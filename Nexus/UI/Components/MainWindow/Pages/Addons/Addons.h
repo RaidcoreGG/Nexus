@@ -20,6 +20,7 @@
 
 #include "Services/Preferences/PrefSetting.h"
 #include "Host/GW2/Addons/AddNotify.h"
+#include "Host/GW2/Addons/Library/LibNotify.h"
 #include "Engine/Inputs/InputBinds/IbNotify.h"
 #include "UI/Services/Alerts/AlertNotify.h"
 #include "UI/Services/Localization/LoclNotify.h"
@@ -121,6 +122,7 @@ namespace Raidcore::UI
 	class CAddonsPage
 		: public UI::IPage
 		, public GW2::IAddonStateNotifyHandler
+		, public GW2::ILibraryUpdateNotifyHandler
 		, public Engine::Input::IInputBindUpdateNotifyHandler
 		, public UI::ILanguageUpdateNotifyHandler
 		, public UI::IAlertNotifier
@@ -142,6 +144,8 @@ namespace Raidcore::UI
 		void OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature) override;
 
 		void OnAddonCheckedAndUpdated(uint32_t aSignature, bool aIsUpdated) override;
+
+		void OnLibraryUpdateNotify() override;
 
 		void OnInputBindUpdateNotify() override;
 

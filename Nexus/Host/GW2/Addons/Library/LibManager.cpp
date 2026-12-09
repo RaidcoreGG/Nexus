@@ -99,9 +99,13 @@ namespace Raidcore::GW2
 			}
 		}
 
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-		this->Addons     = std::move(addons);
-		this->Categories = std::move(categories);
+		{
+			const std::lock_guard<std::mutex> lock(this->Mutex);
+			this->Addons     = std::move(addons);
+			this->Categories = std::move(categories);
+		}
+
+		this->NotifyLibraryUpdate();
 	}
 
 	void CLibraryMgr::AddSource(std::string aURL)

@@ -129,6 +129,7 @@
     <ClInclude Include="Host\GW2\Addons\Definitions\DefEnum.h" />
     <ClInclude Include="Host\GW2\Addons\Library\LibAddon.h" />
     <ClInclude Include="Host\GW2\Addons\Library\LibManager.h" />
+    <ClInclude Include="Host\GW2\Addons\Library\LibNotify.h" />
     <ClInclude Include="Host\GW2\Context.h" />
     <ClInclude Include="Host\GW2\Hooks\HkConst.h" />
     <ClInclude Include="Host\GW2\Hooks\HkCrashFilter.h" />
