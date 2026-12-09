@@ -68,13 +68,19 @@ namespace Raidcore::GW2::Hooks
 		/* The game may never resize after creating its swap chain (e.g. under Wine), so the size has to be known now. */
 		this->SetSize(swapChainDesc.BufferDesc.Width, swapChainDesc.BufferDesc.Height);
 
-		/* Before the addons load below: the UI is created on this notification. */
 		if (previous != this->RenderContext->Window.Handle)
 		{
+			/* Hooking the same window again would store the detour as the original, so every message recurses. */
+			if (previous && Hooks::Target::WndProc && IsWindow(previous))
+			{
+				SetWindowLongPtr(previous, GWLP_WNDPROC, (LONG_PTR)Hooks::Target::WndProc);
+			}
+
+			Hooks::Target::WndProc = (WNDPROC)SetWindowLongPtr(this->RenderContext->Window.Handle, GWLP_WNDPROC, (LONG_PTR)Hooks::Detour::WndProc);
+
+			/* Before the addons load below: the UI is created on this notification. */
 			this->NotifyWindow();
 		}
-
-		Hooks::Target::WndProc = (WNDPROC)SetWindowLongPtr(this->RenderContext->Window.Handle, GWLP_WNDPROC, (LONG_PTR)Hooks::Detour::WndProc);
 
 		this->Loader->InitDirectoryUpdates();
 	}

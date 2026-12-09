@@ -48,8 +48,8 @@ namespace Raidcore::GW2::Hooks
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnSwapChainNotify:
-		/// 	Stores the window, device and size of the game's swap chain, notifies the window and takes over
-		/// 	the window procedure.
+		/// 	Stores the window, device and size of the game's swap chain. On a new window, takes over its
+		/// 	window procedure (restoring the previous window's) and notifies the window.
 		///----------------------------------------------------------------------------------------------------
 		void OnSwapChainNotify() override;
 
