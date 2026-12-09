@@ -163,6 +163,11 @@ namespace Raidcore::UI
 		}
 	}
 
+	void CUiContext::OnSwapChainNotify()
+	{
+		this->Backend.ReleaseRenderTarget();
+	}
+
 	void CUiContext::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)
 	{
 		this->Backend.ReleaseRenderTarget();

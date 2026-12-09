@@ -91,6 +91,12 @@ namespace Raidcore::UI
 		void OnPresentNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
+		/// OnSwapChainNotify:
+		/// 	Releases the render target of the previous swap chain.
+		///----------------------------------------------------------------------------------------------------
+		void OnSwapChainNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
 		/// OnResizeNotify:
 		/// 	Releases the render target before the buffers are resized.
 		///----------------------------------------------------------------------------------------------------
