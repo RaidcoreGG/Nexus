@@ -353,6 +353,11 @@ namespace Raidcore::Core::Windows
 	CCrashHandler::~CCrashHandler()
 	{
 		this->SetFilter(this->PrevFilter);
+
+		if (s_CrashHandler == this)
+		{
+			s_CrashHandler = nullptr;
+		}
 	}
 
 	LPTOP_LEVEL_EXCEPTION_FILTER CCrashHandler::OnFilterReplaced(LPTOP_LEVEL_EXCEPTION_FILTER aFilter)
@@ -376,6 +381,12 @@ namespace Raidcore::Core::Windows
 
 	/*static*/ LONG WINAPI CCrashHandler::OnUnhandledException(EXCEPTION_POINTERS* aExcPointers)
 	{
+		/* A filter set while ours was installed may still chain to it after the handler is gone. */
+		if (!s_CrashHandler)
+		{
+			return EXCEPTION_CONTINUE_SEARCH;
+		}
+
 		/* Read before any call below overwrites them. */
 		DWORD lastError = ::GetLastError();
 		int   lastErrno = errno;

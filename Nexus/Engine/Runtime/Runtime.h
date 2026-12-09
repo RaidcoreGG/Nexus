@@ -10,9 +10,7 @@
 
 #include <windows.h>
 #include <filesystem>
-#include <map>
 #include <memory>
-#include <mutex>
 #include <string>
 
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
@@ -24,6 +22,8 @@
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Loader/Loader.h"
+#include "Engine/Networking/HttpClientPool.h"
+#include "Engine/Runtime/ComponentRegistry.h"
 #include "Proxy/PxyEnum.h"
 #include "Services/Networking/HttpClient.h"
 
@@ -86,10 +86,10 @@ namespace Raidcore::Engine
 		void Shutdown(unsigned int aReason);
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnProcessDetach:
-		/// 	Called on DLL_PROCESS_DETACH after Shutdown.
+		/// GetRegistry:
+		/// 	Returns the component registry: created in Initialize before Attach, destroyed in Shutdown.
 		///----------------------------------------------------------------------------------------------------
-		virtual void OnProcessDetach() {}
+		CComponentRegistry* GetRegistry();
 
 		Core::Version_t const& GetVersion();
 
@@ -133,8 +133,15 @@ namespace Raidcore::Engine
 		virtual void Migrate() {}
 
 		///----------------------------------------------------------------------------------------------------
+		/// RegisterComponents:
+		/// 	Registers the game's components, after the engine's and before they are created.
+		///----------------------------------------------------------------------------------------------------
+		virtual void RegisterComponents(CComponentRegistry* aRegistry) {}
+
+		///----------------------------------------------------------------------------------------------------
 		/// RegisterAddonTypes:
-		/// 	Registers the addon file types with the loader, before the hooks start it.
+		/// 	Registers the addon file types with the loader, after the components are created and before
+		/// 	attaching starts the loader.
 		///----------------------------------------------------------------------------------------------------
 		virtual void RegisterAddonTypes(CLoader* aLoader) = 0;
 
@@ -171,6 +178,12 @@ namespace Raidcore::Engine
 		virtual void DestroyUi() {}
 
 		private:
+		///----------------------------------------------------------------------------------------------------
+		/// RegisterEngineComponents:
+		/// 	Registers the game-agnostic components.
+		///----------------------------------------------------------------------------------------------------
+		void RegisterEngineComponents();
+
 		HMODULE                                       Module        = nullptr;
 		DWORD                                         ModuleSize    = 0;
 		RuntimePaths_t                                Paths;
@@ -179,8 +192,6 @@ namespace Raidcore::Engine
 		bool                                          IsInitialized  = false;
 		unsigned int                                  ShutdownReason = 0;
 
-		std::mutex                                    HttpClientMutex;
-		std::map<std::string, Services::CHttpClient*> HttpClients;
-		bool                                          IsHttpStopped = false;
+		CComponentRegistry                            Registry;
 	};
 }

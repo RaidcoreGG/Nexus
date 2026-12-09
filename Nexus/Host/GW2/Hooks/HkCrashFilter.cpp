@@ -48,12 +48,4 @@ namespace Raidcore::GW2::Hooks
 
 		s_Target = target;
 	}
-
-	void ReattachCrashFilter()
-	{
-		if (s_Target)
-		{
-			MH_EnableHook(s_Target);
-		}
-	}
 }

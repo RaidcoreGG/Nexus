@@ -38,8 +38,6 @@ namespace Raidcore::GW2
 		CRuntime(HMODULE aModule);
 		~CRuntime() override;
 
-		void OnProcessDetach() override;
-
 		GW2::CEventRouter* GetEventRouter();
 
 		GW2::CLibraryMgr* GetAddonLibrary();
@@ -79,6 +77,8 @@ namespace Raidcore::GW2
 		protected:
 		void Migrate() override;
 
+		void RegisterComponents(Engine::CComponentRegistry* aRegistry) override;
+
 		void RegisterAddonTypes(Engine::CLoader* aLoader) override;
 
 		///----------------------------------------------------------------------------------------------------
@@ -91,7 +91,7 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// Detach:
-		/// 	Disables every hook and reattaches the crash filter.
+		/// 	Disables every hook and restores the window procedure.
 		///----------------------------------------------------------------------------------------------------
 		void Detach() override;
 

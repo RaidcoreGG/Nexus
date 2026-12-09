@@ -17,6 +17,8 @@
     <ClCompile Include="Host\GW2\Addons\Library\LibManager.cpp" />
     <ClCompile Include="Host\GW2\GW2Runtime.cpp" />
     <ClCompile Include="Engine\Runtime\Runtime.cpp" />
+    <ClCompile Include="Engine\Networking\HttpClientPool.cpp" />
+    <ClCompile Include="Engine\Runtime\ComponentRegistry.cpp" />
     <ClCompile Include="Host\GW2\Hooks\Hooks.cpp" />
     <ClCompile Include="Host\GW2\Events\EvtRouter.cpp" />
     <ClCompile Include="Host\GW2\Hooks\HkCrashFilter.cpp" />
@@ -133,6 +135,8 @@
     <ClInclude Include="Host\GW2\Addons\Library\LibNotify.h" />
     <ClInclude Include="Host\GW2\GW2Runtime.h" />
     <ClInclude Include="Engine\Runtime\Runtime.h" />
+    <ClInclude Include="Engine\Networking\HttpClientPool.h" />
+    <ClInclude Include="Engine\Runtime\ComponentRegistry.h" />
     <ClInclude Include="Host\GW2\Hooks\HkConst.h" />
     <ClInclude Include="Host\GW2\Hooks\HkCrashFilter.h" />
     <ClInclude Include="Host\GW2\Hooks\Hooks.h" />

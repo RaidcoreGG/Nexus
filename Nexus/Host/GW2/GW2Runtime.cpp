@@ -60,6 +60,55 @@ namespace Raidcore::GW2
 		return paths;
 	}
 
+	///----------------------------------------------------------------------------------------------------
+	/// CreateConfigMgr:
+	/// 	Creates the addon config manager; -ggaddons selects a custom config or a whitelist.
+	///----------------------------------------------------------------------------------------------------
+	static std::unique_ptr<GW2::CConfigMgr> CreateConfigMgr()
+	{
+		std::filesystem::path cfgpath      = GW2::Index(GW2::EPath::AddonConfigDefault);
+		std::vector<uint32_t> cfgwhitelist = {};
+
+		if (Core::CmdLine::HasArgument("-ggaddons"))
+		{
+			std::vector<std::string> idList = Core::Str::Split(Core::CmdLine::GetArgumentValue("-ggaddons"), ",");
+
+			/* If only one entry and it ends with ".json" it's a custom config. */
+			if (idList.size() == 1 && Core::HasExtension(idList[0], ".json"))
+			{
+				cfgpath = idList[0];
+			}
+			else
+			{
+				for (std::string addonsig : idList)
+				{
+					try
+					{
+						/* 64-bit parse accepts both negative decimal (legacy signed input) and unsigned hex. */
+						long long sig = std::stoll(addonsig, nullptr, 0);
+
+						if (sig < INT32_MIN || sig > UINT32_MAX)
+						{
+							throw std::out_of_range("signature exceeds 32 bits");
+						}
+
+						cfgwhitelist.push_back(static_cast<uint32_t>(sig));
+					}
+					catch (const std::invalid_argument& e)
+					{
+						Core::LogTrace("Loader", "Invalid argument(-ggaddons) : %s (exc: %s)", addonsig.c_str(), e.what());
+					}
+					catch (const std::out_of_range& e)
+					{
+						Core::LogTrace("Loader", "Out of range (-ggaddons): %s (exc: %s)", addonsig.c_str(), e.what());
+					}
+				}
+			}
+		}
+
+		return std::make_unique<GW2::CConfigMgr>(cfgpath, cfgwhitelist);
+	}
+
 	CRuntime* CRuntime::Get()
 	{
 		return static_cast<CRuntime*>(Engine::CRuntime::Get());
@@ -76,19 +125,71 @@ namespace Raidcore::GW2
 		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Detach();
 	}
 
-	void CRuntime::OnProcessDetach()
-	{
-		/* If we have the window handle and we have an original (target) wndproc. */
-		if (this->GetRendererCtx()->Window.Handle && GW2::Hooks::Target::WndProc)
-		{
-			/* Reset wndproc back to the original target. */
-			SetWindowLongPtr(this->GetRendererCtx()->Window.Handle, GWLP_WNDPROC, (LONG_PTR)GW2::Hooks::Target::WndProc);
-		}
-	}
-
 	void CRuntime::Migrate()
 	{
 		Migrations::Run();
+	}
+
+	void CRuntime::RegisterComponents(Engine::CComponentRegistry* aRegistry)
+	{
+		aRegistry->Register<GW2::CConfigMgr>([](Engine::CResolver&)
+		{
+			return CreateConfigMgr();
+		});
+
+		aRegistry->Register<GW2::ArcDPS::CArcApi>([](Engine::CResolver&)
+		{
+			return std::make_unique<GW2::ArcDPS::CArcApi>();
+		});
+
+		aRegistry->Register<GW2::CLibraryMgr>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CLibraryMgr>(aResolver.Get<Engine::CLoader>());
+		});
+
+		aRegistry->Register<GW2::CGameBindsApi>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CGameBindsApi>(
+				aResolver.Get<Engine::Input::CRawInputApi>(),
+				aResolver.Get<Engine::Graphics::RenderContext_t>(),
+				GW2::Index(GW2::EPath::GameBinds)
+			);
+		});
+
+		aRegistry->Register<GW2::CMouseResetFix>([](Engine::CResolver&)
+		{
+			return std::make_unique<GW2::CMouseResetFix>();
+		});
+
+		aRegistry->Register<GW2::CEventRouter>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CEventRouter>(aResolver.Get<Engine::CEventApi>());
+		});
+
+		/* Shares the Mumble and NexusLink resources before addons load. */
+		aRegistry->Register<GW2::CMumbleReader>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CMumbleReader>(
+				aResolver.Get<Engine::CDataLinkApi>(),
+				aResolver.Get<Engine::CEventApi>()
+			);
+		});
+
+		aRegistry->Register<GW2::Hooks::CGameWindow>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::Hooks::CGameWindow>(
+				aResolver.Get<Engine::Graphics::RenderContext_t>(),
+				aResolver.Get<Engine::CLoader>(),
+				aResolver.Get<Engine::CDataLinkApi>(),
+				aResolver.Get<Engine::CEventApi>()
+			);
+		});
+
+		/* Created with the runtime, so it can lock this instance and update. */
+		aRegistry->Register<GW2::CUpdater>([](Engine::CResolver&)
+		{
+			return std::make_unique<GW2::CUpdater>();
+		});
 	}
 
 	void CRuntime::RegisterAddonTypes(Engine::CLoader* aLoader)
@@ -105,9 +206,6 @@ namespace Raidcore::GW2
 
 	void CRuntime::OnStart()
 	{
-		/* Created here so it can lock this instance and update. */
-		this->GetSelfUpdater();
-
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [](Clockwork::CancellationToken aToken)
 		{
 			std::span<const uint8_t> notices = Resources::ThirdPartyNotices.GetBytes();
@@ -146,11 +244,13 @@ namespace Raidcore::GW2
 
 	void CRuntime::Detach()
 	{
-		/* Disabled, not uninitialized: the render thread may still be inside a hook. */
+		/* Disabled, not removed: a thread still inside a detour returns through its trampoline. */
 		MH_DisableHook(MH_ALL_HOOKS);
 
-		/* Addons unloading next may still crash or reset the crash filter. */
-		GW2::Hooks::ReattachCrashFilter();
+		if (this->GetRendererCtx()->Window.Handle && GW2::Hooks::Target::WndProc)
+		{
+			SetWindowLongPtr(this->GetRendererCtx()->Window.Handle, GWLP_WNDPROC, (LONG_PTR)GW2::Hooks::Target::WndProc);
+		}
 	}
 
 	void CRuntime::OnBeforeUnload()
@@ -160,45 +260,27 @@ namespace Raidcore::GW2
 
 	GW2::CEventRouter* CRuntime::GetEventRouter()
 	{
-		static GW2::CEventRouter s_EventRouter = GW2::CEventRouter(
-			this->GetEventApi()
-		);
-		return &s_EventRouter;
+		return this->GetRegistry()->Get<GW2::CEventRouter>();
 	}
 
 	GW2::CLibraryMgr* CRuntime::GetAddonLibrary()
 	{
-		static GW2::CLibraryMgr s_LibraryMgr = GW2::CLibraryMgr(
-			this->GetLoader()
-		);
-		return &s_LibraryMgr;
+		return this->GetRegistry()->Get<GW2::CLibraryMgr>();
 	}
 
 	GW2::CGameBindsApi* CRuntime::GetGameBindsApi()
 	{
-		static GW2::CGameBindsApi s_GameBindsApi = GW2::CGameBindsApi(
-			this->GetRawInputApi(),
-			this->GetRendererCtx(),
-			GW2::Index(GW2::EPath::GameBinds)
-		);
-		return &s_GameBindsApi;
+		return this->GetRegistry()->Get<GW2::CGameBindsApi>();
 	}
 
 	GW2::CMouseResetFix* CRuntime::GetMouseResetFix()
 	{
-		static GW2::CMouseResetFix s_MouseResetFix = GW2::CMouseResetFix();
-		return &s_MouseResetFix;
+		return this->GetRegistry()->Get<GW2::CMouseResetFix>();
 	}
 
 	GW2::Hooks::CGameWindow* CRuntime::GetGameWindow()
 	{
-		static GW2::Hooks::CGameWindow s_GameWindow = GW2::Hooks::CGameWindow(
-			this->GetRendererCtx(),
-			this->GetLoader(),
-			this->GetDataLink(),
-			this->GetEventApi()
-		);
-		return &s_GameWindow;
+		return this->GetRegistry()->Get<GW2::Hooks::CGameWindow>();
 	}
 
 	UI::CUiContext* CRuntime::GetUIContext()
@@ -248,74 +330,21 @@ namespace Raidcore::GW2
 
 	GW2::CMumbleReader* CRuntime::GetMumbleReader()
 	{
-		static GW2::CMumbleReader s_MumbleReader = GW2::CMumbleReader(
-			this->GetDataLink(),
-			this->GetEventApi()
-		);
-		return &s_MumbleReader;
+		return this->GetRegistry()->Get<GW2::CMumbleReader>();
 	}
 
 	GW2::CUpdater* CRuntime::GetSelfUpdater()
 	{
-		static GW2::CUpdater s_SelfUpdater = GW2::CUpdater();
-		return &s_SelfUpdater;
+		return this->GetRegistry()->Get<GW2::CUpdater>();
 	}
 
 	GW2::ArcDPS::CArcApi* CRuntime::GetArcApi()
 	{
-		static GW2::ArcDPS::CArcApi s_ArcApi = GW2::ArcDPS::CArcApi();
-		return &s_ArcApi;
+		return this->GetRegistry()->Get<GW2::ArcDPS::CArcApi>();
 	}
 
 	GW2::CConfigMgr* CRuntime::GetCfgMgr()
 	{
-		static std::filesystem::path cfgpath      = GW2::Index(GW2::EPath::AddonConfigDefault);
-		static std::vector<uint32_t> cfgwhitelist = {};
-
-		static bool s_CmdLineParsed = [this] {
-			if (Core::CmdLine::HasArgument("-ggaddons"))
-			{
-				std::vector<std::string> idList = Core::Str::Split(Core::CmdLine::GetArgumentValue("-ggaddons"), ",");
-
-				/* If only one entry and it ends with ".json" it's a custom config. */
-				if (idList.size() == 1 && Core::HasExtension(idList[0], ".json"))
-				{
-					cfgpath = idList[0];
-				}
-				else
-				{
-					for (std::string addonsig : idList)
-					{
-						try
-						{
-							/* 64-bit parse accepts both negative decimal (legacy signed input) and unsigned hex. */
-							long long sig = std::stoll(addonsig, nullptr, 0);
-
-							if (sig < INT32_MIN || sig > UINT32_MAX)
-							{
-								throw std::out_of_range("signature exceeds 32 bits");
-							}
-
-							cfgwhitelist.push_back(static_cast<uint32_t>(sig));
-						}
-						catch (const std::invalid_argument& e)
-						{
-							Core::LogTrace("Loader", "Invalid argument(-ggaddons) : %s (exc: %s)", addonsig.c_str(), e.what());
-						}
-						catch (const std::out_of_range& e)
-						{
-							Core::LogTrace("Loader", "Out of range (-ggaddons): %s (exc: %s)", addonsig.c_str(), e.what());
-						}
-					}
-				}
-			}
-			return true;
-		}();
-
-		static GW2::CConfigMgr s_CfgMgr = GW2::CConfigMgr(
-			cfgpath,
-			cfgwhitelist
-		);
-		return &s_CfgMgr;
+		return this->GetRegistry()->Get<GW2::CConfigMgr>();
 	}
 }

@@ -240,13 +240,6 @@ namespace Raidcore::GW2::Hooks
 	{
 		LRESULT __stdcall WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		{
-			static GW2::CRuntime* s_Runtime = GW2::CRuntime::Get();
-
-			/* Created here, so they are subscribed before the first message is notified. */
-			static Engine::Input::CRawInputApi*   s_RawInputApi   = s_Runtime->GetRawInputApi();
-			static GW2::CGameBindsApi*  s_GameBindsApi  = s_Runtime->GetGameBindsApi();
-			static GW2::CMouseResetFix* s_MouseResetFix = s_Runtime->GetMouseResetFix();
-
 			if (s_WndProcNotifier.WndProc(hWnd, uMsg, wParam, lParam) == NOTIFY_CONSUMED) { return 0; }
 
 			return CallWindowProcA(Target::WndProc, hWnd, uMsg, wParam, lParam);
@@ -254,16 +247,7 @@ namespace Raidcore::GW2::Hooks
 
 		HRESULT __stdcall DXGIPresent(IDXGISwapChain* pChain, UINT SyncInterval, UINT Flags)
 		{
-			static GW2::CRuntime* s_Runtime = GW2::CRuntime::Get();
-
-			/* Created here, so they are subscribed before the first present is notified. The event router
-			 * and the Mumble reader (it shares the Mumble and NexusLink resources) come before the game
-			 * window, which creates the UI through its window notification and then starts loading addons. */
-			static GW2::CEventRouter* s_EventRouter = s_Runtime->GetEventRouter();
-			static GW2::CMumbleReader* s_MumbleReader = s_Runtime->GetMumbleReader();
-			static CGameWindow* s_GameWindow = s_Runtime->GetGameWindow();
-			static Engine::Graphics::CTextureLoader* s_TextureLoader = s_Runtime->GetTextureService();
-			static Engine::Graphics::RenderContext_t* s_RenderContext = s_Runtime->GetRendererCtx();
+			static Engine::Graphics::RenderContext_t* s_RenderContext = GW2::CRuntime::Get()->GetRendererCtx();
 
 			s_RenderContext->SwapChain = pChain;
 
@@ -279,9 +263,6 @@ namespace Raidcore::GW2::Hooks
 
 		HRESULT __stdcall DXGIResizeBuffers(IDXGISwapChain* pChain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags)
 		{
-			/* The game may resize before its first present. */
-			static CGameWindow* s_GameWindow = GW2::CRuntime::Get()->GetGameWindow();
-
 			{
 				const std::lock_guard<std::recursive_mutex> lock(s_FrameMutex);
 				s_RenderNotifier.Resize(Width, Height);

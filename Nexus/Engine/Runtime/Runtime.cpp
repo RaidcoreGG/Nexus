@@ -15,11 +15,9 @@
 
 #include "Build/Branch.h"
 #include "Build/Version.h"
-#include "Core/Basics/Str.h"
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/LogWriter.h"
 #include "Core/Logging/Windows/LogConsole.h"
-#include "Core/Networking/Url.h"
 #include "Core/Platform/Common/CmdLine.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Services/Preferences/PrefContext.h"
@@ -48,19 +46,7 @@ namespace Raidcore::Engine
 		this->ModuleSize = moduleInfo.SizeOfImage;
 	}
 
-	CRuntime::~CRuntime()
-	{
-		const std::lock_guard<std::mutex> lock(this->HttpClientMutex);
-
-		for (auto it = this->HttpClients.begin(); it != this->HttpClients.end();)
-		{
-			/* Deallocate client. */
-			delete it->second;
-
-			/* Erase entry. */
-			it = this->HttpClients.erase(it);
-		}
-	}
+	CRuntime::~CRuntime() = default;
 
 	void CRuntime::Initialize(Proxy::EProxyFunction aEntryFunction)
 	{
@@ -85,12 +71,19 @@ namespace Raidcore::Engine
 		/* Loaded before the services that own settings exist; namespace-scope settings take the values here. */
 		Services::CPreferences::Get()->Init(this->Paths.Settings);
 
+		/* Components may queue tasks from their constructors. */
+		Clockwork::Context::Create();
+
+		this->RegisterEngineComponents();
+		this->RegisterComponents(&this->Registry);
+
+		/* Before attaching, so every component is subscribed before the game can raise a notification. */
+		this->Registry.Create();
+
 		/* Before attaching, which starts the loader. */
 		this->RegisterAddonTypes(this->GetLoader());
 
 		this->Attach();
-
-		Clockwork::Context::Create();
 
 		this->IsInitialized = true;
 
@@ -171,7 +164,69 @@ namespace Raidcore::Engine
 		this->DestroyUi();
 		texapi->Shutdown();
 
+		this->Registry.Destroy();
+
 		Core::LogInfo(CH_CORE, "SHUTDOWN END");
+	}
+
+	void CRuntime::RegisterEngineComponents()
+	{
+		/* First, so it is destroyed last. */
+		this->Registry.Register<Core::Windows::CCrashHandler>([this](CResolver&)
+		{
+			return std::make_unique<Core::Windows::CCrashHandler>(this->Paths.CrashLog, this->Paths.CrashStack);
+		});
+
+		this->Registry.Register<CDataLinkApi>([](CResolver&)
+		{
+			return std::make_unique<CDataLinkApi>();
+		});
+
+		this->Registry.Register<CHttpClientPool>([this](CResolver&)
+		{
+			return std::make_unique<CHttpClientPool>(this->Paths.Common, "Nexus/" + this->GetVersion().string() + " (+https://raidcore.gg)");
+		});
+
+		this->Registry.Register<Graphics::RenderContext_t>([](CResolver&)
+		{
+			return std::make_unique<Graphics::RenderContext_t>();
+		});
+
+		this->Registry.Register<CLoader>([this](CResolver&)
+		{
+			return std::make_unique<CLoader>(this->Paths.Addons);
+		});
+
+		this->Registry.Register<CEventApi>([](CResolver& aResolver)
+		{
+			return std::make_unique<CEventApi>(aResolver.Get<CLoader>());
+		});
+
+		this->Registry.Register<Input::CRawInputApi>([](CResolver&)
+		{
+			return std::make_unique<Input::CRawInputApi>();
+		});
+
+		this->Registry.Register<Input::CInputBindApi>([this](CResolver&)
+		{
+			return std::make_unique<Input::CInputBindApi>(this->Paths.InputBinds);
+		});
+
+		this->Registry.Register<Graphics::CTextureLoader>([this](CResolver& aResolver)
+		{
+			CHttpClientPool* pool = aResolver.Get<CHttpClientPool>();
+
+			return std::make_unique<Graphics::CTextureLoader>(
+				aResolver.Get<Graphics::RenderContext_t>(),
+				this->Paths.Textures,
+				[pool](const std::string& aURL) { return pool->Get(aURL, /*disablecache=*/ true); }
+			);
+		});
+	}
+
+	CComponentRegistry* CRuntime::GetRegistry()
+	{
+		return &this->Registry;
 	}
 
 	Core::Version_t const& CRuntime::GetVersion()
@@ -207,133 +262,51 @@ namespace Raidcore::Engine
 
 	Core::Windows::CCrashHandler* CRuntime::GetCrashHandler()
 	{
-		static Core::Windows::CCrashHandler s_CrashHandler = Core::Windows::CCrashHandler(
-			this->Paths.CrashLog,
-			this->Paths.CrashStack
-		);
-		return &s_CrashHandler;
+		return this->Registry.Get<Core::Windows::CCrashHandler>();
 	}
 
 	Graphics::RenderContext_t* CRuntime::GetRendererCtx()
 	{
-		static Graphics::RenderContext_t s_RendererCtx = Graphics::RenderContext_t();
-		return &s_RendererCtx;
+		return this->Registry.Get<Graphics::RenderContext_t>();
 	}
 
 	Graphics::CTextureLoader* CRuntime::GetTextureService()
 	{
-		static Graphics::CTextureLoader s_TextureApi = Graphics::CTextureLoader(
-			this->GetRendererCtx(),
-			this->Paths.Textures,
-			[this](const std::string& aURL) { return this->GetHttpClient(aURL, /*disablecache=*/ true); }
-		);
-		return &s_TextureApi;
+		return this->Registry.Get<Graphics::CTextureLoader>();
 	}
 
 	CDataLinkApi* CRuntime::GetDataLink()
 	{
-		static CDataLinkApi s_DataLinkApi = CDataLinkApi();
-		return &s_DataLinkApi;
+		return this->Registry.Get<CDataLinkApi>();
 	}
 
 	CEventApi* CRuntime::GetEventApi()
 	{
-		static CEventApi s_EventApi = CEventApi(
-			this->GetLoader()
-		);
-		return &s_EventApi;
+		return this->Registry.Get<CEventApi>();
 	}
 
 	CLoader* CRuntime::GetLoader()
 	{
-		static CLoader s_Loader = CLoader(
-			this->Paths.Addons
-		);
-		return &s_Loader;
+		return this->Registry.Get<CLoader>();
 	}
 
 	Input::CRawInputApi* CRuntime::GetRawInputApi()
 	{
-		static Input::CRawInputApi s_RawInputApi = Input::CRawInputApi();
-		return &s_RawInputApi;
+		return this->Registry.Get<Input::CRawInputApi>();
 	}
 
 	Input::CInputBindApi* CRuntime::GetInputBindApi()
 	{
-		static Input::CInputBindApi s_InputBindApi = Input::CInputBindApi(
-			this->Paths.InputBinds
-		);
-		return &s_InputBindApi;
+		return this->Registry.Get<Input::CInputBindApi>();
 	}
 
 	Services::CHttpClient* CRuntime::GetHttpClient(std::string aURL, bool aDisableCache)
 	{
-		const std::lock_guard<std::mutex> lock(this->HttpClientMutex);
-
-		std::string baseurl = Core::Url::GetBase(aURL);
-
-		std::string baseurl_noprotocol = baseurl;
-		baseurl_noprotocol = Core::Str::Replace(baseurl_noprotocol, "http://", "");
-		baseurl_noprotocol = Core::Str::Replace(baseurl_noprotocol, "https://", "");
-
-		auto it = this->HttpClients.find(baseurl_noprotocol);
-
-		if (it != this->HttpClients.end())
-		{
-			return it->second;
-		}
-
-		std::filesystem::path cachedir = this->Paths.Common / baseurl_noprotocol;
-		uint32_t cacheLifetime = 30 * 60; // 30 minutes
-
-		if (baseurl == "https://api.raidcore.gg")
-		{
-			cacheLifetime = 5 * 60; // 5 minutes
-		}
-		else if (baseurl == "https://api.github.com")
-		{
-			cacheLifetime = 60 * 60; // 60 minutes
-		}
-
-		std::string userAgent = "Nexus/" + this->GetVersion().string() + " (+https://raidcore.gg)";
-
-		Services::CHttpClient* client = aDisableCache
-			? new Services::CHttpClient(baseurl, {}, 0, userAgent)
-			: new Services::CHttpClient(baseurl, cachedir, cacheLifetime, userAgent);
-
-		if (this->IsHttpStopped)
-		{
-			client->Stop();
-		}
-
-		if (baseurl == "https://api.github.com")
-		{
-			DWORD length = ::GetEnvironmentVariableA("GH_TOKEN", nullptr, 0);
-
-			if (length > 1)
-			{
-				std::string token(length, '\0');
-				token.resize(::GetEnvironmentVariableA("GH_TOKEN", token.data(), length));
-				client->SetBearerToken(token);
-				::SecureZeroMemory(token.data(), token.size());
-				Core::LogInfo("Networking", "Using GitHub token from GH_TOKEN for api.github.com.");
-			}
-		}
-
-		this->HttpClients.emplace(baseurl_noprotocol, client);
-
-		return client;
+		return this->Registry.Get<CHttpClientPool>()->Get(aURL, aDisableCache);
 	}
 
 	void CRuntime::StopHttpClients()
 	{
-		const std::lock_guard<std::mutex> lock(this->HttpClientMutex);
-
-		this->IsHttpStopped = true;
-
-		for (auto& [url, client] : this->HttpClients)
-		{
-			client->Stop();
-		}
+		this->Registry.Get<CHttpClientPool>()->Stop();
 	}
 }
