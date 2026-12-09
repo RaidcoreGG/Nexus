@@ -32,7 +32,7 @@ namespace Raidcore::UI
 	/// 	Sources: the locale files, then one atlas per addon that set texts, in the order they first did.
 	/// 	A view merges them; it is built on a worker and replaces the current one in Advance when ready.
 	///----------------------------------------------------------------------------------------------------
-	class CLocalization : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IGameLanguageNotifyHandler
+	class CLocalization : public Core::ILogChannel, public virtual Engine::IRefCleaner, public IGameLanguageNotifyHandler, public ILanguageUpdateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------

@@ -8,7 +8,7 @@
 	path = Nexus/Host/GW2/Mumble/Link
 	url = https://github.com/RaidcoreGG/gw2-mumble-cpp
 [submodule "Nexus/UI/ImAnimate"]
-	path = Nexus/UI/ImAnimate
+	path = thirdparty/imgui/ImAnimate
 	url = https://github.com/RaidcoreGG/ImAnimate
 [submodule "Services/Async/Clockwork"]
 	path = Services/Async/Clockwork

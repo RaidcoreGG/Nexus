@@ -10,11 +10,9 @@
 
 #include "imgui/imgui.h"
 
-#include "Host/GW2/Context.h"
-
 namespace Raidcore::UI
 {
-	bool IModal::Render()
+	void IModal::Render(ImVec2 aCenter)
 	{
 		if (this->ShouldOpenNextFrame)
 		{
@@ -31,11 +29,7 @@ namespace Raidcore::UI
 			| ImGuiWindowFlags_NoMove
 			| ImGuiWindowFlags_NoSavedSettings;
 
-		Engine::Graphics::RenderContext_t* renderctx = GW2::CContext::GetContext()->GetRendererCtx();
-
-		/* Center the modal. */
-		ImVec2 center(renderctx->Window.Width * 0.5f, renderctx->Window.Height * 0.5f);
-		ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+		ImGui::SetNextWindowPos(aCenter, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
 		float minWidthTitle = (ImGui::GetStyle().WindowPadding.x * 2) + ImGui::CalcTextSize(this->GetDisplayName().c_str()).x;
 
@@ -44,7 +38,7 @@ namespace Raidcore::UI
 
 		if (!ImGui::BeginPopupModal(this->GetName().c_str(), NULL, ModalFlags))
 		{
-			return false;
+			return;
 		}
 
 		this->RenderContent();
@@ -61,12 +55,20 @@ namespace Raidcore::UI
 		{
 			ImGui::CloseCurrentPopup();
 			ImGui::EndPopup();
-			return true;
+
+			/* Moved out first, the handler may open the modal again. */
+			ModalResultHandler onResult = std::move(this->OnResult);
+			this->OnResult = {};
+
+			if (onResult)
+			{
+				onResult(this->GetResult());
+			}
+
+			return;
 		}
 
 		ImGui::EndPopup();
-
-		return false;
 	}
 
 	std::string IModal::GetName() const
@@ -92,8 +94,9 @@ namespace Raidcore::UI
 		return this->Result;
 	}
 
-	void IModal::OpenModal()
+	void IModal::OpenModal(ModalResultHandler aOnResult)
 	{
+		this->OnResult            = std::move(aOnResult);
 		this->ShouldOpenNextFrame = true;
 	}
 

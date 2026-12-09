@@ -19,7 +19,7 @@
 #include "Host/GW2/Inputs/GameBinds/GbEnum.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "Engine/Graphics/Textures/TxQueueEntry.h"
-#include "UI/UiRender.h"
+#include "UI/Services/Render/RenderMgr.h"
 
 ///----------------------------------------------------------------------------------------------------
 /// Raidcore::GW2::API Namespace

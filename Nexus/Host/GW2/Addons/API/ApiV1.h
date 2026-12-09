@@ -20,7 +20,7 @@
 #include "Engine/Inputs/InputBinds/IbMapping.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Graphics/Textures/TxQueueEntry.h"
-#include "UI/UiRender.h"
+#include "UI/Services/Render/RenderMgr.h"
 
 namespace Raidcore::GW2
 {

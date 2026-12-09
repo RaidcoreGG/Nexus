@@ -14,7 +14,6 @@
 
 #include "GbEnum.h"
 
-#include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/InputBinds/IbBind.h"
 #include "Engine/Inputs/InputBinds/IbNotify.h"
 #include "GbNotify.h"
@@ -51,7 +50,6 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		CGameBindsApi(
 			Engine::Input::CRawInputApi*         aRawInputApi,
-			Engine::CEventApi*                   aEventApi,
 			Engine::Graphics::RenderContext_t*   aRenderContext,
 			std::filesystem::path aConfigPath
 		);
@@ -148,7 +146,6 @@ namespace Raidcore::GW2
 
 		private:
 		Engine::Input::CRawInputApi*                                    RawInputApi;
-		Engine::CEventApi*                                              EventApi;
 		Engine::Graphics::RenderContext_t*                              RenderContext;
 
 		std::filesystem::path                            ConfigPath;

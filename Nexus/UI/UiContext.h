@@ -9,44 +9,38 @@
 #pragma once
 
 #include <d3d11.h>
+#include <filesystem>
 #include <map>
+#include <memory>
+#include <utility>
 #include <vector>
 #include <Windows.h>
 
-#include "Engine/Inputs/RawInput/WndProcNotify.h"
-#include "Engine/Graphics/Renderer/RdrNotify.h"
-#include "Engine/DataLink/DlApi.h"
-#include "Engine/Inputs/InputBinds/IbApi.h"
-#include "Engine/Inputs/InputBinds/IbNotify.h"
 #include "Core/Logging/LogChannel.h"
-#include "Host/GW2/Mumble/MblNotify.h"
-#include "Host/GW2/Mumble/MblReader.h"
-#include "UI/Renderer/RdrBackdrop.h"
+#include "Core/Versioning/Version.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrNotify.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
+#include "Engine/Inputs/InputBinds/IbApi.h"
+#include "Engine/Inputs/RawInput/RiMessage.h"
+#include "Engine/Inputs/RawInput/WndProcNotify.h"
+#include "UI/Backend/Backend.h"
+#include "UI/Backend/Input.h"
+#include "UI/Components/Modals/LicenseAgreementModal.h"
+#include "UI/Services/Binds/BindsMgr.h"
+#include "UI/Services/Components/ComponentMgr.h"
+#include "UI/Services/EscapeClosing/EscapeClosing.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Fonts/FontNotify.h"
+#include "UI/Services/Fonts/FontSet.h"
 #include "UI/Services/Localization/LoclApi.h"
-#include "UI/Services/QoL/EscapeClosing.h"
+#include "UI/Services/Modals/ModalMgr.h"
+#include "UI/Services/Render/RenderMgr.h"
 #include "UI/Services/Scaling/Scaling.h"
-#include "Engine/Graphics/Textures/TxLoader.h"
-#include "UI/Widgets/Alerts/Alerts.h"
-#include "UI/Widgets/EULA/LicenseAgreementModal.h"
-#include "UI/Widgets/MainWindow/MainWindow.h"
-#include "UI/Widgets/QuickAccess/QuickAccess.h"
-#include "UiBinds.h"
-#include "UiInput.h"
-#include "UiRender.h"
-#include "UiStyle.h"
-#include "Engine/Inputs/RawInput/RiMessage.h"
+#include "UI/Services/Style/StyleMgr.h"
 
 namespace Raidcore::UI
 {
-	constexpr const char* KB_MENU            = "KB_MENU";
-	constexpr const char* KB_ADDONS          = "KB_ADDONS";
-	constexpr const char* KB_OPTIONS         = "KB_OPTIONS";
-	constexpr const char* KB_LOG             = "KB_LOG";
-	constexpr const char* KB_DEBUG           = "KB_DEBUG";
-	constexpr const char* KB_MUMBLEOVERLAY   = "KB_MUMBLEOVERLAY";
 	constexpr const char* KB_TOGGLEHIDEUI    = "KB_TOGGLEHIDEUI";
 
 	/* FONT_DEFAULT_BIG is the default font at this multiple of its size, the same ratio as the Menomonia fonts. */
@@ -57,13 +51,8 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	class CUiContext
 		: public Core::ILogChannel
-		, public CUiRender
-		, public CUiBinds
-		, public CUiStyle
 		, public Engine::Input::IWndProcNotifyHandler
 		, public Engine::Graphics::IRenderNotifyHandler
-		, public GW2::IMumbleIdentityNotifyHandler
-		, public Engine::Input::IInputBindUpdateNotifyHandler
 		, public UI::IFontUpdateNotifyHandler
 	{
 		public:
@@ -77,41 +66,17 @@ namespace Raidcore::UI
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
 		CUiContext(
+			const std::filesystem::path&       aFontsDirectory,
+			const std::filesystem::path&       aGlyphCache,
 			Engine::Graphics::RenderContext_t* aRenderContext,
-			Engine::Graphics::CTextureLoader*  aTextureService,
-			Engine::CDataLinkApi*              aDataLink,
 			Engine::Input::CInputBindApi*      aInputBindApi,
-			GW2::CMumbleReader*                aMumbleReader
+			Engine::CLoader*                   aLoader
 		);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
 		///----------------------------------------------------------------------------------------------------
 		~CUiContext();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Initialize:
-		/// 	Initializes the UI context.
-		///----------------------------------------------------------------------------------------------------
-		void Initialize();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Shutdown:
-		/// 	Shuts down the UI context.
-		///----------------------------------------------------------------------------------------------------
-		void Shutdown();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Render:
-		/// 	Renders the UI and executes callbacks.
-		///----------------------------------------------------------------------------------------------------
-		void Render();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Invalidate:
-		/// 	Calls all UI children's invalidate function, causing them to refresh.
-		///----------------------------------------------------------------------------------------------------
-		void Invalidate();
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnWndProcNotify:
@@ -127,27 +92,38 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnResizeNotify:
-		/// 	Shuts the UI down before the buffers are resized.
+		/// 	Releases the render target before the buffers are resized.
 		///----------------------------------------------------------------------------------------------------
 		void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) override;
 
 		///----------------------------------------------------------------------------------------------------
-		/// OnMumbleIdentityNotify:
-		/// 	Resizes the fonts when the game UI size changed.
-		///----------------------------------------------------------------------------------------------------
-		void OnMumbleIdentityNotify(const Mumble::Identity& aIdentity) override;
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnInputBindUpdateNotify:
-		/// 	Refreshes the UI.
-		///----------------------------------------------------------------------------------------------------
-		void OnInputBindUpdateNotify() override;
-
-		///----------------------------------------------------------------------------------------------------
 		/// OnFontUpdateNotify:
-		/// 	Applies the Nexus fonts to ImGui and NexusLink.
+		/// 	Applies the default font to ImGui.
 		///----------------------------------------------------------------------------------------------------
 		void OnFontUpdateNotify(const char* aIdentifier, ImFont* aFont) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// AddFontSet:
+		/// 	Creates a font set, loads it and keeps it until the context is destroyed. LoadFonts loads it
+		/// 	again after the default fonts. Only before the first frame.
+		///----------------------------------------------------------------------------------------------------
+		template<typename T, typename... Args>
+		T* AddFontSet(Args&&... aArgs)
+		{
+			std::unique_ptr<T> fontSet = std::make_unique<T>(std::forward<Args>(aArgs)...);
+			T* result = fontSet.get();
+
+			result->Load(this->GetUserFont());
+
+			this->FontSets.push_back(std::move(fontSet));
+			return result;
+		}
+
+		///----------------------------------------------------------------------------------------------------
+		/// IsLicenseAccepted:
+		/// 	Returns true if the license agreement was accepted. Until then only the modals are drawn.
+		///----------------------------------------------------------------------------------------------------
+		bool IsLicenseAccepted();
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetLocalization:
@@ -156,40 +132,16 @@ namespace Raidcore::UI
 		UI::CLocalization* GetLocalization();
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetAlerts:
-		/// 	Returns the alerts component.
-		///----------------------------------------------------------------------------------------------------
-		UI::CAlerts* GetAlerts();
-
-		///----------------------------------------------------------------------------------------------------
-		/// GetQuickAccess:
-		/// 	Returns the quick access component.
-		///----------------------------------------------------------------------------------------------------
-		UI::CQuickAccess* GetQuickAccess();
-
-		///----------------------------------------------------------------------------------------------------
 		/// GetFontManager:
 		/// 	Returns the font manager.
 		///----------------------------------------------------------------------------------------------------
 		UI::CFontManager* GetFontManager();
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetFontDefaultBig:
-		/// 	Returns the default font at a heading size, nullptr until it is built.
-		///----------------------------------------------------------------------------------------------------
-		ImFont* GetFontDefaultBig();
-
-		///----------------------------------------------------------------------------------------------------
 		/// GetEscapeClosingService:
 		/// 	Returns the escape-closing service.
 		///----------------------------------------------------------------------------------------------------
 		UI::CEscapeClosing* GetEscapeClosingService();
-
-		///----------------------------------------------------------------------------------------------------
-		/// GetMainWindow:
-		/// 	Returns the main window.
-		///----------------------------------------------------------------------------------------------------
-		UI::CMainWindow* GetMainWindow();
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetScaling:
@@ -210,48 +162,73 @@ namespace Raidcore::UI
 		UI::CBackdrop* GetBackdrop();
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetModals:
+		/// 	Returns the modals.
+		///----------------------------------------------------------------------------------------------------
+		UI::CModalMgr* GetModals();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetComponents:
+		/// 	Returns the components.
+		///----------------------------------------------------------------------------------------------------
+		UI::CComponentMgr* GetComponents();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetRenderMgr:
+		/// 	Returns the render callbacks of addons.
+		///----------------------------------------------------------------------------------------------------
+		UI::CRenderMgr* GetRenderMgr();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetBinds:
+		/// 	Returns the input and game binds prepared for display.
+		///----------------------------------------------------------------------------------------------------
+		UI::CBindsMgr* GetBinds();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetStyle:
+		/// 	Returns the ImGui style and the Nexus colors.
+		///----------------------------------------------------------------------------------------------------
+		UI::CStyleMgr* GetStyle();
+
+		///----------------------------------------------------------------------------------------------------
 		/// LoadFonts:
-		/// 	Loads the fonts.
+		/// 	Loads the default fonts, then every font set.
 		///----------------------------------------------------------------------------------------------------
 		void LoadFonts();
 
-		///----------------------------------------------------------------------------------------------------
-		/// ApplyFontScale:
-		/// 	Resizes the Nexus fonts to the game's UI scale. NexusLink keeps the previous fonts until the
-		/// 	resized ones are built.
-		///----------------------------------------------------------------------------------------------------
-		void ApplyFontScale();
-
 		private:
-		/* Services */
+		std::filesystem::path              FontsDirectory;
+		std::filesystem::path              GlyphCache;
 		Engine::Graphics::RenderContext_t* RenderContext  = nullptr;
-		UI::CLocalization*                 Language       = nullptr;
-		Engine::Graphics::CTextureLoader*  TextureService = nullptr;
-		Engine::CDataLinkApi*              DataLink       = nullptr;
 		Engine::Input::CInputBindApi*      InputBindApi   = nullptr;
-		GW2::CMumbleReader*                MumbleReader   = nullptr;
 
-		/* Rendering */
-		ID3D11RenderTargetView* RenderTargetView;
-		UI::CBackdrop           Backdrop{};
+		/* Destroyed in reverse order: everything below uses the ImGui context, the HUD and windows use the services. */
+		std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> ImGuiCtx{ ImGui::CreateContext(), &ImGui::DestroyContext };
 
-		/* Windows/Widgets */
-		UI::CAlerts*                Alerts;
-		UI::CMainWindow*            MainWindow;
-		UI::CQuickAccess*           QuickAccess;
+		UI::CLocalization  Language;
+		UI::CFontManager   FontManager;
+		UI::CEscapeClosing EscapeClose;
+		UI::CScaling       Scaling;
+		UI::CUiInput       Input;
+		UI::CUiBackend     Backend;
+		UI::CRenderMgr     RenderMgr;
+		UI::CBindsMgr      Binds;
+		UI::CStyleMgr      Style;
+		UI::CModalMgr      Modals;
 
-		/* UI Services */
-		UI::CFontManager*           FontManager;
-		ImFont*                     FontDefaultBig = nullptr;
-		UI::CEscapeClosing*         EscapeClose;
-		UI::CScaling*               Scaling;
-		CUiInput*               Input;
+		std::vector<std::unique_ptr<UI::IFontSet>>   FontSets{};
 
-		bool                    IsInitialized = false;
-		bool                    IsVisible = true;
-		bool                    IsInvalid = true;
+		/* Drawn in this order, modals last. */
+		UI::CComponentMgr  Components;
 
-		public:
-		Services::CSetting<bool>          EulaAccepted{ "AcceptEULA", false };
+		UI::CLicenseAgreementModal* License   = nullptr;
+		bool                        IsVisible = true;
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetUserFont:
+		/// 	Returns the path of the user's font file, empty if none is set or it does not exist.
+		///----------------------------------------------------------------------------------------------------
+		std::filesystem::path GetUserFont() const;
 	};
 }

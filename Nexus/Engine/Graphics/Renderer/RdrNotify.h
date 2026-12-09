@@ -32,6 +32,13 @@ namespace Raidcore::Engine::Graphics
 		virtual void OnPresentNotify() {}
 
 		///----------------------------------------------------------------------------------------------------
+		/// OnSwapChainNotify:
+		/// 	Called before OnPresentNotify when another swap chain presents than before (the first present).
+		/// 	The swap chain is on the render context.
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnSwapChainNotify() {}
+
+		///----------------------------------------------------------------------------------------------------
 		/// OnResizeNotify:
 		/// 	Called before the back buffers are resized.
 		///----------------------------------------------------------------------------------------------------
@@ -49,6 +56,14 @@ namespace Raidcore::Engine::Graphics
 			for (const auto& entry : this->Subscribers())
 			{
 				entry.Subscriber->OnPresentNotify();
+			}
+		}
+
+		void NotifySwapChain()
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnSwapChainNotify();
 			}
 		}
 

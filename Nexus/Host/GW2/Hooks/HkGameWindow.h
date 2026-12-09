@@ -16,6 +16,7 @@
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
 #include "Engine/Loader/Loader.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
+#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
 
 namespace Raidcore::GW2::Hooks
@@ -23,7 +24,10 @@ namespace Raidcore::GW2::Hooks
 	///----------------------------------------------------------------------------------------------------
 	/// CGameWindow Class
 	///----------------------------------------------------------------------------------------------------
-	class CGameWindow : public Engine::Graphics::IRenderNotifyHandler, public Engine::Input::IWndProcNotifyHandler
+	class CGameWindow
+		: public Engine::Graphics::IRenderNotifyHandler
+		, public Engine::Input::IWndProcNotifyHandler
+		, public Engine::Graphics::IWindowNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -38,9 +42,16 @@ namespace Raidcore::GW2::Hooks
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnPresentNotify:
-		/// 	Counts the frame and takes over the window procedure once the game's swap chain is known.
+		/// 	Counts the frame.
 		///----------------------------------------------------------------------------------------------------
 		void OnPresentNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnSwapChainNotify:
+		/// 	Stores the window, device and size of the game's swap chain, notifies the window and takes over
+		/// 	the window procedure.
+		///----------------------------------------------------------------------------------------------------
+		void OnSwapChainNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnResizeNotify:
@@ -59,7 +70,6 @@ namespace Raidcore::GW2::Hooks
 		Engine::CLoader*                   Loader;
 		Engine::CDataLinkApi*              DataLink;
 		Engine::CEventApi*                 EventApi;
-		IDXGISwapChain*                    SwapChain     = nullptr;
 
 		///----------------------------------------------------------------------------------------------------
 		/// SetSize:

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "ApiV6.h"
-#include "UI/Widgets/Alerts/AlEnum.h"
+#include "UI/Services/Alerts/AlEnum.h"
 
 namespace Raidcore::GW2
 {

@@ -33,11 +33,14 @@
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Localization/LoclApi.h"
-#include "UI/Services/QoL/EscapeClosing.h"
+#include "UI/Services/EscapeClosing/EscapeClosing.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
-#include "UI/Widgets/Alerts/Alerts.h"
-#include "UI/Widgets/QuickAccess/QuickAccess.h"
+#include "UI/GW2/Components/HUD/Alerts/Alerts.h"
+#include "UI/GW2/Components/HUD/QuickAccess/QuickAccess.h"
+#include "UI/GW2/GameUi.h"
+#include "UI/GW2/Components/HUD/Alerts/Alerts.h"
+#include "UI/GW2/Components/HUD/QuickAccess/QuickAccess.h"
 
 namespace Raidcore::GW2::API
 {
@@ -546,13 +549,13 @@ namespace Raidcore::GW2::API
 		void Register(UI::ERenderType aRenderType, UI::GUI_RENDER aRenderCallback)
 		{
 			assert(s_UiContext);
-			s_UiContext->Register(aRenderType, aRenderCallback);
+			s_UiContext->GetRenderMgr()->Register(aRenderType, aRenderCallback);
 		}
 
 		void Deregister(UI::GUI_RENDER aRenderCallback)
 		{
 			assert(s_UiContext);
-			s_UiContext->Deregister(aRenderCallback);
+			s_UiContext->GetRenderMgr()->Deregister(aRenderCallback);
 		}
 	}
 
@@ -710,8 +713,8 @@ namespace Raidcore::GW2::API
 
 			s_UiContext     = ctx->GetUIContext();
 			s_FontManager   = s_UiContext->GetFontManager();
-			s_Alerts        = s_UiContext->GetAlerts();
-			s_QuickAccess   = s_UiContext->GetQuickAccess();
+			s_Alerts        = ctx->GetGameUi()->GetAlerts();
+			s_QuickAccess   = ctx->GetGameUi()->GetQuickAccess();
 			s_EscapeClosing = s_UiContext->GetEscapeClosingService();
 			s_Localization  = s_UiContext->GetLocalization();
 

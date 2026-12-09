@@ -212,7 +212,6 @@ namespace Raidcore::GW2
 		}
 
 		GW2::CContext*       ctx    = GW2::CContext::GetContext();
-		UI::CUiContext*     uictx  = ctx->GetUIContext();
 		Engine::Graphics::CTextureLoader* texapi = ctx->GetTextureService();
 
 		Core::LogCritical(GW2::CH_CORE, "SHUTDOWN BEGIN | %s", reasonStr.c_str());
@@ -233,8 +232,7 @@ namespace Raidcore::GW2
 		/* Joins the workers. */
 		Clockwork::Context::Destroy();
 
-		uictx->Shutdown();
-		uictx->GetFontManager()->InvalidateDeviceObjects();
+		ctx->DestroyUi();
 		texapi->Shutdown();
 
 		Core::LogInfo(GW2::CH_CORE, "SHUTDOWN END");

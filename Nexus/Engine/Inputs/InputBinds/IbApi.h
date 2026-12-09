@@ -16,7 +16,6 @@
 
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
 #include "Engine/Cleanup/RefCleanerBase.h"
-#include "Engine/Events/EvtApi.h"
 #include "IbNotify.h"
 #include "Core/Logging/LogChannel.h"
 #include "IbBind.h"
@@ -39,7 +38,7 @@ namespace Raidcore::Engine::Input
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CInputBindApi(Engine::CEventApi* aEventApi, std::filesystem::path aConfigPath);
+		CInputBindApi(std::filesystem::path aConfigPath);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -116,8 +115,6 @@ namespace Raidcore::Engine::Input
 		std::map<std::string, IbMapping_t> GetRegistry() const;
 
 		private:
-		Engine::CEventApi* EventApi = nullptr;
-
 		std::filesystem::path              ConfigPath;
 
 		mutable std::mutex                 Mutex;

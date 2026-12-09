@@ -41,7 +41,7 @@ namespace Raidcore::UI
 		std::vector<FONTS_RECEIVECALLBACK>          Subscribers;
 		float                                       Size;
 		std::shared_ptr<const std::vector<uint8_t>> Data;        /* Shared with the atlas builds that use it. */
-		ImFontConfig*                               Config;
+		ImFontConfig                                Config;
 		std::shared_ptr<const std::vector<ImWchar>> GlyphRanges; /* Declared by an addon. Null for Nexus fonts. */
 		bool                                        IsHostFont;  /* Added by Nexus, kept without subscribers. */
 	};
@@ -197,6 +197,12 @@ namespace Raidcore::UI
 		ManagedFont_t* Get(const char* aIdentifier);
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetFont:
+		/// 	Returns the applied ImFont of a font, or nullptr if it does not exist or is not built yet.
+		///----------------------------------------------------------------------------------------------------
+		ImFont* GetFont(const char* aIdentifier);
+
+		///----------------------------------------------------------------------------------------------------
 		/// Release:
 		/// 	Releases a callback/receiver from a specific font.
 		///----------------------------------------------------------------------------------------------------
@@ -310,7 +316,7 @@ namespace Raidcore::UI
 		/// CreateManagedFont:
 		/// 	Creates a new ManagedFont_t for the Registry.
 		///----------------------------------------------------------------------------------------------------
-		ManagedFont_t CreateManagedFont(std::string aIdentifier, float aFontSize, std::span<const uint8_t> aData, ImFontConfig* aConfig, bool aUseDeclaredRanges);
+		ManagedFont_t CreateManagedFont(std::string aIdentifier, float aFontSize, std::span<const uint8_t> aData, const ImFontConfig* aConfig, bool aUseDeclaredRanges);
 
 		public:
 		Services::CSetting<float>       FontSize{ "FontSize", 15.0f };

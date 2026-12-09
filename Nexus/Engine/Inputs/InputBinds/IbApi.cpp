@@ -24,12 +24,8 @@ using json = nlohmann::json;
 
 namespace Raidcore::Engine::Input
 {
-	CInputBindApi::CInputBindApi(Engine::CEventApi* aEventApi, std::filesystem::path aConfigPath) : Engine::IRefCleaner("InputBindApi"), Core::ILogChannel("InputBinds")
+	CInputBindApi::CInputBindApi(std::filesystem::path aConfigPath) : Engine::IRefCleaner("InputBindApi"), Core::ILogChannel("InputBinds")
 	{
-		assert(aEventApi);
-
-		this->EventApi = aEventApi;
-
 		this->ConfigPath = aConfigPath;
 
 		this->Load();
@@ -220,7 +216,6 @@ namespace Raidcore::Engine::Input
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
 		{
 			this->NotifyInputBindUpdate();
-			this->EventApi->Raise("EV_INPUTBIND_UPDATED");
 		});
 	}
 
@@ -354,7 +349,6 @@ namespace Raidcore::Engine::Input
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
 		{
 			this->NotifyInputBindUpdate();
-			this->EventApi->Raise("EV_INPUTBIND_UPDATED");
 		});
 	}
 
@@ -423,7 +417,6 @@ namespace Raidcore::Engine::Input
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this](Clockwork::CancellationToken aToken)
 		{
 			this->NotifyInputBindUpdate();
-			this->EventApi->Raise("EV_INPUTBIND_UPDATED");
 		});
 	}
 

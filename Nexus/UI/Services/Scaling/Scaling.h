@@ -8,15 +8,11 @@
 
 #pragma once
 
-#include "Host/GW2/Addons/API/NexusLink.h"
 #include "Services/Preferences/PrefSetting.h"
 #include <windows.h>
-#include "Engine/DataLink/DlApi.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
-#include "Host/GW2/Mumble/MblConst.h"
-#include "Host/GW2/Mumble/MblNotify.h"
-#include "Host/GW2/Mumble/MblReader.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
+#include "UI/Services/Scaling/ScalingNotify.h"
 
 namespace Raidcore::UI
 {
@@ -24,28 +20,20 @@ namespace Raidcore::UI
 	/// CScaling Class
 	///----------------------------------------------------------------------------------------------------
 	class CScaling
-		: public GW2::IMumbleIdentityNotifyHandler
-		, public Engine::Graphics::IRenderNotifyHandler
+		: public Engine::Graphics::IRenderNotifyHandler
+		, public UI::IScalingUpdateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	Reads the DPI and the size of the window on the render context.
 		///----------------------------------------------------------------------------------------------------
-		CScaling(
-			Engine::Graphics::RenderContext_t* aRenderCtx,
-			Engine::CDataLinkApi*              aDataLink
-		);
+		CScaling(Engine::Graphics::RenderContext_t* aRenderCtx);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
 		///----------------------------------------------------------------------------------------------------
 		~CScaling();
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnMumbleIdentityNotify:
-		/// 	Updates the game UI scale.
-		///----------------------------------------------------------------------------------------------------
-		void OnMumbleIdentityNotify(const Mumble::Identity& aIdentity) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnResizeNotify:
@@ -66,22 +54,19 @@ namespace Raidcore::UI
 		void UpdateDPI();
 
 		///----------------------------------------------------------------------------------------------------
-		/// UpdateGameUIScale:
-		/// 	Updates the game dependant UI scaling.
-		///----------------------------------------------------------------------------------------------------
-		void UpdateGameUIScale();
-
-		///----------------------------------------------------------------------------------------------------
 		/// UpdateResolution:
 		/// 	Updates the minimum resolution scaling.
 		///----------------------------------------------------------------------------------------------------
 		void UpdateResolution(UINT aWidth, UINT aHeight);
 
+		///----------------------------------------------------------------------------------------------------
+		/// GetScale:
+		/// 	Returns the product of the DPI and minimum resolution scaling, as last notified.
+		///----------------------------------------------------------------------------------------------------
+		float GetScale() const;
+
 		private:
 		Engine::Graphics::RenderContext_t* RenderContext;
-		Engine::CDataLinkApi*              DataLink;
-		Mumble::Identity*                  MumbleIdentity;
-		GW2::NexusLinkData_t*              NexusLink;
 
 		float             DpiScalingFactor;
 		float             EffectiveDpiScalingFactor;
@@ -89,11 +74,10 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// UpdateScaling:
-		/// 	Updates the scaling factor of the UI.
+		/// 	Notifies the product of the DPI and minimum resolution scaling.
 		///----------------------------------------------------------------------------------------------------
 		void UpdateScaling();
 		public:
 		Services::CSetting<bool>    DpiScaling { "DPIScaling", true, [this](const bool&) { this->UpdateDPI(); } };
-		Services::CSetting<float>   LastUIScale{ "LastUIScale", GW2::SC_NORMAL };
 	};
 }

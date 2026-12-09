@@ -39,4 +39,32 @@ namespace Raidcore::UI
 			}
 		}
 	};
+
+	///----------------------------------------------------------------------------------------------------
+	/// ILanguageUpdateNotifyHandler Interface
+	///----------------------------------------------------------------------------------------------------
+	class ILanguageUpdateNotifyHandler : public Engine::INotifyHandler<ILanguageUpdateNotifyHandler>
+	{
+		public:
+		///----------------------------------------------------------------------------------------------------
+		/// OnLanguageUpdateNotify:
+		/// 	Called on the render thread after the active texts changed (language switch or new translations).
+		///----------------------------------------------------------------------------------------------------
+		virtual void OnLanguageUpdateNotify() = 0;
+	};
+
+	///----------------------------------------------------------------------------------------------------
+	/// ILanguageUpdateNotifier Interface
+	///----------------------------------------------------------------------------------------------------
+	class ILanguageUpdateNotifier : public Engine::INotifier<ILanguageUpdateNotifyHandler>
+	{
+		protected:
+		void NotifyLanguageUpdate()
+		{
+			for (const auto& entry : this->Subscribers())
+			{
+				entry.Subscriber->OnLanguageUpdateNotify();
+			}
+		}
+	};
 }

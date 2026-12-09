@@ -39,8 +39,15 @@ namespace Raidcore::GW2::Hooks
 	class CRenderNotifier : public Engine::Graphics::IRenderNotifier
 	{
 		public:
-		void Present()
+		void Present(IDXGISwapChain* aSwapChain)
 		{
+			/* Separate from the present notification, so components created on it see the same frame. */
+			if (aSwapChain != this->SwapChain)
+			{
+				this->SwapChain = aSwapChain;
+				this->NotifySwapChain();
+			}
+
 			this->NotifyPresent();
 		}
 
@@ -48,6 +55,9 @@ namespace Raidcore::GW2::Hooks
 		{
 			this->NotifyResize(aWidth, aHeight);
 		}
+
+		private:
+		IDXGISwapChain* SwapChain = nullptr;
 	};
 
 	static CRenderNotifier s_RenderNotifier;
@@ -220,15 +230,16 @@ namespace Raidcore::GW2::Hooks
 			static GW2::CContext* s_Context = GW2::CContext::GetContext();
 
 			/* Created here, so they are subscribed before the first present is notified. The event router
-			 * comes before the game window, which starts loading addons. */
+			 * and the Mumble reader (it shares the Mumble and NexusLink resources) come before the game
+			 * window, which creates the UI through its window notification and then starts loading addons. */
 			static GW2::CEventRouter* s_EventRouter = s_Context->GetEventRouter();
+			static GW2::CMumbleReader* s_MumbleReader = s_Context->GetMumbleReader();
 			static CGameWindow* s_GameWindow = s_Context->GetGameWindow();
 			static Engine::Graphics::CTextureLoader* s_TextureLoader = s_Context->GetTextureService();
-			static UI::CUiContext* s_UIContext = s_Context->GetUIContext();
 			static Engine::Graphics::RenderContext_t* s_RenderContext = s_Context->GetRendererCtx();
 
 			s_RenderContext->SwapChain = pChain;
-			s_RenderNotifier.Present();
+			s_RenderNotifier.Present(pChain);
 
 			return Target::DXGIPresent(pChain, SyncInterval, Flags);
 		}

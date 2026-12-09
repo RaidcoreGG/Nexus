@@ -15,7 +15,7 @@
 #include "Core/Platform/Common/Path.h"
 #include "Host/GW2/Index/Index.h"
 #include "Resources/Resources.h"
-#include "Host/GW2/Context.h"
+#include "Core/Logging/LogApi.h"
 
 
 namespace Raidcore::UI
@@ -177,6 +177,11 @@ namespace Raidcore::UI
 			{
 				return BuildLocaleView(std::move(sources));
 			});
+		}
+
+		if (textsChanged)
+		{
+			this->NotifyLanguageUpdate();
 		}
 
 		return textsChanged;

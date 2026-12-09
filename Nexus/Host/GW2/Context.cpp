@@ -29,6 +29,11 @@ namespace Raidcore::GW2
 		return &s_Context;
 	}
 
+	CContext::CContext()
+	{
+		this->Attach();
+	}
+
 	Core::Version_t const& CContext::GetVersion()
 	{
 		static Core::Version_t version =
@@ -142,7 +147,6 @@ namespace Raidcore::GW2
 	Engine::Input::CInputBindApi* CContext::GetInputBindApi()
 	{
 		static Engine::Input::CInputBindApi s_InputBindApi = Engine::Input::CInputBindApi(
-			this->GetEventApi(),
 			GW2::Index(GW2::EPath::InputBinds)
 		);
 		return &s_InputBindApi;
@@ -152,7 +156,6 @@ namespace Raidcore::GW2
 	{
 		static GW2::CGameBindsApi s_GameBindsApi = GW2::CGameBindsApi(
 			this->GetRawInputApi(),
-			this->GetEventApi(),
 			this->GetRendererCtx(),
 			GW2::Index(GW2::EPath::GameBinds)
 		);
@@ -178,14 +181,47 @@ namespace Raidcore::GW2
 
 	UI::CUiContext* CContext::GetUIContext()
 	{
-		static UI::CUiContext s_UiContext = UI::CUiContext(
+		return this->UiContext.get();
+	}
+
+	GW2::CGameUi* CContext::GetGameUi()
+	{
+		return this->GameUi.get();
+	}
+
+	void CContext::OnWindowNotify()
+	{
+		if (this->UiContext) { return; }
+
+		this->UiContext = std::make_unique<UI::CUiContext>(
+			GW2::Index(GW2::EPath::DIR_FONTS),
+			GW2::Index(GW2::EPath::GlyphCache),
+			this->GetRendererCtx(),
+			this->GetInputBindApi(),
+			this->GetLoader()
+		);
+
+		this->GameUi = std::make_unique<GW2::CGameUi>(
+			this->GetVersion(),
+			this->GetBuild(),
 			this->GetRendererCtx(),
 			this->GetTextureService(),
 			this->GetDataLink(),
 			this->GetInputBindApi(),
-			this->GetMumbleReader()
+			this->GetLoader(),
+			this->GetCfgMgr(),
+			this->GetAddonLibrary(),
+			this->GetGameBindsApi(),
+			this->GetMouseResetFix(),
+			this->GetSelfUpdater(),
+			this->UiContext.get()
 		);
-		return &s_UiContext;
+	}
+
+	void CContext::DestroyUi()
+	{
+		this->GameUi.reset();
+		this->UiContext.reset();
 	}
 
 	GW2::CMumbleReader* CContext::GetMumbleReader()
@@ -334,6 +370,8 @@ namespace Raidcore::GW2
 
 	CContext::~CContext()
 	{
+		this->Detach();
+
 		const std::lock_guard<std::mutex> lock(this->HttpClientMutex);
 
 		for (auto it = this->HttpClients.begin(); it != this->HttpClients.end();)

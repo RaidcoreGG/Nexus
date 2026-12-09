@@ -18,14 +18,12 @@
 
 namespace Raidcore::GW2
 {
-	CGameBindsApi::CGameBindsApi(Engine::Input::CRawInputApi* aRawInputApi, Engine::CEventApi* aEventApi, Engine::Graphics::RenderContext_t* aRenderContext, std::filesystem::path aConfigPath) : Core::ILogChannel("GameBinds")
+	CGameBindsApi::CGameBindsApi(Engine::Input::CRawInputApi* aRawInputApi, Engine::Graphics::RenderContext_t* aRenderContext, std::filesystem::path aConfigPath) : Core::ILogChannel("GameBinds")
 	{
 		assert(aRawInputApi);
-		assert(aEventApi);
 		assert(aRenderContext);
 
 		this->RawInputApi = aRawInputApi;
-		this->EventApi = aEventApi;
 		this->RenderContext = aRenderContext;
 
 		this->ConfigPath = aConfigPath;
@@ -507,7 +505,6 @@ namespace Raidcore::GW2
 			Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [this, aGameBind](Clockwork::CancellationToken aToken)
 			{
 				this->NotifyInputBindUpdate();
-				this->EventApi->Raise("EV_INPUTBIND_UPDATED");
 			});
 			this->Save();
 		}
@@ -652,6 +649,8 @@ namespace Raidcore::GW2
 		{
 			this->Save();
 		}
+
+		this->NotifyInputBindUpdate();
 	}
 
 	void CGameBindsApi::AddDefaultBinds()

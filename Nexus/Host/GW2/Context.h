@@ -9,6 +9,7 @@
 #pragma once
 
 #include <map>
+#include <memory>
 #include <mutex>
 
 #include "Core/Logging/LogApi.h"
@@ -30,12 +31,14 @@
 #include "Host/GW2/Updater/Updater.h"
 #include "Services/Networking/HttpClient.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
+#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
+#include "UI/GW2/GameUi.h"
 
 namespace Raidcore::GW2
 {
-	class CContext
+	class CContext : public Engine::Graphics::IWindowNotifyHandler
 	{
 		public:
 		static CContext* GetContext();
@@ -79,7 +82,29 @@ namespace Raidcore::GW2
 
 		GW2::Hooks::CGameWindow* GetGameWindow();
 
+		///----------------------------------------------------------------------------------------------------
+		/// GetUIContext:
+		/// 	Returns the UI, nullptr before the window is known and after DestroyUi.
+		///----------------------------------------------------------------------------------------------------
 		UI::CUiContext* GetUIContext();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetGameUi:
+		/// 	Returns the Guild Wars 2 UI, nullptr before the window is known and after DestroyUi.
+		///----------------------------------------------------------------------------------------------------
+		GW2::CGameUi* GetGameUi();
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnWindowNotify:
+		/// 	Creates the UI the first time the window is known.
+		///----------------------------------------------------------------------------------------------------
+		void OnWindowNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// DestroyUi:
+		/// 	Destroys the Guild Wars 2 UI, then the UI.
+		///----------------------------------------------------------------------------------------------------
+		void DestroyUi();
 
 		GW2::CMumbleReader* GetMumbleReader();
 
@@ -98,7 +123,7 @@ namespace Raidcore::GW2
 		GW2::CConfigMgr* GetCfgMgr();
 
 		private:
-		CContext() = default;
+		CContext();
 		~CContext();
 
 		HMODULE                             Module     = nullptr;
@@ -107,5 +132,8 @@ namespace Raidcore::GW2
 		std::mutex                          HttpClientMutex;
 		std::map<std::string, Services::CHttpClient*> HttpClients;
 		bool                                IsHttpStopped = false;
+
+		std::unique_ptr<UI::CUiContext>     UiContext;
+		std::unique_ptr<GW2::CGameUi>       GameUi;
 	};
 }

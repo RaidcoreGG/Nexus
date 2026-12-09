@@ -358,9 +358,9 @@ namespace Raidcore::UI
 				FontPlanFont_t& input = fonts.emplace_back();
 				input.Identifier     = font.Identifier;
 				input.Size           = font.Size;
-				input.Data           = !font.Config ? nullptr : font.Data;
+				input.Data           = font.Data;
 				input.DeclaredRanges = font.GlyphRanges;
-				if (font.Config) { input.Config = *font.Config; }
+				input.Config         = font.Config;
 			}
 
 			fallbacks = this->FallbackFonts;
@@ -789,6 +789,16 @@ namespace Raidcore::UI
 		return &font;
 	}
 
+	ImFont* CFontManager::GetFont(const char* aIdentifier)
+	{
+		std::string str = aIdentifier;
+
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+		auto it = std::find_if(this->Registry.begin(), this->Registry.end(), [str](ManagedFont_t& font) { return font.Identifier == str; });
+
+		return it != this->Registry.end() ? it->Pointer : nullptr;
+	}
+
 	void CFontManager::Release(const char* aIdentifier, FONTS_RECEIVECALLBACK aCallback)
 	{
 		if (!aCallback) { return; }
@@ -817,9 +827,6 @@ namespace Raidcore::UI
 		if (font.Subscribers.size() == 0 && !font.IsHostFont)
 		{
 			font.Data.reset();
-
-			delete font.Config;
-			font.Config = nullptr;
 
 			this->Registry.erase(it);
 
@@ -946,7 +953,7 @@ namespace Raidcore::UI
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 		auto it = std::find_if(this->Registry.begin(), this->Registry.end(), [str](ManagedFont_t& font) { return font.Identifier == str; });
 
-		ImFontConfig* previousConfig = it != this->Registry.end() ? it->Config : nullptr;
+		const ImFontConfig* previousConfig = it != this->Registry.end() ? &it->Config : nullptr;
 
 		ManagedFont_t font = this->CreateManagedFont(aIdentifier, aFontSize, aData, aConfig ? aConfig : previousConfig, false);
 		font.IsHostFont = true;
@@ -955,7 +962,6 @@ namespace Raidcore::UI
 		{
 			font.Subscribers = it->Subscribers;
 			*it = font;
-			delete previousConfig;
 		}
 		else
 		{
@@ -1018,9 +1024,6 @@ namespace Raidcore::UI
 
 			if (removed == 0 || !font.Subscribers.empty() || font.IsHostFont) { return false; }
 
-			delete font.Config;
-			font.Config = nullptr;
-
 			this->IsFontAtlasBuilt = false;
 			return true;
 		});
@@ -1048,7 +1051,7 @@ namespace Raidcore::UI
 		this->IsFontAtlasBuilt = false;
 	}
 
-	ManagedFont_t CFontManager::CreateManagedFont(std::string aIdentifier, float aFontSize, std::span<const uint8_t> aData, ImFontConfig* aConfig, bool aUseDeclaredRanges)
+	ManagedFont_t CFontManager::CreateManagedFont(std::string aIdentifier, float aFontSize, std::span<const uint8_t> aData, const ImFontConfig* aConfig, bool aUseDeclaredRanges)
 	{
 		/* allocate new managed font */
 		ManagedFont_t font{};
@@ -1056,26 +1059,24 @@ namespace Raidcore::UI
 		font.Size = aFontSize;
 		font.Data = std::make_shared<const std::vector<uint8_t>>(aData.begin(), aData.end());
 
-		/* allocate font config */
-		ImFontConfig* config = new ImFontConfig();
+		ImFontConfig config{};
 		if (aConfig)
 		{
-			memcpy_s(config, sizeof(ImFontConfig), aConfig, sizeof(ImFontConfig));
+			config = *aConfig;
 		}
 
 		/* overwrite name */
-		memset(config->Name, 0, sizeof(config->Name));
-		char* p = &config->Name[0];
-		snprintf(p, sizeof(config->Name), "%s", aIdentifier.c_str());
+		memset(config.Name, 0, sizeof(config.Name));
+		snprintf(config.Name, sizeof(config.Name), "%s", aIdentifier.c_str());
 
 		/* overwrite owner status */
-		config->FontDataOwnedByAtlas = false;
+		config.FontDataOwnedByAtlas = false;
 
 		if (aUseDeclaredRanges)
 		{
 			/* Copied, the declared ranges may live in the addon's memory. ImGui's default if none are declared. */
 			static const ImWchar s_DefaultRanges[] = { 0x0020, 0x00FF, 0 };
-			const ImWchar* declared = config->GlyphRanges ? config->GlyphRanges : s_DefaultRanges;
+			const ImWchar* declared = config.GlyphRanges ? config.GlyphRanges : s_DefaultRanges;
 
 			std::vector<ImWchar> ranges;
 			for (; declared[0] && declared[1]; declared += 2)
@@ -1087,9 +1088,8 @@ namespace Raidcore::UI
 
 			font.GlyphRanges = std::make_shared<const std::vector<ImWchar>>(std::move(ranges));
 		}
-		config->GlyphRanges = nullptr;
+		config.GlyphRanges = nullptr;
 
-		/* set config */
 		font.Config = config;
 
 		return font;

@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <windows.h>
 
 #include "LdrChecksum.h"
@@ -44,6 +45,12 @@ namespace Raidcore::Engine
 		/// 	Returns the unique signature of the addon.
 		///----------------------------------------------------------------------------------------------------
 		virtual uint32_t GetSignature() = 0;
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetName:
+		/// 	Returns the display name of the addon.
+		///----------------------------------------------------------------------------------------------------
+		virtual std::string GetName() = 0;
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetLocation:

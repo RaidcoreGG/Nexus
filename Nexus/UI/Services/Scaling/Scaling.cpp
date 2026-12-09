@@ -10,35 +10,25 @@
 
 #include "imgui/imgui.h"
 
-#include "Host/GW2/Mumble/MblConst.h"
-
 namespace Raidcore::UI
 {
-	CScaling::CScaling(Engine::Graphics::RenderContext_t* aRenderCtx, Engine::CDataLinkApi* aDataLink)
+	CScaling::CScaling(Engine::Graphics::RenderContext_t* aRenderCtx)
 	{
 		this->RenderContext = aRenderCtx;
-		this->DataLink      = aDataLink;
-
-		this->MumbleIdentity = static_cast<Mumble::Identity*>(this->DataLink->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY));
-		this->NexusLink      = static_cast<GW2::NexusLinkData_t*>(this->DataLink->GetResource(GW2::DL_NEXUS_LINK));
 
 		this->DpiScalingFactor           = 1.0f;
 		this->EffectiveDpiScalingFactor  = 1.0f;
 		this->MinResolutionScalingFactor = 1.0f;
 
-		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_SCALING);
+		this->UpdateDPI();
+		this->UpdateResolution(this->RenderContext->Window.Width, this->RenderContext->Window.Height);
+
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_SCALING);
 	}
 
 	CScaling::~CScaling()
 	{
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
-		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Detach();
-	}
-
-	void CScaling::OnMumbleIdentityNotify(const Mumble::Identity& aIdentity)
-	{
-		this->UpdateGameUIScale();
 	}
 
 	void CScaling::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)
@@ -85,17 +75,6 @@ namespace Raidcore::UI
 		this->UpdateScaling();
 	}
 
-	void CScaling::UpdateGameUIScale()
-	{
-		float currScaling = GW2::GetScalingFactor(this->MumbleIdentity->UISize);
-
-		if (this->LastUIScale.Get() != currScaling)
-		{
-			this->LastUIScale.Set(currScaling);
-			this->UpdateScaling();
-		}
-	}
-
 	void CScaling::UpdateResolution(UINT aWidth, UINT aHeight)
 	{
 		/// Takes the window width or 1024, whichever is smaller.
@@ -112,11 +91,13 @@ namespace Raidcore::UI
 		this->UpdateScaling();
 	}
 
+	float CScaling::GetScale() const
+	{
+		return this->EffectiveDpiScalingFactor * this->MinResolutionScalingFactor;
+	}
+
 	void CScaling::UpdateScaling()
 	{
-		this->NexusLink->Scaling
-			= this->LastUIScale.Get()
-			* this->EffectiveDpiScalingFactor
-			* this->MinResolutionScalingFactor;
+		this->NotifyScalingUpdate(this->GetScale());
 	}
 }

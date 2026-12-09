@@ -8,7 +8,10 @@
 
 #pragma once
 
+#include <functional>
 #include <string>
+
+#include "imgui/imgui.h"
 
 #include "UI/Services/Localization/LoclText.h"
 
@@ -26,18 +29,21 @@ namespace Raidcore::UI
 		Cancel,
 	};
 
+	using ModalResultHandler = std::function<void(EModalResult)>;
+
 	///----------------------------------------------------------------------------------------------------
 	/// IModal Interface Class
 	///----------------------------------------------------------------------------------------------------
 	class IModal
 	{
 		public:
+		virtual ~IModal() = default;
+
 		///----------------------------------------------------------------------------------------------------
 		/// Render:
-		/// 	Render callback for the modal.
-		/// 	Returns true when the modal closed.
+		/// 	Render callback for the modal, centered on aCenter. Invokes the result handler when the modal closed.
 		///----------------------------------------------------------------------------------------------------
-		bool Render();
+		void Render(ImVec2 aCenter);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetName:
@@ -63,13 +69,13 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		EModalResult GetResult() const;
 
+		protected:
 		///----------------------------------------------------------------------------------------------------
 		/// OpenModal:
-		/// 	Notifies the modal that it should open next frame.
+		/// 	Notifies the modal that it should open next frame. The handler receives the result once it closed.
 		///----------------------------------------------------------------------------------------------------
-		void OpenModal();
+		void OpenModal(ModalResultHandler aOnResult);
 
-		protected:
 		///----------------------------------------------------------------------------------------------------
 		/// SetID:
 		/// 	Sets the ID of the modal.
@@ -113,5 +119,6 @@ namespace Raidcore::UI
 		std::string  DisplayNameSuffix;
 		EModalResult Result              = EModalResult::None;
 		bool         ShouldOpenNextFrame = false;
+		ModalResultHandler OnResult;
 	};
 }
