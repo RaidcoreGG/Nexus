@@ -34,6 +34,7 @@ namespace Raidcore::UI
 			{ "fr/DisplayStrings", &Resources::LocaleDisplayStringsFR }, { "fr/GameBinds", &Resources::LocaleGameBindsFR }, { "fr/InputBinds", &Resources::LocaleInputBindsFR },
 			{ "es/DisplayStrings", &Resources::LocaleDisplayStringsES }, { "es/GameBinds", &Resources::LocaleGameBindsES }, { "es/InputBinds", &Resources::LocaleInputBindsES },
 			{ "cn/DisplayStrings", &Resources::LocaleDisplayStringsCN }, { "cn/GameBinds", &Resources::LocaleGameBindsCN }, { "cn/InputBinds", &Resources::LocaleInputBindsCN },
+			{ "tw/DisplayStrings", &Resources::LocaleDisplayStringsTW }, { "tw/GameBinds", &Resources::LocaleGameBindsTW }, { "tw/InputBinds", &Resources::LocaleInputBindsTW },
 			{ "kr/DisplayStrings", &Resources::LocaleDisplayStringsKR }, { "kr/GameBinds", &Resources::LocaleGameBindsKR }, { "kr/InputBinds", &Resources::LocaleInputBindsKR },
 			{ "br/DisplayStrings", &Resources::LocaleDisplayStringsBR }, { "br/GameBinds", &Resources::LocaleGameBindsBR }, { "br/InputBinds", &Resources::LocaleInputBindsBR },
 			{ "cz/DisplayStrings", &Resources::LocaleDisplayStringsCZ }, { "cz/GameBinds", &Resources::LocaleGameBindsCZ }, { "cz/InputBinds", &Resources::LocaleInputBindsCZ },
