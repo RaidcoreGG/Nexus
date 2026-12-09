@@ -8,6 +8,8 @@
 
 #include "RenderMgr.h"
 
+#include "Core/Basics/Common.h"
+
 namespace Raidcore::UI
 {
 	CRenderMgr::CRenderMgr() : Engine::IRefCleaner("UiRender")
@@ -48,11 +50,7 @@ namespace Raidcore::UI
 				targetRegistry = &this->Registry[static_cast<uint32_t>(ERenderType::OptionsRender)];
 				break;
 			}
-			default:
-			{
-				// TODO: This should be a macro for a "no default case".
-				throw "No valid case for switch variable 'aRenderType'";
-			}
+			NO_DEFAULT_CASE(aRenderType)
 		}
 
 		/* Sanity check. */
@@ -124,11 +122,7 @@ namespace Raidcore::UI
 			{
 				return this->Registry[static_cast<uint32_t>(ERenderType::OptionsRender)];
 			}
-			default:
-			{
-				// TODO: This should be a macro for a "no default case".
-				throw "No valid case for switch variable 'aRenderType'";
-			}
+			NO_DEFAULT_CASE(aRenderType)
 		}
 	}
 

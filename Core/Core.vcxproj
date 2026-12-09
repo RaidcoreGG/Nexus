@@ -29,6 +29,7 @@
     <ClCompile Include="Platform\Windows\Exe\ExeExports.cpp" />
     <ClCompile Include="Platform\Windows\Exe\ExeModule.cpp" />
     <ClInclude Include="Basics\Base64.h" />
+    <ClInclude Include="Basics\Common.h" />
     <ClInclude Include="Basics\Str.h" />
     <ClInclude Include="Logging\LogApi.h" />
     <ClInclude Include="Logging\LogBase.h" />
