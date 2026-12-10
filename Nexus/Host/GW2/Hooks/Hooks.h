@@ -15,6 +15,8 @@
 #include <dxgiformat.h>
 #include <windows.h>
 
+#include "Engine/Graphics/Renderer/RdrContext.h"
+
 namespace Raidcore::GW2::Hooks
 {
 	typedef HRESULT (__stdcall* DXPRESENT)       (IDXGISwapChain* pChain, UINT SyncInterval, UINT Flags);
@@ -28,8 +30,15 @@ namespace Raidcore::GW2::Hooks
 	/// 	Checks if:
 	/// 		- the process is not run with "-ggvanilla".
 	/// 		- they are not hooked already.
+	/// 	The present detour writes the swap chain to the render context until ReleaseRenderContext.
 	///----------------------------------------------------------------------------------------------------
-	void HookIDXGISwapChain();
+	void HookIDXGISwapChain(Engine::Graphics::RenderContext_t* aRenderContext);
+
+	///----------------------------------------------------------------------------------------------------
+	/// ReleaseRenderContext:
+	/// 	Stops the present detour from touching the render context and raising notifications.
+	///----------------------------------------------------------------------------------------------------
+	void ReleaseRenderContext();
 
 	///----------------------------------------------------------------------------------------------------
 	/// Hooks::Target Namespace

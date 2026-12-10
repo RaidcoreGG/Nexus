@@ -9,12 +9,30 @@
 #pragma once
 
 #include <cstdint>
+#include <mutex>
+
+#include "Engine/Networking/HttpClientPool.h"
 
 namespace Raidcore::GW2
 {
 	///----------------------------------------------------------------------------------------------------
-	/// GetGameBuild:
-	/// 	Returns the current game build.
+	/// CBuildInfo Class
 	///----------------------------------------------------------------------------------------------------
-	uint32_t GetGameBuild();
+	class CBuildInfo
+	{
+		public:
+		CBuildInfo(Engine::CHttpClientPool* aHttpClients);
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetGameBuild:
+		/// 	Returns the current game build, fetched on the first call. 0 if it could not be fetched.
+		///----------------------------------------------------------------------------------------------------
+		uint32_t GetGameBuild();
+
+		private:
+		Engine::CHttpClientPool* HttpClients = nullptr;
+
+		std::mutex               Mutex;
+		uint32_t                 GameBuild   = 0;
+	};
 }

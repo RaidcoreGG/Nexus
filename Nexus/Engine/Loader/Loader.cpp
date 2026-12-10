@@ -53,7 +53,7 @@ namespace Raidcore::Engine
 
 			assert(!this->Factories.contains(ext) && "Addon type already registered.");
 
-			this->Factories[ext] = aFactoryFunction;
+			this->Factories[ext] = std::move(aFactoryFunction);
 		}
 
 		this->RequestScan();
@@ -534,23 +534,23 @@ namespace Raidcore::Engine
 		return true;
 	}
 
-	IADDON_FACTORY CLoader::GetFactory(const std::filesystem::path& aPath) const
+	const IADDON_FACTORY* CLoader::GetFactory(const std::filesystem::path& aPath) const
 	{
 		auto it = this->Factories.find(NormalizeExtension(aPath.extension().native()));
 
-		return it != this->Factories.end() ? it->second : nullptr;
+		return it != this->Factories.end() ? &it->second : nullptr;
 	}
 
 	IAddon* CLoader::CreateAddon(const std::filesystem::path& aPath)
 	{
-		IADDON_FACTORY factory = this->GetFactory(aPath);
+		const IADDON_FACTORY* factory = this->GetFactory(aPath);
 
 		if (!factory)
 		{
 			return nullptr;
 		}
 
-		IAddon* addon = factory(aPath);
+		IAddon* addon = (*factory)(aPath);
 
 		if (addon)
 		{

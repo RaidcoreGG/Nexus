@@ -18,12 +18,14 @@
 #include "Core/Platform/Common/CmdLine.h"
 #include "Core/Platform/Common/File.h"
 #include "Core/Platform/Common/Path.h"
+#include "Core/Platform/Windows/Exe/ExeModule.h"
+#include "Host/Common.h"
 #include "Host/GW2/Addons/Addon.h"
-#include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Hooks/HkCrashFilter.h"
 #include "Host/GW2/Hooks/Hooks.h"
 #include "Host/GW2/Multibox/Multibox.h"
 #include "Migrations/Migrations.h"
+#include "Proxy/Proxy.h"
 #include "Resources/Resources.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Services/Hooking/minhook/mh_hook.h"
@@ -84,8 +86,8 @@ namespace Raidcore::GW2
 		return static_cast<CRuntime*>(Engine::CRuntime::Get());
 	}
 
-	CRuntime::CRuntime(HMODULE aModule)
-		: Engine::CRuntime(aModule)
+	CRuntime::CRuntime()
+		: Engine::CRuntime("Nexus/" + Host::GetVersion().string() + " (+https://raidcore.gg)")
 	{
 		char documents[MAX_PATH]{};
 		SHGetFolderPathA(NULL, CSIDL_PERSONAL, NULL, SHGFP_TYPE_CURRENT, documents);
@@ -122,9 +124,9 @@ namespace Raidcore::GW2
 			return CreateConfigMgr(aResolver.Get<Engine::CPaths>());
 		});
 
-		aRegistry->Register<GW2::CAddonDispatcher>([](Engine::CResolver& aResolver)
+		aRegistry->Register<GW2::CBuildInfo>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::CAddonDispatcher>(aResolver.Get<Engine::Graphics::RenderContext_t>());
+			return std::make_unique<GW2::CBuildInfo>(aResolver.Get<Engine::CHttpClientPool>());
 		});
 
 		aRegistry->Register<GW2::ArcDPS::CArcApi>([](Engine::CResolver& aResolver)
@@ -134,7 +136,11 @@ namespace Raidcore::GW2
 
 		aRegistry->Register<GW2::CLibraryMgr>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::CLibraryMgr>(aResolver.Get<Engine::CLoader>(), aResolver.Get<Engine::CPaths>());
+			return std::make_unique<GW2::CLibraryMgr>(
+				aResolver.Get<Engine::CLoader>(),
+				aResolver.Get<Engine::CPaths>(),
+				aResolver.Get<Engine::CHttpClientPool>()
+			);
 		});
 
 		aRegistry->Register<GW2::CGameBindsApi>([](Engine::CResolver& aResolver)
@@ -185,10 +191,13 @@ namespace Raidcore::GW2
 		/* Created with the runtime, so it can lock this instance and update. */
 		aRegistry->Register<GW2::CUpdater>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::CUpdater>(aResolver.Get<Engine::CPaths>(), aResolver.Get<Engine::CHttpClientPool>());
+			return std::make_unique<GW2::CUpdater>(
+				aResolver.Get<Engine::CPaths>(),
+				aResolver.Get<Engine::CHttpClientPool>()
+			);
 		});
 
-		/* Last, so it is destroyed first. Its backend is set up on the window notification. */
+		/* After the services, so it is destroyed before them. Its backend is set up on the window notification. */
 		aRegistry->Register<UI::CUiContext>([](Engine::CResolver& aResolver)
 		{
 			return std::make_unique<UI::CUiContext>(
@@ -202,8 +211,8 @@ namespace Raidcore::GW2
 		aRegistry->Register<GW2::CGameUi>([this](Engine::CResolver& aResolver)
 		{
 			return std::make_unique<GW2::CGameUi>(
-				this->GetVersion(),
-				this->GetBuild(),
+				Host::GetVersion(),
+				Host::GetBuild(),
 				aResolver.Get<Engine::Graphics::RenderContext_t>(),
 				aResolver.Get<Engine::Graphics::CTextureLoader>(),
 				aResolver.Get<Engine::CDataLinkApi>(),
@@ -218,22 +227,67 @@ namespace Raidcore::GW2
 				aResolver.Get<UI::CUiContext>()
 			);
 		});
+
+		aRegistry->Register<GW2::CAddonDispatcher>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CAddonDispatcher>(
+				aResolver.Get<Engine::Graphics::RenderContext_t>(),
+				aResolver.Get<UI::CUiContext>()
+			);
+		});
+
+		aRegistry->Register<GW2::API::CApiContext>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::API::CApiContext>(
+				aResolver.Get<Engine::CPaths>(),
+				aResolver.Get<Engine::Graphics::RenderContext_t>(),
+				aResolver.Get<Engine::CDataLinkApi>(),
+				aResolver.Get<Engine::CEventApi>(),
+				aResolver.Get<Engine::Input::CInputBindApi>(),
+				aResolver.Get<Engine::Input::CRawInputApi>(),
+				aResolver.Get<Engine::Graphics::CTextureLoader>(),
+				aResolver.Get<GW2::CGameBindsApi>(),
+				aResolver.Get<GW2::ArcDPS::CArcApi>(),
+				aResolver.Get<UI::CUiContext>(),
+				aResolver.Get<GW2::CGameUi>()
+			);
+		});
 	}
 
 	void CRuntime::RegisterAddonTypes(Engine::CLoader* aLoader)
 	{
-		aLoader->RegisterType(L".dll", GW2::IAddonFactory);
+		std::filesystem::path    temp         = this->GetPaths()->GetTempDirectory();
+		Engine::CEventApi*       eventApi     = this->GetRegistry()->Get<Engine::CEventApi>();
+		Engine::CHttpClientPool* httpClients  = this->GetRegistry()->Get<Engine::CHttpClientPool>();
+		GW2::CConfigMgr*         configMgr    = this->GetRegistry()->Get<GW2::CConfigMgr>();
+		GW2::CAddonDispatcher*   dispatcher   = this->GetRegistry()->Get<GW2::CAddonDispatcher>();
+		GW2::CMumbleReader*      mumbleReader = this->GetRegistry()->Get<GW2::CMumbleReader>();
+		GW2::CBuildInfo*         buildInfo    = this->GetRegistry()->Get<GW2::CBuildInfo>();
+
+		aLoader->RegisterType(L".dll", [=](std::filesystem::path aLocation) -> Engine::IAddon*
+		{
+			return new GW2::CAddon(aLocation, temp, aLoader, eventApi, httpClients, configMgr, dispatcher, mumbleReader, buildInfo);
+		});
 	}
 
 	void CRuntime::Attach()
 	{
 		MH_Initialize();
-		GW2::Hooks::HookIDXGISwapChain();
+		GW2::Hooks::HookIDXGISwapChain(this->GetRegistry()->Get<Engine::Graphics::RenderContext_t>());
 		GW2::Hooks::HookCrashFilter(this->GetCrashHandler());
 	}
 
 	void CRuntime::OnStart()
 	{
+		Core::LogInfo(
+			Engine::CH_CORE,
+			"Module: %s\nNexus %s %s\nEntry method: %d",
+			Core::Windows::GetModulePath(Core::Windows::GetCurrentModule()).string().c_str(),
+			Host::GetVersion().string().c_str(),
+			Host::GetBuild(),
+			Proxy::GetEntryFunction()
+		);
+
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [readme = this->GetPaths()->GetDataDirectory() / "THIRDPARTYSOFTWAREREADME.TXT"](Clockwork::CancellationToken aToken)
 		{
 			std::span<const uint8_t> notices = Resources::ThirdPartyNotices.GetBytes();
@@ -258,9 +312,9 @@ namespace Raidcore::GW2
 		});
 
 		/* Prefetch game build. */
-		Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [](Clockwork::CancellationToken aToken)
+		Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [buildInfo = this->GetRegistry()->Get<GW2::CBuildInfo>()](Clockwork::CancellationToken aToken)
 		{
-			GW2::GetGameBuild();
+			buildInfo->GetGameBuild();
 		});
 
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [](Clockwork::CancellationToken aToken)
@@ -274,6 +328,7 @@ namespace Raidcore::GW2
 	{
 		/* Disabled, not removed: a thread still inside a detour returns through its trampoline. */
 		MH_DisableHook(MH_ALL_HOOKS);
+		GW2::Hooks::ReleaseRenderContext();
 
 		if (this->GetRendererCtx()->Window.Handle && GW2::Hooks::Target::WndProc)
 		{

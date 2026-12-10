@@ -9,23 +9,31 @@
 #include "ArcApi.h"
 
 #include "ArcExtensionDef.h"
-#include "Host/GW2/GW2Runtime.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 
 namespace Raidcore::GW2::ArcDPS
 {
+	/* The ArcDPS callback takes no context. */
+	static CArcApi* s_ArcApi = nullptr;
+
 	static void s_ReceiveExtension(ArcDPS::ExtensionDefRaw_t* aExtensionDef)
 	{
-		GW2::CRuntime::Get()->GetArcApi()->ReceiveExtension(aExtensionDef);
+		if (!s_ArcApi) { return; }
+
+		s_ArcApi->ReceiveExtension(aExtensionDef);
 	}
 
 	CArcApi::CArcApi(const Engine::CPaths* aPaths)
 	{
 		this->Paths = aPaths;
+
+		s_ArcApi = this;
 	}
 
 	CArcApi::~CArcApi()
 	{
+		s_ArcApi = nullptr;
+
 		this->Functions = {};
 
 		if (this->Module)

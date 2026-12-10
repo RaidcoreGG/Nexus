@@ -10,16 +10,18 @@
 
 #include <cassert>
 
-#include "Host/GW2/GW2Runtime.h"
 #include "Services/Async/Clockwork/Clockwork.h"
+#include "UI/UiContext.h"
 
 namespace Raidcore::GW2
 {
-	CAddonDispatcher::CAddonDispatcher(Engine::Graphics::RenderContext_t* aRenderContext) : Core::ILogChannel("AddonDispatcher")
+	CAddonDispatcher::CAddonDispatcher(Engine::Graphics::RenderContext_t* aRenderContext, const UI::CUiContext* aUiContext) : Core::ILogChannel("AddonDispatcher")
 	{
 		assert(aRenderContext);
+		assert(aUiContext);
 
 		this->RenderContext = aRenderContext;
+		this->UiContext     = aUiContext;
 
 		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_ADDONS);
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_ADDONS);
@@ -73,7 +75,7 @@ namespace Raidcore::GW2
 			if (!this->RenderContext->Device)        { return; }
 			if (!this->RenderContext->DeviceContext) { return; }
 
-			if (!GW2::CRuntime::Get()->GetUIContext()->IsBackendInitialized()) { return; }
+			if (!this->UiContext->IsBackendInitialized()) { return; }
 
 			this->IsReady = true;
 			parked.swap(this->Parked);

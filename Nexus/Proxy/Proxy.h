@@ -13,6 +13,7 @@
 #include <windows.h>
 
 #include "Core/Platform/Windows/Exe/ExeModule.h"
+#include "PxyEnum.h"
 
 #ifndef PROXY
 #define PROXY extern "C"
@@ -24,6 +25,18 @@
 
 namespace Raidcore::Proxy
 {
+	///----------------------------------------------------------------------------------------------------
+	/// Initialize:
+	/// 	Records the first proxy function the game called, then initializes the runtime.
+	///----------------------------------------------------------------------------------------------------
+	void Initialize(EProxyFunction aEntryFunction);
+
+	///----------------------------------------------------------------------------------------------------
+	/// GetEntryFunction:
+	/// 	Returns the first proxy function the game called, NONE before that.
+	///----------------------------------------------------------------------------------------------------
+	EProxyFunction GetEntryFunction();
+
 	///----------------------------------------------------------------------------------------------------
 	/// ProxyModule_t Struct
 	///----------------------------------------------------------------------------------------------------

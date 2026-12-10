@@ -42,8 +42,10 @@
     <ClCompile Include="Host\GW2\Addons\API\ApiBuilder.cpp" />
     <ClCompile Include="Engine\DataLink\DlApi.cpp" />
     <ClCompile Include="Host\GW2\Mumble\MblConst.cpp" />
+    <ClCompile Include="Host\Common.cpp" />
     <ClCompile Include="Host\Main.cpp" />
     <ClCompile Include="Engine\Events\EvtApi.cpp" />
+    <ClCompile Include="Proxy\Proxy.cpp" />
     <ClCompile Include="Proxy\PxyD3D9.cpp" />
     <ClCompile Include="Proxy\PxyDXGI.cpp" />
     <ClCompile Include="Engine\Inputs\InputBinds\IbBind.cpp" />
@@ -136,6 +138,7 @@
     <ClInclude Include="Host\GW2\Addons\Library\LibAddon.h" />
     <ClInclude Include="Host\GW2\Addons\Library\LibManager.h" />
     <ClInclude Include="Host\GW2\Addons\Library\LibNotify.h" />
+    <ClInclude Include="Host\Common.h" />
     <ClInclude Include="Host\GW2\GW2Runtime.h" />
     <ClInclude Include="Engine\Runtime\Paths.h" />
     <ClInclude Include="Engine\Runtime\Runtime.h" />

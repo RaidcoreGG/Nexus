@@ -14,7 +14,6 @@
 #include <string>
 
 #include "Core/Platform/Windows/Exe/ExeCrashHandler.h"
-#include "Core/Versioning/Version.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
@@ -25,7 +24,6 @@
 #include "Engine/Networking/HttpClientPool.h"
 #include "Engine/Runtime/ComponentRegistry.h"
 #include "Engine/Runtime/Paths.h"
-#include "Proxy/PxyEnum.h"
 #include "Services/Networking/HttpClient.h"
 
 namespace Raidcore::Engine
@@ -61,7 +59,7 @@ namespace Raidcore::Engine
 		/// Initialize:
 		/// 	Starts the runtime, once. Returns early for -ggvanilla.
 		///----------------------------------------------------------------------------------------------------
-		void Initialize(Proxy::EProxyFunction aEntryFunction);
+		void Initialize();
 
 		///----------------------------------------------------------------------------------------------------
 		/// Shutdown:
@@ -74,14 +72,6 @@ namespace Raidcore::Engine
 		/// 	Returns the component registry: created in Initialize before Attach, destroyed in Shutdown.
 		///----------------------------------------------------------------------------------------------------
 		CComponentRegistry* GetRegistry();
-
-		Core::Version_t const& GetVersion();
-
-		const char* GetBuild();
-
-		HMODULE GetModule();
-
-		DWORD GetModuleSize();
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetPaths:
@@ -115,7 +105,11 @@ namespace Raidcore::Engine
 		void StopHttpClients();
 
 		protected:
-		CRuntime(HMODULE aModule);
+		///----------------------------------------------------------------------------------------------------
+		/// ctor
+		/// 	Takes the user agent the HTTP clients send.
+		///----------------------------------------------------------------------------------------------------
+		CRuntime(std::string aUserAgent);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Migrate:
@@ -175,16 +169,16 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		void RegisterEngineComponents();
 
-		HMODULE                                       Module        = nullptr;
-		DWORD                                         ModuleSize    = 0;
 		/* Needed before the registry creates its components, which then takes ownership. */
-		std::unique_ptr<CPaths>                       OwnedPaths;
-		CPaths*                                       Paths         = nullptr;
+		std::unique_ptr<CPaths> OwnedPaths;
 
-		Proxy::EProxyFunction                         EntryFunction  = Proxy::EProxyFunction::NONE;
-		bool                                          IsInitialized  = false;
-		unsigned int                                  ShutdownReason = 0;
+		std::string             UserAgent;
+		CPaths*                 Paths          = nullptr;
 
-		CComponentRegistry                            Registry;
+		bool                    IsStarted      = false;
+		bool                    IsInitialized  = false;
+		unsigned int            ShutdownReason = 0;
+
+		CComponentRegistry      Registry;
 	};
 }

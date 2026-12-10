@@ -220,7 +220,7 @@ namespace Raidcore::Engine
 		/// GetFactory:
 		/// 	Returns the factory registered for the extension of the path, or nullptr.
 		///----------------------------------------------------------------------------------------------------
-		IADDON_FACTORY GetFactory(const std::filesystem::path& aPath) const;
+		const IADDON_FACTORY* GetFactory(const std::filesystem::path& aPath) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// CreateAddon:

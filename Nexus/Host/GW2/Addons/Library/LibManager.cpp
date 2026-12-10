@@ -12,7 +12,6 @@
 
 #include "Core/Platform/Common/Crypt.h"
 #include "Core/Platform/Common/Path.h"
-#include "Host/GW2/GW2Runtime.h"
 #include "Host/GW2/Addons/AddEnum.h"
 #include "Core/Basics/Str.h"
 #include "Core/Networking/Url.h"
@@ -20,10 +19,11 @@
 
 namespace Raidcore::GW2
 {
-	CLibraryMgr::CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths) : Core::ILogChannel("Library")
+	CLibraryMgr::CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients) : Core::ILogChannel("Library")
 	{
-		this->Loader = aLoader;
-		this->Paths  = aPaths;
+		this->Loader      = aLoader;
+		this->Paths       = aPaths;
+		this->HttpClients = aHttpClients;
 	}
 
 	CLibraryMgr::~CLibraryMgr()
@@ -82,7 +82,7 @@ namespace Raidcore::GW2
 
 		if (!categorySource.empty())
 		{
-			Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient(categorySource);
+			Services::CHttpClient* client = this->HttpClients->Get(categorySource);
 			Services::HttpResponse_t result = client->Get(Core::Url::GetEndpoint(categorySource));
 			json categoriesJSON = result.Success() ? result.ContentJSON() : json{};
 
@@ -120,7 +120,7 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		this->Sources.emplace(aURL, GW2::CRuntime::Get()->GetHttpClient(aURL));
+		this->Sources.emplace(aURL, this->HttpClients->Get(aURL));
 	}
 
 	void CLibraryMgr::SetCategorySource(std::string aURL)
@@ -250,7 +250,7 @@ namespace Raidcore::GW2
 		std::filesystem::path tmpPath    = Core::GetUnusedPath(this->Paths->GetTempDirectory() / filename);
 		std::filesystem::path targetPath = Core::GetUnusedPath(this->Paths->GetAddonsDirectory() / filename);
 
-		Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient(release.DownloadURL, /*disablecache=*/ true);
+		Services::CHttpClient* client = this->HttpClients->Get(release.DownloadURL, /*disablecache=*/ true);
 
 		Services::HttpResponse_t result = client->Download(tmpPath, Core::Url::GetEndpoint(release.DownloadURL));
 
@@ -322,7 +322,7 @@ namespace Raidcore::GW2
 	{
 		const std::string& repoUrl = aAddon.DownloadURL;
 
-		Services::CHttpClient* ghapiclient = GW2::CRuntime::Get()->GetHttpClient("https://api.github.com");
+		Services::CHttpClient* ghapiclient = this->HttpClients->Get("https://api.github.com");
 
 		Services::HttpResponse_t result = ghapiclient->Get("/repos" + Core::Url::GetEndpoint(repoUrl) + "/releases/latest");
 

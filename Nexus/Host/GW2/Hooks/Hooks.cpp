@@ -8,6 +8,7 @@
 
 #include "Hooks.h"
 
+#include <atomic>
 #include <cstdint>
 #include <d3d11.h>
 #include <d3dcommon.h>
@@ -20,7 +21,6 @@
 
 #include "Services/Hooking/minhook/mh_hook.h"
 
-#include "Host/GW2/GW2Runtime.h"
 #include "Engine/Runtime/Runtime.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Core/Logging/LogApi.h"
@@ -104,6 +104,8 @@ namespace Raidcore::GW2::Hooks
 
 	static CWndProcNotifier s_WndProcNotifier;
 
+	static std::atomic<Engine::Graphics::RenderContext_t*> s_RenderContext = nullptr;
+
 	inline PBYTE FollowJmpChain(PBYTE aPointer)
 	{
 		while (true)
@@ -136,8 +138,10 @@ namespace Raidcore::GW2::Hooks
 		return aPointer;
 	}
 
-	void HookIDXGISwapChain()
+	void HookIDXGISwapChain(Engine::Graphics::RenderContext_t* aRenderContext)
 	{
+		s_RenderContext = aRenderContext;
+
 		if (Hooks::Target::DXGIPresent && Hooks::Target::DXGIResizeBuffers) { return; }
 
 		/* Create and register window class for temp window. */
@@ -229,6 +233,11 @@ namespace Raidcore::GW2::Hooks
 		DestroyWindow(wnd);
 	}
 
+	void ReleaseRenderContext()
+	{
+		s_RenderContext = nullptr;
+	}
+
 	namespace Target
 	{
 		WNDPROC          WndProc            = nullptr;
@@ -256,9 +265,14 @@ namespace Raidcore::GW2::Hooks
 
 		HRESULT __stdcall DXGIPresent(IDXGISwapChain* pChain, UINT SyncInterval, UINT Flags)
 		{
-			static Engine::Graphics::RenderContext_t* s_RenderContext = GW2::CRuntime::Get()->GetRendererCtx();
+			Engine::Graphics::RenderContext_t* renderContext = s_RenderContext;
 
-			s_RenderContext->SwapChain = pChain;
+			if (!renderContext)
+			{
+				return Target::DXGIPresent(pChain, SyncInterval, Flags);
+			}
+
+			renderContext->SwapChain = pChain;
 
 			{
 				const std::lock_guard<std::recursive_mutex> lock(s_FrameMutex);

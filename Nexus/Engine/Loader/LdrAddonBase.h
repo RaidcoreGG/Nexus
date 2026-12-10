@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <windows.h>
 
@@ -21,7 +22,7 @@ namespace Raidcore::Engine
 	class IAddon;
 	class CLoader;
 
-	typedef IAddon* (*IADDON_FACTORY)(std::filesystem::path aLocation);
+	typedef std::function<IAddon*(std::filesystem::path aLocation)> IADDON_FACTORY;
 
 	///----------------------------------------------------------------------------------------------------
 	/// IAddon Interface Class

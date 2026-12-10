@@ -26,6 +26,7 @@
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Loader/LdrAddonBase.h"
 #include "Engine/Loader/Loader.h"
+#include "Engine/Networking/HttpClientPool.h"
 #include "Host/GW2/ArcDPS/ArcExtensionDef.h"
 #include "Core/Logging/LogChannel.h"
 #include "Services/Async/Clockwork/Clockwork.h"
@@ -34,6 +35,8 @@ namespace Raidcore::GW2
 {
 	class CAddon;
 	class CAddonDispatcher;
+	class CBuildInfo;
+	class CMumbleReader;
 
 	///----------------------------------------------------------------------------------------------------
 	/// AddonActionQueue_t Struct
@@ -60,7 +63,17 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CAddon(std::filesystem::path aLocation);
+		CAddon(
+			std::filesystem::path        aLocation,
+			const std::filesystem::path& aTempDirectory,
+			Engine::CLoader*             aLoader,
+			Engine::CEventApi*           aEventApi,
+			Engine::CHttpClientPool*     aHttpClients,
+			CConfigMgr*                  aConfigMgr,
+			CAddonDispatcher*            aDispatcher,
+			CMumbleReader*               aMumbleReader,
+			CBuildInfo*                  aBuildInfo
+		);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -265,7 +278,10 @@ namespace Raidcore::GW2
 		std::filesystem::path            TempDirectory;
 		Engine::CLoader*                 Loader               = nullptr;
 		Engine::CEventApi*               EventApi             = nullptr;
+		Engine::CHttpClientPool*         HttpClients          = nullptr;
 		CConfigMgr*              ConfigMgr            = nullptr;
+		CMumbleReader*           MumbleReader         = nullptr;
+		CBuildInfo*              BuildInfo            = nullptr;
 
 		EAddonInterfaces         ModuleInterfaces     = EAddonInterfaces::None;
 		EAddonFlags              Flags                = EAddonFlags::None;
@@ -465,9 +481,4 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		bool IsVolatileDisabled();
 	};
-
-	static inline Engine::IAddon* IAddonFactory(std::filesystem::path aLocation)
-	{
-		return new CAddon(aLocation);
-	}
 }

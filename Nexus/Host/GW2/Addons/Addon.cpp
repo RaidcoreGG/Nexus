@@ -17,7 +17,8 @@
 #include "Host/GW2/Addons/AddProvider.h"
 #include "Host/GW2/Addons/API/ApiBuilder.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
-#include "Host/GW2/GW2Runtime.h"
+#include "Host/GW2/Addons/AddonDispatcher.h"
+#include "Host/GW2/Mumble/MblReader.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Windows/Exe/ExeExports.h"
@@ -59,20 +60,32 @@ namespace Raidcore::GW2
 		}
 	}
 
-	CAddon::CAddon(std::filesystem::path aLocation) : Core::ILogChannel("Addon")
+	CAddon::CAddon(
+		std::filesystem::path        aLocation,
+		const std::filesystem::path& aTempDirectory,
+		Engine::CLoader*             aLoader,
+		Engine::CEventApi*           aEventApi,
+		Engine::CHttpClientPool*     aHttpClients,
+		CConfigMgr*                  aConfigMgr,
+		CAddonDispatcher*            aDispatcher,
+		CMumbleReader*               aMumbleReader,
+		CBuildInfo*                  aBuildInfo
+	) : Core::ILogChannel("Addon")
 	{
 		this->Location = aLocation;
 		this->MD5 = Core::Crypt::MD5FromFile(aLocation);
 
-		GW2::CRuntime* ctx = GW2::CRuntime::Get();
-		this->TempDirectory = ctx->GetPaths()->GetTempDirectory();
-		this->Loader = ctx->GetLoader();
-		this->EventApi = ctx->GetEventApi();
-		this->ConfigMgr = ctx->GetCfgMgr();
+		this->TempDirectory = aTempDirectory;
+		this->Loader = aLoader;
+		this->EventApi = aEventApi;
+		this->HttpClients = aHttpClients;
+		this->ConfigMgr = aConfigMgr;
+		this->MumbleReader = aMumbleReader;
+		this->BuildInfo = aBuildInfo;
 
 		this->ActionQueue = std::make_shared<AddonActionQueue_t>();
 		this->ActionQueue->Owner = this;
-		this->ActionQueue->Dispatcher = ctx->GetAddonDispatcher();
+		this->ActionQueue->Dispatcher = aDispatcher;
 
 		/* Does the initial enumerate addon interfaces and raises a create event. */
 		this->QueueAction(EAddonAction::Create);
@@ -542,10 +555,10 @@ namespace Raidcore::GW2
 
 		this->NotifyAddonState(EAddonStateNotify::Loaded, this->NexusAddonDefV1->Signature);
 		this->EventApi->Raise(EV_ADDON_LOADED, &this->NexusAddonDefV1->Signature);
-		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED, static_cast<void*>(GW2::CRuntime::Get()->GetMumbleReader()->GetLegacyIdentity()));
-		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED_V2, static_cast<void*>(GW2::CRuntime::Get()->GetMumbleReader()->GetIdentity()));
+		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED, static_cast<void*>(this->MumbleReader->GetLegacyIdentity()));
+		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED_V2, static_cast<void*>(this->MumbleReader->GetIdentity()));
 
-		this->Config->LastGameBuild = GW2::GetGameBuild();
+		this->Config->LastGameBuild = this->BuildInfo->GetGameBuild();
 		this->Config->LastName = this->NexusAddonDefV1->GetName();
 		this->State = Engine::EAddonState::Loaded;
 		this->LoadRetries = 0;
@@ -1157,7 +1170,7 @@ namespace Raidcore::GW2
 		{
 			this->LogDebug(
 				"Canceled load. Volatile addon and gamebuild diff is %u. (%s)",
-				GW2::GetGameBuild() - this->Config->LastGameBuild,
+				this->BuildInfo->GetGameBuild() - this->Config->LastGameBuild,
 				this->Location.string().c_str()
 			);
 			this->NotifyAddonState(EAddonStateNotify::VolatileDisabled, this->NexusAddonDefV1->Signature);
@@ -1200,7 +1213,7 @@ namespace Raidcore::GW2
 			return false;
 		}
 
-		if (this->Config->LastGameBuild != 0 && GW2::GetGameBuild() - this->Config->LastGameBuild > 350)
+		if (this->Config->LastGameBuild != 0 && this->BuildInfo->GetGameBuild() - this->Config->LastGameBuild > 350)
 		{
 			/* FIXME: move this elsewhere maybe? rather than the check */
 			if (this->Config->DisableVersion.empty() || this->Config->DisableVersion != this->GetMD5().string())
@@ -1400,9 +1413,7 @@ namespace Raidcore::GW2
 
 	bool CAddon::CheckUpdateViaLibrary()
 	{
-		GW2::CRuntime* context = GW2::CRuntime::Get();
-
-		Services::CHttpClient* client = context->GetHttpClient("https://api.raidcore.gg");
+		Services::CHttpClient* client = this->HttpClients->Get("https://api.raidcore.gg");
 
 		Services::HttpResponse_t response = client->Get(std::format("/gw2/addons/0x{:08X}", static_cast<uint32_t>(this->GetSignature())));
 
@@ -1494,9 +1505,7 @@ namespace Raidcore::GW2
 	{
 		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
 
-		GW2::CRuntime* context = GW2::CRuntime::Get();
-
-		Services::CHttpClient* client = context->GetHttpClient("https://api.github.com");
+		Services::CHttpClient* client = this->HttpClients->Get("https://api.github.com");
 
 		Services::HttpResponse_t response = client->Get("/repos" + Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + "/releases");
 
@@ -1585,9 +1594,7 @@ namespace Raidcore::GW2
 	{
 		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
 
-		GW2::CRuntime* context = GW2::CRuntime::Get();
-
-		Services::CHttpClient* client = context->GetHttpClient(this->NexusAddonDefV1->GetUpdateLink());
+		Services::CHttpClient* client = this->HttpClients->Get(this->NexusAddonDefV1->GetUpdateLink());
 
 		Services::HttpResponse_t response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5");
 
@@ -1768,9 +1775,7 @@ namespace Raidcore::GW2
 		/* <GW2>/addons/Nexus/Temp/<filename>_<random>.dll */
 		std::filesystem::path tmpDownload = this->TempDirectory / (this->Location.stem().string() + std::format("_{:08X}", rand()) + ".dll");
 
-		GW2::CRuntime* context = GW2::CRuntime::Get();
-
-		Services::CHttpClient* client = context->GetHttpClient(this->UpdateRemote);
+		Services::CHttpClient* client = this->HttpClients->Get(this->UpdateRemote);
 
 		Services::HttpResponse_t response = client->Download(tmpDownload, Core::Url::GetEndpoint(this->UpdateRemote));
 

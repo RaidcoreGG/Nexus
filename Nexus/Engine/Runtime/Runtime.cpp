@@ -13,13 +13,10 @@
 #include <format>
 #include <psapi.h>
 
-#include "Build/Branch.h"
-#include "Build/Version.h"
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/LogWriter.h"
 #include "Core/Logging/Windows/LogConsole.h"
 #include "Core/Platform/Common/CmdLine.h"
-#include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Services/Preferences/PrefContext.h"
 
@@ -38,28 +35,24 @@ namespace Raidcore::Engine
 		return s_Runtime.get();
 	}
 
-	CRuntime::CRuntime(HMODULE aModule)
-		: Module(aModule)
-		, OwnedPaths(std::make_unique<CPaths>())
+	CRuntime::CRuntime(std::string aUserAgent)
+		: OwnedPaths(std::make_unique<CPaths>())
+		, UserAgent(std::move(aUserAgent))
 	{
 		this->Paths = this->OwnedPaths.get();
-
-		MODULEINFO moduleInfo{};
-		GetModuleInformation(GetCurrentProcess(), this->Module, &moduleInfo, sizeof(moduleInfo));
-		this->ModuleSize = moduleInfo.SizeOfImage;
 	}
 
 	CRuntime::~CRuntime() = default;
 
-	void CRuntime::Initialize(Proxy::EProxyFunction aEntryFunction)
+	void CRuntime::Initialize()
 	{
-		/* If an entry function is set, we already initalized. */
-		if (this->EntryFunction != Proxy::EProxyFunction::NONE)
+		/* Set before any work: hooking re-enters through the proxy on the same thread. */
+		if (this->IsStarted)
 		{
 			return;
 		}
 
-		this->EntryFunction = aEntryFunction;
+		this->IsStarted = true;
 
 		if (Core::CmdLine::HasArgument("-ggvanilla"))
 		{
@@ -89,16 +82,7 @@ namespace Raidcore::Engine
 
 		this->IsInitialized = true;
 
-		/* Environment info. */
-		Core::LogInfo(
-			CH_CORE,
-			"Game: %s\nModule: %s\nNexus %s %s\nEntry method: %d",
-			GetCommandLineA(),
-			Core::Windows::GetModulePath(this->Module).string().c_str(),
-			this->GetVersion().string().c_str(),
-			this->GetBuild(),
-			aEntryFunction
-		);
+		Core::LogInfo(CH_CORE, "Command line: %s", GetCommandLineA());
 
 		/* Allocate console logger, if requested. */
 		if (Core::CmdLine::HasArgument("-ggconsole"))
@@ -192,7 +176,7 @@ namespace Raidcore::Engine
 
 		this->Registry.Register<CHttpClientPool>([this](CResolver& aResolver)
 		{
-			return std::make_unique<CHttpClientPool>(aResolver.Get<CPaths>()->GetCommonDirectory(), "Nexus/" + this->GetVersion().string() + " (+https://raidcore.gg)");
+			return std::make_unique<CHttpClientPool>(aResolver.Get<CPaths>()->GetCommonDirectory(), this->UserAgent);
 		});
 
 		this->Registry.Register<Graphics::RenderContext_t>([](CResolver&)
@@ -245,37 +229,6 @@ namespace Raidcore::Engine
 	CComponentRegistry* CRuntime::GetRegistry()
 	{
 		return &this->Registry;
-	}
-
-	Core::Version_t const& CRuntime::GetVersion()
-	{
-		static Core::Version_t version =
-		{
-			V_MAJOR,
-			V_MINOR,
-			V_BUILD,
-			V_REVISION
-		};
-		return version;
-	}
-
-	const char* CRuntime::GetBuild()
-	{
-#ifdef _DEBUG
-		return "debug/" BRANCH_NAME;
-#else
-		return "release/" BRANCH_NAME;
-#endif
-	}
-
-	HMODULE CRuntime::GetModule()
-	{
-		return this->Module;
-	}
-
-	DWORD CRuntime::GetModuleSize()
-	{
-		return this->ModuleSize;
 	}
 
 	Core::Windows::CCrashHandler* CRuntime::GetCrashHandler()

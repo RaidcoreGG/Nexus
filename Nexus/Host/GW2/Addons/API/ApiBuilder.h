@@ -21,11 +21,90 @@
 #include "Engine/Graphics/Textures/TxQueueEntry.h"
 #include "UI/Services/Render/RenderMgr.h"
 
+namespace Raidcore::Engine
+{
+	class CDataLinkApi;
+	class CEventApi;
+	class CPaths;
+}
+
+namespace Raidcore::Engine::Graphics
+{
+	class CTextureLoader;
+	struct RenderContext_t;
+}
+
+namespace Raidcore::Engine::Input
+{
+	class CInputBindApi;
+}
+
+namespace Raidcore::GW2
+{
+	class CGameBindsApi;
+	class CGameUi;
+}
+
+namespace Raidcore::GW2::ArcDPS
+{
+	class CArcApi;
+}
+
+namespace Raidcore::UI
+{
+	class CAlerts;
+	class CEscapeClosing;
+	class CLocalization;
+	class CQuickAccess;
+	class CUiContext;
+}
+
 ///----------------------------------------------------------------------------------------------------
 /// Raidcore::GW2::API Namespace
 ///----------------------------------------------------------------------------------------------------
 namespace Raidcore::GW2::API
 {
+	///----------------------------------------------------------------------------------------------------
+	/// CApiContext Class
+	/// 	The services the addon API calls into. The API functions take no context, so they read the one
+	/// 	instance alive, which is null outside its lifetime.
+	///----------------------------------------------------------------------------------------------------
+	class CApiContext
+	{
+		public:
+		CApiContext(
+			const Engine::CPaths*               aPaths,
+			Engine::Graphics::RenderContext_t*  aRenderContext,
+			Engine::CDataLinkApi*               aDataLinkApi,
+			Engine::CEventApi*                  aEventApi,
+			Engine::Input::CInputBindApi*       aInputBindApi,
+			Engine::Input::CRawInputApi*        aRawInputApi,
+			Engine::Graphics::CTextureLoader*   aTextureLoader,
+			GW2::CGameBindsApi*                 aGameBindsApi,
+			GW2::ArcDPS::CArcApi*               aArcApi,
+			UI::CUiContext*                     aUiContext,
+			GW2::CGameUi*                       aGameUi
+		);
+
+		~CApiContext();
+
+		const Engine::CPaths*               Paths;
+		Engine::Graphics::RenderContext_t*  RenderContext;
+		Engine::CDataLinkApi*               DataLinkApi;
+		Engine::CEventApi*                  EventApi;
+		Engine::Input::CInputBindApi*       InputBindApi;
+		Engine::Input::CRawInputApi*        RawInputApi;
+		Engine::Graphics::CTextureLoader*   TextureLoader;
+		GW2::CGameBindsApi*                 GameBindsApi;
+		GW2::ArcDPS::CArcApi*               ArcApi;
+		UI::CUiContext*                     UiContext;
+		UI::CFontManager*                   FontManager;
+		UI::CLocalization*                  Localization;
+		UI::CEscapeClosing*                 EscapeClosing;
+		UI::CAlerts*                        Alerts;
+		UI::CQuickAccess*                   QuickAccess;
+	};
+
 	///----------------------------------------------------------------------------------------------------
 	/// DataLink Namespace
 	///----------------------------------------------------------------------------------------------------

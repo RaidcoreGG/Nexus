@@ -10,13 +10,13 @@
 
 #include <fstream>
 
-#include "Host/GW2/GW2Runtime.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Common/Crypt.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Core/Basics/Str.h"
 #include "Core/Networking/Url.h"
+#include "Host/Common.h"
 
 namespace Raidcore::GW2
 {
@@ -211,7 +211,7 @@ namespace Raidcore::GW2
 
 	bool CUpdater::IsUpdateAvailable()
 	{
-		return this->GetRemoteVersion() > GW2::CRuntime::Get()->GetVersion();
+		return this->GetRemoteVersion() > Host::GetVersion();
 	}
 
 	std::string CUpdater::GetChangelog()
@@ -498,7 +498,7 @@ namespace Raidcore::GW2
 		bool isFirstCheck = !this->HasChecked;
 		this->HasChecked  = true;
 
-		const Core::Version_t& currentVersion = GW2::CRuntime::Get()->GetVersion();
+		const Core::Version_t& currentVersion = Host::GetVersion();
 
 		/* The first client takes the patch mutex at startup and clears the files of the last update. */
 		if (isFirstCheck && this->CreatePatchMutex())

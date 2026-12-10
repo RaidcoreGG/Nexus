@@ -20,7 +20,6 @@
 #include "ApiV4.h"
 #include "ApiV5.h"
 #include "ApiV6.h"
-#include "Host/GW2/GW2Runtime.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
@@ -54,37 +53,58 @@ namespace Raidcore::GW2::API
 		return { static_cast<const uint8_t*>(aData), aSize };
 	}
 
-	static bool                  s_IsInitialized = false;
+	static CApiContext* s_Api = nullptr;
 
-	static Engine::CDataLinkApi*              s_DataLinkApi   = nullptr;
-	static Engine::CEventApi*                 s_EventApi      = nullptr;
-	static GW2::CGameBindsApi*                s_GameBindsApi  = nullptr;
-	static Engine::Input::CInputBindApi*      s_InputBindApi  = nullptr;
-	static Engine::Input::CRawInputApi*       s_RawInputApi   = nullptr;
-	static UI::CLocalization*                 s_Localization  = nullptr;
-	static Engine::Graphics::CTextureLoader*  s_TextureApi    = nullptr;
-	static Engine::CLoader*                   s_Loader        = nullptr;
-	static Engine::Graphics::RenderContext_t* s_RenderCtx     = nullptr;
-	static GW2::ArcDPS::CArcApi*              s_ArcApi        = nullptr;
+	CApiContext::CApiContext(
+		const Engine::CPaths*               aPaths,
+		Engine::Graphics::RenderContext_t*  aRenderContext,
+		Engine::CDataLinkApi*               aDataLinkApi,
+		Engine::CEventApi*                  aEventApi,
+		Engine::Input::CInputBindApi*       aInputBindApi,
+		Engine::Input::CRawInputApi*        aRawInputApi,
+		Engine::Graphics::CTextureLoader*   aTextureLoader,
+		GW2::CGameBindsApi*                 aGameBindsApi,
+		GW2::ArcDPS::CArcApi*               aArcApi,
+		UI::CUiContext*                     aUiContext,
+		GW2::CGameUi*                       aGameUi
+	)
+		: Paths(aPaths)
+		, RenderContext(aRenderContext)
+		, DataLinkApi(aDataLinkApi)
+		, EventApi(aEventApi)
+		, InputBindApi(aInputBindApi)
+		, RawInputApi(aRawInputApi)
+		, TextureLoader(aTextureLoader)
+		, GameBindsApi(aGameBindsApi)
+		, ArcApi(aArcApi)
+		, UiContext(aUiContext)
+		, FontManager(aUiContext->GetFontManager())
+		, Localization(aUiContext->GetLocalization())
+		, EscapeClosing(aUiContext->GetEscapeClosingService())
+		, Alerts(aGameUi->GetAlerts())
+		, QuickAccess(aGameUi->GetQuickAccess())
+	{
+		assert(!s_Api);
+		s_Api = this;
+	}
 
-	static UI::CUiContext*           s_UiContext     = nullptr;
-	static UI::CFontManager*         s_FontManager   = nullptr;
-	static UI::CAlerts*              s_Alerts        = nullptr;
-	static UI::CQuickAccess*         s_QuickAccess   = nullptr;
-	static UI::CEscapeClosing*       s_EscapeClosing = nullptr;
+	CApiContext::~CApiContext()
+	{
+		s_Api = nullptr;
+	}
 
 	namespace DataLink
 	{
 		void* GetResource(const char* aIdentifier)
 		{
-			assert(s_DataLinkApi);
-			return s_DataLinkApi->GetResource(aIdentifier);
+			assert(s_Api);
+			return s_Api->DataLinkApi->GetResource(aIdentifier);
 		}
 
 		void* ShareResource(const char* aIdentifier, size_t aResourceSize)
 		{
-			assert(s_DataLinkApi);
-			return s_DataLinkApi->ShareResource(aIdentifier, aResourceSize, "", false);
+			assert(s_Api);
+			return s_Api->DataLinkApi->ShareResource(aIdentifier, aResourceSize, "", false);
 		}
 	}
 
@@ -92,11 +112,11 @@ namespace Raidcore::GW2::API
 	{
 		void Subscribe(const char* aIdentifier, Engine::EVENT_CONSUME aConsumeEventCallback)
 		{
-			assert(s_EventApi);
-			s_EventApi->Subscribe(aIdentifier, aConsumeEventCallback);
+			assert(s_Api);
+			s_Api->EventApi->Subscribe(aIdentifier, aConsumeEventCallback);
 
 			// FIXME: Dirty hack to detect ArcDPS below. Do this cleaner later.
-			if (s_ArcApi->IsInitialized())
+			if (s_Api->ArcApi->IsInitialized())
 			{
 				return;
 			}
@@ -106,37 +126,37 @@ namespace Raidcore::GW2::API
 				return;
 			}
 
-			s_ArcApi->TryDetect();
+			s_Api->ArcApi->TryDetect();
 		}
 
 		void Unsubscribe(const char* aIdentifier, Engine::EVENT_CONSUME aConsumeEventCallback)
 		{
-			assert(s_EventApi);
-			s_EventApi->Unsubscribe(aIdentifier, aConsumeEventCallback);
+			assert(s_Api);
+			s_Api->EventApi->Unsubscribe(aIdentifier, aConsumeEventCallback);
 		}
 
 		void RaiseEvent(const char* aIdentifier, void* aEventData)
 		{
-			assert(s_EventApi);
-			s_EventApi->Raise(aIdentifier, aEventData);
+			assert(s_Api);
+			s_Api->EventApi->Raise(aIdentifier, aEventData);
 		}
 
 		void RaiseNotification(const char* aIdentifier)
 		{
-			assert(s_EventApi);
-			s_EventApi->Raise(aIdentifier, nullptr);
+			assert(s_Api);
+			s_Api->EventApi->Raise(aIdentifier, nullptr);
 		}
 
 		void RaiseEventTargeted(uint32_t aSignature, const char* aIdentifier, void* aEventData)
 		{
-			assert(s_EventApi);
-			s_EventApi->Raise(aSignature, aIdentifier, aEventData);
+			assert(s_Api);
+			s_Api->EventApi->Raise(aSignature, aIdentifier, aEventData);
 		}
 
 		void RaiseNotificationTargeted(uint32_t aSignature, const char* aIdentifier)
 		{
-			assert(s_EventApi);
-			s_EventApi->Raise(aSignature, aIdentifier, nullptr);
+			assert(s_Api);
+			s_Api->EventApi->Raise(aSignature, aIdentifier, nullptr);
 		}
 	}
 
@@ -144,44 +164,44 @@ namespace Raidcore::GW2::API
 	{
 		LRESULT SendWndProcToGame(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		{
-			assert(s_GameBindsApi);
-			return s_GameBindsApi->SendWndProcToGame(hWnd, uMsg, wParam, lParam);
+			assert(s_Api);
+			return s_Api->GameBindsApi->SendWndProcToGame(hWnd, uMsg, wParam, lParam);
 		}
 
 		void PressAsync(EGameBinds aGameBind)
 		{
-			assert(s_GameBindsApi);
-			s_GameBindsApi->PressAsync(aGameBind);
+			assert(s_Api);
+			s_Api->GameBindsApi->PressAsync(aGameBind);
 		}
 
 		void ReleaseAsync(EGameBinds aGameBind)
 		{
-			assert(s_GameBindsApi);
-			s_GameBindsApi->ReleaseAsync(aGameBind);
+			assert(s_Api);
+			s_Api->GameBindsApi->ReleaseAsync(aGameBind);
 		}
 
 		void InvokeAsync(EGameBinds aGameBind, int aDuration)
 		{
-			assert(s_GameBindsApi);
-			s_GameBindsApi->InvokeAsync(aGameBind, aDuration);
+			assert(s_Api);
+			s_Api->GameBindsApi->InvokeAsync(aGameBind, aDuration);
 		}
 
 		void Press(EGameBinds aGameBind)
 		{
-			assert(s_GameBindsApi);
-			s_GameBindsApi->Press(aGameBind);
+			assert(s_Api);
+			s_Api->GameBindsApi->Press(aGameBind);
 		}
 
 		void Release(EGameBinds aGameBind)
 		{
-			assert(s_GameBindsApi);
-			s_GameBindsApi->Release(aGameBind);
+			assert(s_Api);
+			s_Api->GameBindsApi->Release(aGameBind);
 		}
 
 		bool IsBound(EGameBinds aGameBind)
 		{
-			assert(s_GameBindsApi);
-			return s_GameBindsApi->IsBound(aGameBind);
+			assert(s_Api);
+			return s_Api->GameBindsApi->IsBound(aGameBind);
 		}
 	}
 
@@ -189,13 +209,15 @@ namespace Raidcore::GW2::API
 	{
 		const char* GetGameDirectory()
 		{
-			static const std::string s_GameDir = GW2::CRuntime::Get()->GetPaths()->GetRootDirectory().string();
+			assert(s_Api);
+			static const std::string s_GameDir = s_Api->Paths->GetRootDirectory().string();
 			return s_GameDir.c_str();
 		}
 
 		const char* GetAddonDirectory(const char* aName)
 		{
-			static const std::string s_AddonsDir = GW2::CRuntime::Get()->GetPaths()->GetAddonsDirectory().string();
+			assert(s_Api);
+			static const std::string s_AddonsDir = s_Api->Paths->GetAddonsDirectory().string();
 
 			if (aName == nullptr || strcmp(aName, "") == 0)
 			{
@@ -206,7 +228,7 @@ namespace Raidcore::GW2::API
 				static std::mutex               s_Mutex{};
 				static std::vector<std::string> s_Paths{};
 
-				std::filesystem::path path = GW2::CRuntime::Get()->GetPaths()->GetAddonsDirectory() / aName;
+				std::filesystem::path path = s_Api->Paths->GetAddonsDirectory() / aName;
 
 				const std::lock_guard<std::mutex> lock(s_Mutex);
 
@@ -224,7 +246,8 @@ namespace Raidcore::GW2::API
 
 		const char* GetCommonDirectory()
 		{
-			static const std::string s_CommonDir = GW2::CRuntime::Get()->GetPaths()->GetCommonDirectory().string();
+			assert(s_Api);
+			static const std::string s_CommonDir = s_Api->Paths->GetCommonDirectory().string();
 			return s_CommonDir.c_str();
 		}
 	}
@@ -337,14 +360,14 @@ namespace Raidcore::GW2::API
 
 		void RegisterWithString(const char* aIdentifier, Engine::Input::IB_CALLBACK_V1 aInputBindHandler, const char* aInputBind)
 		{
-			assert(s_InputBindApi);
-			s_InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownAsync, aInputBindHandler, FromString(aInputBind));
+			assert(s_Api);
+			s_Api->InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownAsync, aInputBindHandler, FromString(aInputBind));
 		}
 
 		void RegisterWithStruct(const char* aIdentifier, Engine::Input::IB_CALLBACK_V1 aInputBindHandler, InputBindV1_t aInputBind)
 		{
-			assert(s_InputBindApi);
-			s_InputBindApi->Register(
+			assert(s_Api);
+			s_Api->InputBindApi->Register(
 				aIdentifier,
 				Engine::Input::EIbHandlerType::DownAsync,
 				aInputBindHandler,
@@ -360,14 +383,14 @@ namespace Raidcore::GW2::API
 
 		void RegisterWithString2(const char* aIdentifier, Engine::Input::IB_CALLBACK_V2 aInputBindHandler, const char* aInputBind)
 		{
-			assert(s_InputBindApi);
-			s_InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownReleaseAsync, aInputBindHandler, FromString(aInputBind));
+			assert(s_Api);
+			s_Api->InputBindApi->Register(aIdentifier, Engine::Input::EIbHandlerType::DownReleaseAsync, aInputBindHandler, FromString(aInputBind));
 		}
 
 		void RegisterWithStruct2(const char* aIdentifier, Engine::Input::IB_CALLBACK_V2 aInputBindHandler, InputBindV1_t aInputBind)
 		{
-			assert(s_InputBindApi);
-			s_InputBindApi->Register(
+			assert(s_Api);
+			s_Api->InputBindApi->Register(
 				aIdentifier,
 				Engine::Input::EIbHandlerType::DownReleaseAsync,
 				aInputBindHandler,
@@ -383,14 +406,14 @@ namespace Raidcore::GW2::API
 
 		void InvokeInputBind(const char* aIdentifier, bool aIsRelease)
 		{
-			assert(s_InputBindApi);
-			s_InputBindApi->Invoke(aIdentifier, aIsRelease);
+			assert(s_Api);
+			s_Api->InputBindApi->Invoke(aIdentifier, aIsRelease);
 		}
 
 		void Deregister(const char* aIdentifier)
 		{
-			assert(s_InputBindApi);
-			s_InputBindApi->Deregister(aIdentifier);
+			assert(s_Api);
+			s_Api->InputBindApi->Deregister(aIdentifier);
 		}
 	}
 
@@ -398,14 +421,14 @@ namespace Raidcore::GW2::API
 	{
 		void Register(Engine::Input::WNDPROC_CALLBACK aWndProcCallback)
 		{
-			assert(s_RawInputApi);
-			s_RawInputApi->Register(aWndProcCallback);
+			assert(s_Api);
+			s_Api->RawInputApi->Register(aWndProcCallback);
 		}
 
 		void Deregister(Engine::Input::WNDPROC_CALLBACK aWndProcCallback)
 		{
-			assert(s_RawInputApi);
-			s_RawInputApi->Deregister(aWndProcCallback);
+			assert(s_Api);
+			s_Api->RawInputApi->Deregister(aWndProcCallback);
 		}
 	}
 
@@ -413,21 +436,21 @@ namespace Raidcore::GW2::API
 	{
 		const char* Translate(const char* aIdentifier)
 		{
-			assert(s_Localization);
-			return s_Localization->Translate(aIdentifier);
+			assert(s_Api);
+			return s_Api->Localization->Translate(aIdentifier);
 		}
 
 		const char* TranslateTo(const char* aIdentifier, const char* aLanguageIdentifier)
 		{
-			assert(s_Localization);
-			return s_Localization->Translate(aIdentifier, aLanguageIdentifier);
+			assert(s_Api);
+			return s_Api->Localization->Translate(aIdentifier, aLanguageIdentifier);
 		}
 
 		/* Not inlined: the return address must be the addon's call site, so the text is removed when it unloads. */
 		__declspec(noinline) void Set(const char* aIdentifier, const char* aLanguageIdentifier, const char* aString)
 		{
-			assert(s_Localization);
-			s_Localization->Set(aIdentifier, aLanguageIdentifier, aString, _ReturnAddress());
+			assert(s_Api);
+			s_Api->Localization->Set(aIdentifier, aLanguageIdentifier, aString, _ReturnAddress());
 		}
 	}
 
@@ -448,56 +471,56 @@ namespace Raidcore::GW2::API
 	{
 		Engine::Graphics::Texture_t* Get(const char* aIdentifier)
 		{
-			assert(s_TextureApi);
-			return s_TextureApi->Get(aIdentifier);
+			assert(s_Api);
+			return s_Api->TextureLoader->Get(aIdentifier);
 		}
 
 		Engine::Graphics::Texture_t* GetOrCreateFromFile(const char* aIdentifier, const char* aFilename)
 		{
-			assert(s_TextureApi);
-			return s_TextureApi->GetOrCreate(aIdentifier, aFilename);
+			assert(s_Api);
+			return s_Api->TextureLoader->GetOrCreate(aIdentifier, aFilename);
 		}
 
 		Engine::Graphics::Texture_t* GetOrCreateFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule)
 		{
-			assert(s_TextureApi);
-			return s_TextureApi->GetOrCreate(aIdentifier, aResourceID, "PNG", aModule);
+			assert(s_Api);
+			return s_Api->TextureLoader->GetOrCreate(aIdentifier, aResourceID, "PNG", aModule);
 		}
 
 		Engine::Graphics::Texture_t* GetOrCreateFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint)
 		{
-			assert(s_TextureApi);
-			return s_TextureApi->GetOrCreate(aIdentifier, aRemote, aEndpoint);
+			assert(s_Api);
+			return s_Api->TextureLoader->GetOrCreate(aIdentifier, aRemote, aEndpoint);
 		}
 
 		Engine::Graphics::Texture_t* GetOrCreateFromMemory(const char* aIdentifier, void* aData, size_t aSize)
 		{
-			assert(s_TextureApi);
-			return s_TextureApi->GetOrCreate(aIdentifier, ToSpan(aData, aSize));
+			assert(s_Api);
+			return s_Api->TextureLoader->GetOrCreate(aIdentifier, ToSpan(aData, aSize));
 		}
 
 		void LoadFromFile(const char* aIdentifier, const char* aFilename, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
-			assert(s_TextureApi);
-			s_TextureApi->Load(aIdentifier, aFilename, aCallback, true);
+			assert(s_Api);
+			s_Api->TextureLoader->Load(aIdentifier, aFilename, aCallback, true);
 		}
 
 		void LoadFromResource(const char* aIdentifier, unsigned aResourceID, HMODULE aModule, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
-			assert(s_TextureApi);
-			s_TextureApi->Load(aIdentifier, aResourceID, "PNG", aModule, aCallback, true);
+			assert(s_Api);
+			s_Api->TextureLoader->Load(aIdentifier, aResourceID, "PNG", aModule, aCallback, true);
 		}
 
 		void LoadFromURL(const char* aIdentifier, const char* aRemote, const char* aEndpoint, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
-			assert(s_TextureApi);
-			s_TextureApi->Load(aIdentifier, aRemote, aEndpoint, aCallback, true);
+			assert(s_Api);
+			s_Api->TextureLoader->Load(aIdentifier, aRemote, aEndpoint, aCallback, true);
 		}
 
 		void LoadFromMemory(const char* aIdentifier, void* aData, size_t aSize, Engine::Graphics::TEXTURES_RECEIVECALLBACK aCallback)
 		{
-			assert(s_TextureApi);
-			s_TextureApi->Load(aIdentifier, ToSpan(aData, aSize), aCallback, true);
+			assert(s_Api);
+			s_Api->TextureLoader->Load(aIdentifier, ToSpan(aData, aSize), aCallback, true);
 		}
 	}
 
@@ -547,14 +570,14 @@ namespace Raidcore::GW2::API
 	{
 		void Register(UI::ERenderType aRenderType, UI::GUI_RENDER aRenderCallback)
 		{
-			assert(s_UiContext);
-			s_UiContext->GetRenderMgr()->Register(aRenderType, aRenderCallback);
+			assert(s_Api);
+			s_Api->UiContext->GetRenderMgr()->Register(aRenderType, aRenderCallback);
 		}
 
 		void Deregister(UI::GUI_RENDER aRenderCallback)
 		{
-			assert(s_UiContext);
-			s_UiContext->GetRenderMgr()->Deregister(aRenderCallback);
+			assert(s_Api);
+			s_Api->UiContext->GetRenderMgr()->Deregister(aRenderCallback);
 		}
 	}
 
@@ -562,11 +585,11 @@ namespace Raidcore::GW2::API
 	{
 		void Get(const char* aIdentifier, UI::FONTS_RECEIVECALLBACK aCallback)
 		{
-			assert(s_FontManager);
+			assert(s_Api);
 
 			if (!aCallback) { return; }
 
-			UI::ManagedFont_t* font = s_FontManager->Get(aIdentifier);
+			UI::ManagedFont_t* font = s_Api->FontManager->Get(aIdentifier);
 
 			if (font)
 			{
@@ -581,39 +604,39 @@ namespace Raidcore::GW2::API
 
 		void Release(const char* aIdentifier, UI::FONTS_RECEIVECALLBACK aCallback)
 		{
-			assert(s_FontManager);
+			assert(s_Api);
 
 			if (!aCallback) { return; }
 
-			s_FontManager->Release(aIdentifier, aCallback);
+			s_Api->FontManager->Release(aIdentifier, aCallback);
 		}
 
 		void AddFontFromFile(const char* aIdentifier, float aFontSize, const char* aFilename, UI::FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig)
 		{
-			assert(s_FontManager);
+			assert(s_Api);
 
-			s_FontManager->AddFont(aIdentifier, aFontSize, aFilename, aCallback, aConfig);
+			s_Api->FontManager->AddFont(aIdentifier, aFontSize, aFilename, aCallback, aConfig);
 		}
 
 		void AddFontFromResource(const char* aIdentifier, float aFontSize, unsigned aResourceID, HMODULE aModule, UI::FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig)
 		{
-			assert(s_FontManager);
+			assert(s_Api);
 
-			s_FontManager->AddFont(aIdentifier, aFontSize, aResourceID, RT_FONT, aModule, aCallback, aConfig);
+			s_Api->FontManager->AddFont(aIdentifier, aFontSize, aResourceID, RT_FONT, aModule, aCallback, aConfig);
 		}
 
 		void AddFontFromMemory(const char* aIdentifier, float aFontSize, void* aData, size_t aSize, UI::FONTS_RECEIVECALLBACK aCallback, ImFontConfig* aConfig)
 		{
-			assert(s_FontManager);
+			assert(s_Api);
 
-			s_FontManager->AddFont(aIdentifier, aFontSize, ToSpan(aData, aSize), aCallback, aConfig);
+			s_Api->FontManager->AddFont(aIdentifier, aFontSize, ToSpan(aData, aSize), aCallback, aConfig);
 		}
 
 		void ResizeFont(const char* aIdentifier, float aFontSize)
 		{
-			assert(s_FontManager);
+			assert(s_Api);
 
-			s_FontManager->ResizeFont(aIdentifier, aFontSize);
+			s_Api->FontManager->ResizeFont(aIdentifier, aFontSize);
 		}
 	}
 
@@ -621,8 +644,8 @@ namespace Raidcore::GW2::API
 	{
 		void Notify(const char* aMessage)
 		{
-			assert(s_Alerts);
-			s_Alerts->Notify(UI::EAlertType::Info, aMessage);
+			assert(s_Api);
+			s_Api->Alerts->Notify(UI::EAlertType::Info, aMessage);
 		}
 	}
 
@@ -630,52 +653,52 @@ namespace Raidcore::GW2::API
 	{
 		void AddShortcut(const char* aIdentifier, const char* aTextureIdentifier, const char* aTextureHoverIdentifier, const char* aInputBindIdentifier, const char* aTooltipText)
 		{
-			assert(s_QuickAccess);
-			s_QuickAccess->AddShortcut(aIdentifier, aTextureIdentifier, aTextureHoverIdentifier, aInputBindIdentifier, aTooltipText);
+			assert(s_Api);
+			s_Api->QuickAccess->AddShortcut(aIdentifier, aTextureIdentifier, aTextureHoverIdentifier, aInputBindIdentifier, aTooltipText);
 		}
 
 		void RemoveShortcut(const char* aIdentifier)
 		{
-			assert(s_QuickAccess);
-			s_QuickAccess->RemoveShortcut(aIdentifier);
+			assert(s_Api);
+			s_Api->QuickAccess->RemoveShortcut(aIdentifier);
 		}
 
 		void PushNotification(const char* aIdentifier)
 		{
-			assert(s_QuickAccess);
-			s_QuickAccess->PushNotification(aIdentifier, "Generic");
+			assert(s_Api);
+			s_Api->QuickAccess->PushNotification(aIdentifier, "Generic");
 		}
 
 		void SetNotificationShortcut(const char* aIdentifier, bool aState)
 		{
-			assert(s_QuickAccess);
+			assert(s_Api);
 
 			if (aState)
 			{
-				s_QuickAccess->PushNotification(aIdentifier, "Generic");
+				s_Api->QuickAccess->PushNotification(aIdentifier, "Generic");
 			}
 			else
 			{
-				s_QuickAccess->PopNotification(aIdentifier, "Generic");
+				s_Api->QuickAccess->PopNotification(aIdentifier, "Generic");
 			}
 		}
 
 		void AddContextItem(const char* aIdentifier, UI::GUI_RENDER aShortcutRenderCallback)
 		{
-			assert(s_QuickAccess);
-			s_QuickAccess->AddContextItem(aIdentifier, aShortcutRenderCallback);
+			assert(s_Api);
+			s_Api->QuickAccess->AddContextItem(aIdentifier, aShortcutRenderCallback);
 		}
 
 		void AddContextItem2(const char* aIdentifier, const char* aTargetShortcutIdentifier, UI::GUI_RENDER aShortcutRenderCallback)
 		{
-			assert(s_QuickAccess);
-			s_QuickAccess->AddContextItem(aIdentifier, aTargetShortcutIdentifier, aShortcutRenderCallback);
+			assert(s_Api);
+			s_Api->QuickAccess->AddContextItem(aIdentifier, aTargetShortcutIdentifier, aShortcutRenderCallback);
 		}
 
 		void RemoveContextItem(const char* aIdentifier)
 		{
-			assert(s_QuickAccess);
-			s_QuickAccess->RemoveContextItem(aIdentifier);
+			assert(s_Api);
+			s_Api->QuickAccess->RemoveContextItem(aIdentifier);
 		}
 	}
 
@@ -683,42 +706,20 @@ namespace Raidcore::GW2::API
 	{
 		void Register(const char* aWindowName, bool* aIsVisible)
 		{
-			assert(s_EscapeClosing);
-			s_EscapeClosing->Register(aWindowName, aIsVisible);
+			assert(s_Api);
+			s_Api->EscapeClosing->Register(aWindowName, aIsVisible);
 		}
 
 		void Deregister(const char* aWindowName)
 		{
-			assert(s_EscapeClosing);
-			s_EscapeClosing->Deregister(aWindowName);
+			assert(s_Api);
+			s_Api->EscapeClosing->Deregister(aWindowName);
 		}
 	}
 
 	AddonAPI_t* Get(uint32_t aVersion, bool aSetImGuiContext)
 	{
-		if (!s_IsInitialized)
-		{
-			GW2::CRuntime* ctx   = GW2::CRuntime::Get();
-
-			s_DataLinkApi   = ctx->GetDataLink();
-			s_EventApi      = ctx->GetEventApi();
-			s_GameBindsApi  = ctx->GetGameBindsApi();
-			s_InputBindApi  = ctx->GetInputBindApi();
-			s_RawInputApi   = ctx->GetRawInputApi();
-			s_TextureApi    = ctx->GetTextureService();
-			s_Loader        = ctx->GetLoader();
-			s_RenderCtx     = ctx->GetRendererCtx();
-			s_ArcApi        = ctx->GetArcApi();
-
-			s_UiContext     = ctx->GetUIContext();
-			s_FontManager   = s_UiContext->GetFontManager();
-			s_Alerts        = ctx->GetGameUi()->GetAlerts();
-			s_QuickAccess   = ctx->GetGameUi()->GetQuickAccess();
-			s_EscapeClosing = s_UiContext->GetEscapeClosingService();
-			s_Localization  = s_UiContext->GetLocalization();
-
-			s_IsInitialized = true;
-		}
+		assert(s_Api);
 
 		/* Create the requested version/configuration and return it. */
 		switch (aVersion)
@@ -727,7 +728,7 @@ namespace Raidcore::GW2::API
 			{
 				AddonAPI1_t* api = new AddonAPI1_t();
 				
-				api->SwapChain = s_RenderCtx->SwapChain;
+				api->SwapChain = s_Api->RenderContext->SwapChain;
 				api->ImguiContext = aSetImGuiContext ? ImGui::GetCurrentContext() : nullptr;
 				api->ImguiMalloc = aSetImGuiContext ? ImGui::MemAlloc : nullptr;
 				api->ImguiFree = aSetImGuiContext ? ImGui::MemFree : nullptr;
@@ -775,7 +776,7 @@ namespace Raidcore::GW2::API
 			{
 				AddonAPI2_t* api = new AddonAPI2_t();
 
-				api->SwapChain = s_RenderCtx->SwapChain;
+				api->SwapChain = s_Api->RenderContext->SwapChain;
 				api->ImguiContext = aSetImGuiContext ? ImGui::GetCurrentContext() : nullptr;
 				api->ImguiMalloc = aSetImGuiContext ? ImGui::MemAlloc : nullptr;
 				api->ImguiFree = aSetImGuiContext ? ImGui::MemFree : nullptr;
@@ -834,7 +835,7 @@ namespace Raidcore::GW2::API
 			{
 				AddonAPI3_t* api = new AddonAPI3_t();
 
-				api->SwapChain = s_RenderCtx->SwapChain;
+				api->SwapChain = s_Api->RenderContext->SwapChain;
 				api->ImguiContext = aSetImGuiContext ? ImGui::GetCurrentContext() : nullptr;
 				api->ImguiMalloc = aSetImGuiContext ? ImGui::MemAlloc : nullptr;
 				api->ImguiFree = aSetImGuiContext ? ImGui::MemFree : nullptr;
@@ -897,7 +898,7 @@ namespace Raidcore::GW2::API
 			{
 				AddonAPI4_t* api = new AddonAPI4_t();
 
-				api->SwapChain = s_RenderCtx->SwapChain;
+				api->SwapChain = s_Api->RenderContext->SwapChain;
 				api->ImguiContext = aSetImGuiContext ? ImGui::GetCurrentContext() : nullptr;
 				api->ImguiMalloc = aSetImGuiContext ? ImGui::MemAlloc : nullptr;
 				api->ImguiFree = aSetImGuiContext ? ImGui::MemFree : nullptr;
@@ -968,7 +969,7 @@ namespace Raidcore::GW2::API
 			{
 				AddonAPI5_t* api = new AddonAPI5_t();
 
-				api->SwapChain = s_RenderCtx->SwapChain;
+				api->SwapChain = s_Api->RenderContext->SwapChain;
 				api->ImguiContext = aSetImGuiContext ? ImGui::GetCurrentContext() : nullptr;
 				api->ImguiMalloc = aSetImGuiContext ? ImGui::MemAlloc : nullptr;
 				api->ImguiFree = aSetImGuiContext ? ImGui::MemFree : nullptr;
@@ -1041,7 +1042,7 @@ namespace Raidcore::GW2::API
 			{
 				AddonAPI6_t* api = new AddonAPI6_t();
 
-				api->SwapChain = s_RenderCtx->SwapChain;
+				api->SwapChain = s_Api->RenderContext->SwapChain;
 				api->ImguiContext = aSetImGuiContext ? ImGui::GetCurrentContext() : nullptr;
 				api->ImguiMalloc = aSetImGuiContext ? ImGui::MemAlloc : nullptr;
 				api->ImguiFree = aSetImGuiContext ? ImGui::MemFree : nullptr;

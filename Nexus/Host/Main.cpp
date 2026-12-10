@@ -14,10 +14,10 @@
 
 namespace Raidcore
 {
-	static std::unique_ptr<Engine::CRuntime> CreateRuntime(HMODULE aModule)
+	static std::unique_ptr<Engine::CRuntime> CreateRuntime()
 	{
 		/* Fixed until game detection exists. */
-		return std::make_unique<GW2::CRuntime>(aModule);
+		return std::make_unique<GW2::CRuntime>();
 	}
 }
 
@@ -28,7 +28,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
 		case DLL_PROCESS_ATTACH:
 		{
 			DisableThreadLibraryCalls(hModule);
-			Raidcore::Engine::CRuntime::Select(Raidcore::CreateRuntime(hModule));
+			Raidcore::Engine::CRuntime::Select(Raidcore::CreateRuntime());
 			break;
 		}
 		case DLL_PROCESS_DETACH:

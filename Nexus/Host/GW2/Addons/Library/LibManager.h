@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "Engine/Loader/Loader.h"
+#include "Engine/Networking/HttpClientPool.h"
 #include "Engine/Runtime/Paths.h"
 #include "Core/Logging/LogChannel.h"
 #include "Services/Networking/HttpClient.h"
@@ -37,7 +38,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths);
+		CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -93,8 +94,9 @@ namespace Raidcore::GW2
 		std::vector<LibraryCategory_t> GetCategories() const;
 
 		private:
-		Engine::CLoader*                                        Loader = nullptr;
-		const Engine::CPaths*                                   Paths  = nullptr;
+		Engine::CLoader*                                        Loader      = nullptr;
+		const Engine::CPaths*                                   Paths       = nullptr;
+		Engine::CHttpClientPool*                                HttpClients = nullptr;
 
 		mutable std::mutex                                      Mutex;
 		std::unordered_map<std::string, Services::CHttpClient*> Sources;

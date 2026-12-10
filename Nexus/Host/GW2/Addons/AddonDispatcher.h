@@ -17,6 +17,11 @@
 #include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 
+namespace Raidcore::UI
+{
+	class CUiContext;
+}
+
 namespace Raidcore::GW2
 {
 	///----------------------------------------------------------------------------------------------------
@@ -32,7 +37,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CAddonDispatcher(Engine::Graphics::RenderContext_t* aRenderContext);
+		CAddonDispatcher(Engine::Graphics::RenderContext_t* aRenderContext, const UI::CUiContext* aUiContext);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -59,6 +64,7 @@ namespace Raidcore::GW2
 
 		private:
 		Engine::Graphics::RenderContext_t* RenderContext;
+		const UI::CUiContext*              UiContext;
 
 		std::mutex                         Mutex;
 		bool                               IsReady = false;

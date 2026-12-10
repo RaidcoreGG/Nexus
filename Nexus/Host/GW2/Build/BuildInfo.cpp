@@ -8,26 +8,31 @@
 
 #include "BuildInfo.h"
 
-#include <mutex>
+#include <cassert>
+#include <string>
 
-#include "Host/GW2/GW2Runtime.h"
+#include "Core/Logging/LogApi.h"
 #include "Services/Networking/HttpClient.h"
 
 namespace Raidcore::GW2
 {
-	uint32_t GW2::GetGameBuild()
+	CBuildInfo::CBuildInfo(Engine::CHttpClientPool* aHttpClients)
 	{
-		static uint32_t s_GameBuild = 0;
-		static std::mutex s_Mutex;
+		assert(aHttpClients);
 
-		const std::lock_guard<std::mutex> lock(s_Mutex);
+		this->HttpClients = aHttpClients;
+	}
 
-		if (s_GameBuild > 0)
+	uint32_t CBuildInfo::GetGameBuild()
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		if (this->GameBuild > 0)
 		{
-			return s_GameBuild;
+			return this->GameBuild;
 		}
 
-		Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient("http://assetcdn.101.arenanetworks.com", /*disablecache=*/ true);
+		Services::CHttpClient* client = this->HttpClients->Get("http://assetcdn.101.arenanetworks.com", /*disablecache=*/ true);
 
 		Services::HttpResponse_t result = client->Get("/latest64/101");
 
@@ -38,19 +43,19 @@ namespace Raidcore::GW2
 				"Failed to fetch game build.\n\tError: %s",
 				result.Error.c_str()
 			);
-			return s_GameBuild;
+			return this->GameBuild;
 		}
 
 		try
 		{
-			s_GameBuild = std::stoi(result.Content);
-			Core::LogDebug("GW2 BuildInfo", "%d \n%s", s_GameBuild, result.Content.c_str());
+			this->GameBuild = std::stoi(result.Content);
+			Core::LogDebug("GW2 BuildInfo", "%d \n%s", this->GameBuild, result.Content.c_str());
 		}
 		catch (...)
 		{
 			Core::LogWarning("GW2 BuildInfo", "Unknown error processing \"%s\".", result.Content.c_str());
 		}
 
-		return s_GameBuild;
+		return this->GameBuild;
 	}
 }

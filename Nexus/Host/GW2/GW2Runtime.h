@@ -12,9 +12,11 @@
 
 #include "Engine/Runtime/Runtime.h"
 #include "Host/GW2/Addons/AddonDispatcher.h"
+#include "Host/GW2/Addons/API/ApiBuilder.h"
 #include "Host/GW2/Addons/Config/CfgManager.h"
 #include "Host/GW2/Addons/Library/LibManager.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
+#include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Events/EvtRouter.h"
 #include "Host/GW2/Hooks/HkGameWindow.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
@@ -36,7 +38,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		static CRuntime* Get();
 
-		CRuntime(HMODULE aModule);
+		CRuntime();
 		~CRuntime() override;
 
 		GW2::CEventRouter* GetEventRouter();
