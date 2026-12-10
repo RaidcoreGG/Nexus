@@ -19,6 +19,14 @@ namespace Raidcore::UI
 	{
 		this->RenderContext = aRenderContext;
 		this->FontManager   = aFontManager;
+	}
+
+	void CUiBackend::Initialize()
+	{
+		if (this->Initialized)
+		{
+			return;
+		}
 
 		if (!(this->RenderContext->Window.Handle && this->RenderContext->Device && this->RenderContext->DeviceContext))
 		{

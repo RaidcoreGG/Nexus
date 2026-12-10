@@ -160,7 +160,6 @@ namespace Raidcore::Engine
 		/* Joins the workers. */
 		Clockwork::Context::Destroy();
 
-		this->DestroyUi();
 		texapi->Shutdown();
 
 		this->Registry.Destroy();

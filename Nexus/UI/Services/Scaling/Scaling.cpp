@@ -24,11 +24,19 @@ namespace Raidcore::UI
 		this->UpdateResolution(this->RenderContext->Window.Width, this->RenderContext->Window.Height);
 
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_SCALING);
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_SCALING);
 	}
 
 	CScaling::~CScaling()
 	{
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
+	}
+
+	void CScaling::OnWindowNotify()
+	{
+		this->UpdateDPI();
+		this->UpdateResolution(this->RenderContext->Window.Width, this->RenderContext->Window.Height);
 	}
 
 	void CScaling::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)

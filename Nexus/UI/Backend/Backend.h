@@ -27,7 +27,6 @@ namespace Raidcore::UI
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
-		/// 	Sets up the backends on the window and device of the render context.
 		///----------------------------------------------------------------------------------------------------
 		CUiBackend(Engine::Graphics::RenderContext_t* aRenderContext, UI::CFontManager* aFontManager);
 
@@ -36,6 +35,12 @@ namespace Raidcore::UI
 		/// 	Releases the backends, the render target and the font textures.
 		///----------------------------------------------------------------------------------------------------
 		~CUiBackend();
+
+		///----------------------------------------------------------------------------------------------------
+		/// Initialize:
+		/// 	Sets up the backends on the window and device of the render context. Once.
+		///----------------------------------------------------------------------------------------------------
+		void Initialize();
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsInitialized:

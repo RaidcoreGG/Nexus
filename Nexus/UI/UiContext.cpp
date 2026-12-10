@@ -82,6 +82,7 @@ namespace Raidcore::UI
 		this->LoadFonts();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_UI);
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_UI);
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_UI);
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Attach();
 	}
@@ -90,6 +91,7 @@ namespace Raidcore::UI
 	{
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
 
@@ -158,6 +160,16 @@ namespace Raidcore::UI
 	void CUiContext::OnResizeNotify(uint32_t aWidth, uint32_t aHeight)
 	{
 		this->Backend.ReleaseRenderTarget();
+	}
+
+	void CUiContext::OnWindowNotify()
+	{
+		this->Backend.Initialize();
+	}
+
+	bool CUiContext::IsBackendInitialized() const
+	{
+		return this->Backend.IsInitialized();
 	}
 
 	void CUiContext::OnFontUpdateNotify(const char* aIdentifier, ImFont* aFont)

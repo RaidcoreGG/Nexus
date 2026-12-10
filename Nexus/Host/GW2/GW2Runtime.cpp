@@ -117,12 +117,10 @@ namespace Raidcore::GW2
 	CRuntime::CRuntime(HMODULE aModule)
 		: Engine::CRuntime(aModule, CreatePaths(aModule))
 	{
-		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_UI);
 	}
 
 	CRuntime::~CRuntime()
 	{
-		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Detach();
 	}
 
 	void CRuntime::Migrate()
@@ -193,6 +191,37 @@ namespace Raidcore::GW2
 		aRegistry->Register<GW2::CUpdater>([](Engine::CResolver&)
 		{
 			return std::make_unique<GW2::CUpdater>();
+		});
+
+		/* Last, so it is destroyed first. Its backend is set up on the window notification. */
+		aRegistry->Register<UI::CUiContext>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<UI::CUiContext>(
+				GW2::Index(GW2::EPath::DIR_FONTS),
+				GW2::Index(GW2::EPath::GlyphCache),
+				aResolver.Get<Engine::Graphics::RenderContext_t>(),
+				aResolver.Get<Engine::Input::CInputBindApi>(),
+				aResolver.Get<Engine::CLoader>()
+			);
+		});
+
+		aRegistry->Register<GW2::CGameUi>([this](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CGameUi>(
+				this->GetVersion(),
+				this->GetBuild(),
+				aResolver.Get<Engine::Graphics::RenderContext_t>(),
+				aResolver.Get<Engine::Graphics::CTextureLoader>(),
+				aResolver.Get<Engine::CDataLinkApi>(),
+				aResolver.Get<Engine::Input::CInputBindApi>(),
+				aResolver.Get<Engine::CLoader>(),
+				aResolver.Get<GW2::CConfigMgr>(),
+				aResolver.Get<GW2::CLibraryMgr>(),
+				aResolver.Get<GW2::CGameBindsApi>(),
+				aResolver.Get<GW2::CMouseResetFix>(),
+				aResolver.Get<GW2::CUpdater>(),
+				aResolver.Get<UI::CUiContext>()
+			);
 		});
 	}
 
@@ -289,47 +318,12 @@ namespace Raidcore::GW2
 
 	UI::CUiContext* CRuntime::GetUIContext()
 	{
-		return this->UiContext.get();
+		return this->GetRegistry()->Get<UI::CUiContext>();
 	}
 
 	GW2::CGameUi* CRuntime::GetGameUi()
 	{
-		return this->GameUi.get();
-	}
-
-	void CRuntime::OnWindowNotify()
-	{
-		if (this->UiContext) { return; }
-
-		this->UiContext = std::make_unique<UI::CUiContext>(
-			GW2::Index(GW2::EPath::DIR_FONTS),
-			GW2::Index(GW2::EPath::GlyphCache),
-			this->GetRendererCtx(),
-			this->GetInputBindApi(),
-			this->GetLoader()
-		);
-
-		this->GameUi = std::make_unique<GW2::CGameUi>(
-			this->GetVersion(),
-			this->GetBuild(),
-			this->GetRendererCtx(),
-			this->GetTextureService(),
-			this->GetDataLink(),
-			this->GetInputBindApi(),
-			this->GetLoader(),
-			this->GetCfgMgr(),
-			this->GetAddonLibrary(),
-			this->GetGameBindsApi(),
-			this->GetMouseResetFix(),
-			this->GetSelfUpdater(),
-			this->UiContext.get()
-		);
-	}
-
-	void CRuntime::DestroyUi()
-	{
-		this->GameUi.reset();
-		this->UiContext.reset();
+		return this->GetRegistry()->Get<GW2::CGameUi>();
 	}
 
 	GW2::CMumbleReader* CRuntime::GetMumbleReader()

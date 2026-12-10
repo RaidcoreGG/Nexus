@@ -73,9 +73,7 @@ namespace Raidcore::GW2
 			if (!this->RenderContext->Device)        { return; }
 			if (!this->RenderContext->DeviceContext) { return; }
 
-			GW2::CRuntime* runtime = GW2::CRuntime::Get();
-
-			if (!runtime->GetUIContext() || !runtime->GetGameUi()) { return; }
+			if (!GW2::CRuntime::Get()->GetUIContext()->IsBackendInitialized()) { return; }
 
 			this->IsReady = true;
 			parked.swap(this->Parked);

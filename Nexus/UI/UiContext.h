@@ -20,6 +20,7 @@
 #include "Core/Versioning/Version.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
+#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
@@ -53,6 +54,7 @@ namespace Raidcore::UI
 		: public Core::ILogChannel
 		, public Engine::Input::IWndProcNotifyHandler
 		, public Engine::Graphics::IRenderNotifyHandler
+		, public Engine::Graphics::IWindowNotifyHandler
 		, public UI::IFontUpdateNotifyHandler
 		, public UI::ILanguageUpdateNotifyHandler
 	{
@@ -102,6 +104,18 @@ namespace Raidcore::UI
 		/// 	Releases the render target before the buffers are resized.
 		///----------------------------------------------------------------------------------------------------
 		void OnResizeNotify(uint32_t aWidth, uint32_t aHeight) override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnWindowNotify:
+		/// 	Sets up the backend, the first time the window and the device are known.
+		///----------------------------------------------------------------------------------------------------
+		void OnWindowNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// IsBackendInitialized:
+		/// 	Returns whether the backend is set up, so the UI renders and receives input.
+		///----------------------------------------------------------------------------------------------------
+		bool IsBackendInitialized() const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnFontUpdateNotify:

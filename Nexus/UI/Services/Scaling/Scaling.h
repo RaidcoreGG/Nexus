@@ -11,6 +11,7 @@
 #include "Services/Preferences/PrefSetting.h"
 #include <windows.h>
 #include "Engine/Graphics/Renderer/RdrNotify.h"
+#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
 #include "UI/Services/Scaling/ScalingNotify.h"
 
@@ -21,12 +22,13 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	class CScaling
 		: public Engine::Graphics::IRenderNotifyHandler
+		, public Engine::Graphics::IWindowNotifyHandler
 		, public UI::IScalingUpdateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
-		/// 	Reads the DPI and the size of the window on the render context.
+		/// 	Reads the DPI and the size of the window on the render context, again once it is known.
 		///----------------------------------------------------------------------------------------------------
 		CScaling(Engine::Graphics::RenderContext_t* aRenderCtx);
 
@@ -34,6 +36,12 @@ namespace Raidcore::UI
 		/// dtor
 		///----------------------------------------------------------------------------------------------------
 		~CScaling();
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnWindowNotify:
+		/// 	Reads the DPI and the size of the window, before the UI backend is set up.
+		///----------------------------------------------------------------------------------------------------
+		void OnWindowNotify() override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnResizeNotify:

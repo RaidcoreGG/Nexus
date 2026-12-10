@@ -10,7 +10,6 @@
 
 #include <memory>
 
-#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
 #include "Engine/Runtime/Runtime.h"
 #include "Host/GW2/Addons/AddonDispatcher.h"
 #include "Host/GW2/Addons/Config/CfgManager.h"
@@ -27,7 +26,7 @@
 
 namespace Raidcore::GW2
 {
-	class CRuntime : public Engine::CRuntime, public Engine::Graphics::IWindowNotifyHandler
+	class CRuntime : public Engine::CRuntime
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -51,21 +50,15 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetUIContext:
-		/// 	Returns the UI, nullptr before the window is known and after DestroyUi.
+		/// 	Returns the UI. Its backend is set up once the window is known.
 		///----------------------------------------------------------------------------------------------------
 		UI::CUiContext* GetUIContext();
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetGameUi:
-		/// 	Returns the Guild Wars 2 UI, nullptr before the window is known and after DestroyUi.
+		/// 	Returns the Guild Wars 2 UI.
 		///----------------------------------------------------------------------------------------------------
 		GW2::CGameUi* GetGameUi();
-
-		///----------------------------------------------------------------------------------------------------
-		/// OnWindowNotify:
-		/// 	Creates the UI the first time the window is known.
-		///----------------------------------------------------------------------------------------------------
-		void OnWindowNotify() override;
 
 		GW2::CMumbleReader* GetMumbleReader();
 
@@ -99,15 +92,5 @@ namespace Raidcore::GW2
 		void Detach() override;
 
 		void OnBeforeUnload() override;
-
-		///----------------------------------------------------------------------------------------------------
-		/// DestroyUi:
-		/// 	Destroys the Guild Wars 2 UI, then the UI.
-		///----------------------------------------------------------------------------------------------------
-		void DestroyUi() override;
-
-		private:
-		std::unique_ptr<UI::CUiContext> UiContext;
-		std::unique_ptr<GW2::CGameUi>   GameUi;
 	};
 }
