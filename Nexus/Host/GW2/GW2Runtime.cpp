@@ -161,8 +161,15 @@ namespace Raidcore::GW2
 		{
 			return std::make_unique<GW2::CMumbleReader>(
 				aResolver.Get<Engine::CDataLinkApi>(),
-				aResolver.Get<Engine::CEventApi>(),
-				aResolver.Get<Engine::Graphics::RenderContext_t>()
+				aResolver.Get<Engine::CEventApi>()
+			);
+		});
+
+		aRegistry->Register<GW2::CNexusLinkMgr>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::CNexusLinkMgr>(
+				aResolver.Get<Engine::CDataLinkApi>(),
+				aResolver.Get<GW2::CMumbleReader>()
 			);
 		});
 

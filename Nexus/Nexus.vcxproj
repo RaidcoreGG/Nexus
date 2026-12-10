@@ -50,6 +50,7 @@
     <ClCompile Include="Engine\Inputs\InputBinds\IbApi.cpp" />
     <ClCompile Include="Host\GW2\Multibox\Multibox.cpp" />
     <ClCompile Include="Host\GW2\Mumble\MblReader.cpp" />
+    <ClCompile Include="Host\GW2\NexusLink\NxlManager.cpp" />
     <ClCompile Include="Proxy\PxyD3D11.cpp" />
     <ClCompile Include="Engine\Graphics\Textures\TxLoader.cpp" />
     <ClCompile Include="UI\Controls\CtlBadge.cpp" />
@@ -210,6 +211,7 @@
     <ClInclude Include="Host\GW2\Addons\Definitions\AddonDefV1.h" />
     <ClInclude Include="Host\GW2\Addons\API\ApiBase.h" />
     <ClInclude Include="Host\GW2\Mumble\MblReader.h" />
+    <ClInclude Include="Host\GW2\NexusLink\NxlManager.h" />
     <ClInclude Include="Host\GW2\Mumble\MblNotify.h" />
     <ClInclude Include="Resources\Resources.h" />
     <ClInclude Include="Engine\Graphics\Textures\TxQueueEntry.h" />

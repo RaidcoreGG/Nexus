@@ -44,7 +44,7 @@ namespace Raidcore::UI
 		/// OnMumbleIdentityNotify:
 		/// 	Updates the game UI scale.
 		///----------------------------------------------------------------------------------------------------
-		void OnMumbleIdentityNotify(const Mumble::Identity& aIdentity) override;
+		void OnMumbleIdentityNotify(const Mumble::IdentityV2& aIdentity) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnScalingUpdateNotify:

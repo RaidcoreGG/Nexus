@@ -43,7 +43,7 @@ namespace Raidcore::UI
 		Engine::CDataLinkApi* DataLink = nullptr;
 		Engine::Input::CInputBindApi* InputBindApi = nullptr;
 		Mumble::Data*     MumbleLink;
-		Mumble::Identity* MumbleIdentity;
+		Mumble::IdentityV2* MumbleIdentity;
 		GW2::NexusLinkData_t*    NexusLink;
 	};
 }

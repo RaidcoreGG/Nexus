@@ -542,7 +542,8 @@ namespace Raidcore::GW2
 
 		this->NotifyAddonState(EAddonStateNotify::Loaded, this->NexusAddonDefV1->Signature);
 		this->EventApi->Raise(EV_ADDON_LOADED, &this->NexusAddonDefV1->Signature);
-		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED, static_cast<void*>(GW2::CRuntime::Get()->GetMumbleReader()->GetMumbleIdentity()));
+		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED, static_cast<void*>(GW2::CRuntime::Get()->GetMumbleReader()->GetLegacyIdentity()));
+		this->EventApi->Raise(this->NexusAddonDefV1->Signature, GW2::EV_MUMBLE_IDENTITY_UPDATED_V2, static_cast<void*>(GW2::CRuntime::Get()->GetMumbleReader()->GetIdentity()));
 
 		this->Config->LastGameBuild = GW2::GetGameBuild();
 		this->Config->LastName = this->NexusAddonDefV1->GetName();

@@ -27,9 +27,9 @@ namespace Raidcore::GW2
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// OnMumbleIdentityNotify:
-		/// 	Called on the Mumble reader thread after the identity changed.
+		/// 	Called on the render thread after the identity changed.
 		///----------------------------------------------------------------------------------------------------
-		virtual void OnMumbleIdentityNotify(const Mumble::Identity& aIdentity) = 0;
+		virtual void OnMumbleIdentityNotify(const Mumble::IdentityV2& aIdentity) = 0;
 	};
 
 	///----------------------------------------------------------------------------------------------------
@@ -38,7 +38,7 @@ namespace Raidcore::GW2
 	class IMumbleIdentityNotifier : public Engine::INotifier<IMumbleIdentityNotifyHandler>
 	{
 		protected:
-		void NotifyMumbleIdentity(const Mumble::Identity& aIdentity)
+		void NotifyMumbleIdentity(const Mumble::IdentityV2& aIdentity)
 		{
 			for (const auto& entry : this->Subscribers())
 			{

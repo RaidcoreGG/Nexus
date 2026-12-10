@@ -32,7 +32,7 @@ namespace Raidcore::UI
 		Engine::CDataLinkApi* dlApi = this->DataLink;
 
 		this->MumbleLink     = (Mumble::Data*)    dlApi->GetResource(GW2::DL_MUMBLE_LINK);
-		this->MumbleIdentity = (Mumble::Identity*)dlApi->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY);
+		this->MumbleIdentity = (Mumble::IdentityV2*)dlApi->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY_V2);
 		this->NexusLink      = (GW2::NexusLinkData_t*)   dlApi->GetResource(GW2::DL_NEXUS_LINK);
 
 		s_MumbleOverlay = this;
@@ -59,7 +59,7 @@ namespace Raidcore::UI
 			Engine::CDataLinkApi* dlApi = this->DataLink;
 
 			this->MumbleLink = (Mumble::Data*)dlApi->GetResource(GW2::DL_MUMBLE_LINK);
-			this->MumbleIdentity = (Mumble::Identity*)dlApi->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY);
+			this->MumbleIdentity = (Mumble::IdentityV2*)dlApi->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY_V2);
 			this->NexusLink = (GW2::NexusLinkData_t*)dlApi->GetResource(GW2::DL_NEXUS_LINK);
 		}
 

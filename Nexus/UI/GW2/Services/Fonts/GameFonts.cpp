@@ -31,7 +31,7 @@ namespace Raidcore::UI
 		{ 22.0f, 28.0f, 19.5f }  /* Larger */
 	};
 
-	static size_t GetScaleIndex(Mumble::Identity* aIdentity)
+	static size_t GetScaleIndex(const Mumble::IdentityV2* aIdentity)
 	{
 		if (!aIdentity) { return 1; }
 
@@ -74,7 +74,7 @@ namespace Raidcore::UI
 		if (!aUserFont.empty()) { this->FontManager->ReplaceFont("FIRASANS_MERGE", sizes[2], aUserFont.string().c_str(), &config); }
 	}
 
-	void CGameFonts::OnMumbleIdentityNotify(const Mumble::Identity& aIdentity)
+	void CGameFonts::OnMumbleIdentityNotify(const Mumble::IdentityV2& aIdentity)
 	{
 		const float* sizes = this->GetSizes();
 
@@ -101,6 +101,6 @@ namespace Raidcore::UI
 
 	const float* CGameFonts::GetSizes() const
 	{
-		return s_ScaleFontSizes[GetScaleIndex(static_cast<Mumble::Identity*>(this->DataLink->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY)))];
+		return s_ScaleFontSizes[GetScaleIndex(static_cast<Mumble::IdentityV2*>(this->DataLink->GetResource(GW2::DL_MUMBLE_LINK_IDENTITY_V2)))];
 	}
 }

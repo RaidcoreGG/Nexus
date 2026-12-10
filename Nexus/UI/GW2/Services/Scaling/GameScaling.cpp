@@ -32,7 +32,7 @@ namespace Raidcore::UI
 		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Detach();
 	}
 
-	void CGameScaling::OnMumbleIdentityNotify(const Mumble::Identity& aIdentity)
+	void CGameScaling::OnMumbleIdentityNotify(const Mumble::IdentityV2& aIdentity)
 	{
 		float currScaling = GW2::GetScalingFactor(aIdentity.UISize);
 

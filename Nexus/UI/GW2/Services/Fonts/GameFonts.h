@@ -54,7 +54,7 @@ namespace Raidcore::UI
 		/// 	Resizes the fonts when the game UI size changed. NexusLink keeps the previous fonts until the
 		/// 	resized ones are built.
 		///----------------------------------------------------------------------------------------------------
-		void OnMumbleIdentityNotify(const Mumble::Identity& aIdentity) override;
+		void OnMumbleIdentityNotify(const Mumble::IdentityV2& aIdentity) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OnFontUpdateNotify:

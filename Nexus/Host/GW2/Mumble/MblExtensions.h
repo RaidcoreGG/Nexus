@@ -18,25 +18,6 @@
 ///----------------------------------------------------------------------------------------------------
 namespace Mumble
 {
-	inline bool operator==(const Identity& lhs, const Identity& rhs)
-	{
-		return strcmp(lhs.Name, rhs.Name) == 0
-			&& lhs.Profession     == rhs.Profession
-			&& lhs.Specialization == rhs.Specialization
-			&& lhs.Race           == rhs.Race
-			&& lhs.MapID          == rhs.MapID
-			&& lhs.WorldID        == rhs.WorldID
-			&& lhs.TeamColorID    == rhs.TeamColorID
-			&& lhs.IsCommander    == rhs.IsCommander
-			&& lhs.FOV            == rhs.FOV 
-			&& lhs.UISize         == rhs.UISize;
-	}
-
-	inline bool operator!=(const Identity& lhs, const Identity& rhs)
-	{
-		return !(lhs == rhs);
-	}
-
 	inline bool operator==(const Vector2& lhs, const Vector2& rhs)
 	{
 		return trunc(1000. * lhs.X) == trunc(1000. * rhs.X)

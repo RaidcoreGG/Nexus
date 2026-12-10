@@ -20,6 +20,7 @@
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "Host/GW2/Inputs/MouseResetFix.h"
 #include "Host/GW2/Mumble/MblReader.h"
+#include "Host/GW2/NexusLink/NxlManager.h"
 #include "Host/GW2/Updater/Updater.h"
 #include "UI/UiContext.h"
 #include "UI/GW2/GameUi.h"
