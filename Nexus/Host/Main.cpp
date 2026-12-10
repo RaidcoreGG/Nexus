@@ -31,11 +31,6 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
 			Raidcore::Engine::CRuntime::Select(Raidcore::CreateRuntime());
 			break;
 		}
-		case DLL_PROCESS_DETACH:
-		{
-			Raidcore::Engine::CRuntime::Get()->Shutdown(1);
-			break;
-		}
 	}
 	return true;
 }

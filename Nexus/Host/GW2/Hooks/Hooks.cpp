@@ -254,7 +254,7 @@ namespace Raidcore::GW2::Hooks
 			/* Never consumable: the game must tear down, and Nexus must shut down while the device is still valid. */
 			if (uMsg == WM_DESTROY)
 			{
-				Engine::CRuntime::Get()->Shutdown(WM_DESTROY);
+				Engine::CRuntime::Destroy("WM_DESTROY");
 				return CallWindowProcA(Target::WndProc, hWnd, uMsg, wParam, lParam);
 			}
 

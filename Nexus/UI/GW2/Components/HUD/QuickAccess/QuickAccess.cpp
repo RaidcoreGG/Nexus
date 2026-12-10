@@ -443,6 +443,12 @@ namespace Raidcore::UI
 			}
 		}
 
+		/* Cleanup references for shortcuts. They must not inherit IRefCleaner because of this deadlocking. */
+		for (auto& [identifier, shortcut] : this->Registry)
+		{
+			refCounter += shortcut->CleanupRefs(aStartAddress, aEndAddress);
+		}
+
 		this->IsStale = true;
 
 		return refCounter;

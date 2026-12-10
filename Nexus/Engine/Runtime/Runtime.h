@@ -26,6 +26,12 @@
 #include "Engine/Runtime/Paths.h"
 #include "Services/Networking/HttpClient.h"
 
+namespace Raidcore::Core
+{
+	class CConsoleLogger;
+	class CFileLogger;
+}
+
 namespace Raidcore::Engine
 {
 	constexpr const char* CH_CORE = "Core";
@@ -45,8 +51,15 @@ namespace Raidcore::Engine
 		static void Select(std::unique_ptr<CRuntime> aRuntime);
 
 		///----------------------------------------------------------------------------------------------------
+		/// Destroy:
+		/// 	Shuts the selected runtime down and deletes it, once, on a normal thread with every other thread
+		/// 	alive and no loader lock held. aReason is only logged.
+		///----------------------------------------------------------------------------------------------------
+		static void Destroy(const char* aReason);
+
+		///----------------------------------------------------------------------------------------------------
 		/// Get:
-		/// 	Returns the selected runtime.
+		/// 	Returns the selected runtime, nullptr after Destroy.
 		///----------------------------------------------------------------------------------------------------
 		static CRuntime* Get();
 
@@ -60,12 +73,6 @@ namespace Raidcore::Engine
 		/// 	Starts the runtime, once. Returns early for -ggvanilla.
 		///----------------------------------------------------------------------------------------------------
 		void Initialize();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Shutdown:
-		/// 	Shuts the runtime down, once. Does nothing if Initialize returned early.
-		///----------------------------------------------------------------------------------------------------
-		void Shutdown(unsigned int aReason);
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetRegistry:
@@ -169,6 +176,13 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		void RegisterEngineComponents();
 
+		///----------------------------------------------------------------------------------------------------
+		/// Shutdown:
+		/// 	Runs the shutdown steps, before the derived runtime is destroyed. Does nothing if Initialize
+		/// 	returned early.
+		///----------------------------------------------------------------------------------------------------
+		void Shutdown(const char* aReason);
+
 		/* Needed before the registry creates its components, which then takes ownership. */
 		std::unique_ptr<CPaths> OwnedPaths;
 
@@ -177,7 +191,9 @@ namespace Raidcore::Engine
 
 		bool                    IsStarted      = false;
 		bool                    IsInitialized  = false;
-		unsigned int            ShutdownReason = 0;
+
+		std::unique_ptr<Core::CConsoleLogger> ConsoleLogger;
+		std::unique_ptr<Core::CFileLogger>    FileLogger;
 
 		CComponentRegistry      Registry;
 	};

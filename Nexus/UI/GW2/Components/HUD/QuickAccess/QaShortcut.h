@@ -16,7 +16,6 @@
 #include <vector>
 
 #include "Host/GW2/Addons/API/NexusLink.h"
-#include "Engine/Cleanup/RefCleanerBase.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/InputBinds/IbNotify.h"
@@ -40,7 +39,7 @@ namespace Raidcore::UI
 	///----------------------------------------------------------------------------------------------------
 	/// CShortcutIcon Class
 	///----------------------------------------------------------------------------------------------------
-	class CShortcutIcon : public virtual Engine::IRefCleaner, public Engine::Input::IInputBindUpdateNotifyHandler
+	class CShortcutIcon : public Engine::Input::IInputBindUpdateNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -134,9 +133,9 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// CleanupRefs:
-		/// 	Removes all context items matching the address space.
+		/// 	Removes all context items matching the address space. Called by CQuickAccess::CleanupRefs.
 		///----------------------------------------------------------------------------------------------------
-		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress) override;
+		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress);
 
 		private:
 		std::string                          ID             = "";

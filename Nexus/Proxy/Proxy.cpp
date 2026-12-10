@@ -22,7 +22,10 @@ namespace Raidcore::Proxy
 		}
 
 		s_EntryFunction = aEntryFunction;
-		Engine::CRuntime::Get()->Initialize();
+		if (Engine::CRuntime* runtime = Engine::CRuntime::Get())
+		{
+			runtime->Initialize();
+		}
 	}
 
 	EProxyFunction GetEntryFunction()

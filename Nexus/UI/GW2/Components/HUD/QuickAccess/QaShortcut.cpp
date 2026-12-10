@@ -38,7 +38,7 @@ namespace Raidcore::UI
 		Engine::CLoader*                  aLoader,
 		Engine::CDataLinkApi*             aDataLink,
 		UI::CLocalization*                aLanguage
-	) : Engine::IRefCleaner("QuickAccess")
+	)
 	{
 		this->InputBindApi   = aInputBindApi;
 		this->TextureService = aTextureService;

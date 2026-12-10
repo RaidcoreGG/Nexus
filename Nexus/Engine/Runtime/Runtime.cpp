@@ -10,7 +10,6 @@
 
 #include <cassert>
 #include <cstdint>
-#include <format>
 #include <psapi.h>
 
 #include "Core/Logging/LogApi.h"
@@ -22,17 +21,32 @@
 
 namespace Raidcore::Engine
 {
-	static std::unique_ptr<CRuntime> s_Runtime;
+	/* Owned, but never destroyed by a static destructor: a runtime that was not destroyed is leaked. */
+	static CRuntime* s_Runtime = nullptr;
 
 	void CRuntime::Select(std::unique_ptr<CRuntime> aRuntime)
 	{
 		assert(!s_Runtime);
-		s_Runtime = std::move(aRuntime);
+		s_Runtime = aRuntime.release();
+	}
+
+	void CRuntime::Destroy(const char* aReason)
+	{
+		CRuntime* runtime = s_Runtime;
+
+		if (!runtime) { return; }
+
+		s_Runtime = nullptr;
+
+		/* Before the delete: the shutdown steps call into the derived runtime. */
+		runtime->Shutdown(aReason);
+
+		delete runtime;
 	}
 
 	CRuntime* CRuntime::Get()
 	{
-		return s_Runtime.get();
+		return s_Runtime;
 	}
 
 	CRuntime::CRuntime(std::string aUserAgent)
@@ -87,53 +101,31 @@ namespace Raidcore::Engine
 		/* Allocate console logger, if requested. */
 		if (Core::CmdLine::HasArgument("-ggconsole"))
 		{
-			static Core::CConsoleLogger console = Core::CConsoleLogger(Core::ELogLevel::ALL);
-			Core::CLogApi::Get()->Register(&console);
+			this->ConsoleLogger = std::make_unique<Core::CConsoleLogger>(Core::ELogLevel::ALL);
+			Core::CLogApi::Get()->Register(this->ConsoleLogger.get());
 		}
 
 		/* Allocate log writer. */
 #ifdef _DEBUG
-		static Core::CFileLogger writer = Core::CFileLogger(Core::ELogLevel::ALL, this->GetLogPath());
+		this->FileLogger = std::make_unique<Core::CFileLogger>(Core::ELogLevel::ALL, this->GetLogPath());
 #else
-		static Core::CFileLogger writer = Core::CFileLogger(Core::ELogLevel::INFO, this->GetLogPath());
+		this->FileLogger = std::make_unique<Core::CFileLogger>(Core::ELogLevel::INFO, this->GetLogPath());
 #endif
-		Core::CLogApi::Get()->Register(&writer);
+		Core::CLogApi::Get()->Register(this->FileLogger.get());
 
 		this->OnStart();
 	}
 
-	void CRuntime::Shutdown(unsigned int aReason)
+	void CRuntime::Shutdown(const char* aReason)
 	{
-		/* If a shutdown reason is set, we already shut down. */
-		if (this->ShutdownReason != 0)
-		{
-			return;
-		}
-
-		this->ShutdownReason = aReason;
-
 		if (!this->IsInitialized)
 		{
 			return;
 		}
 
-		std::string reasonStr;
-		switch (aReason)
-		{
-			case 1:          { reasonStr = "Reason: DLL_PROCESS_DETACH"; break; }
-			case WM_DESTROY: { reasonStr = "Reason: WM_DESTROY";         break; }
-			case WM_CLOSE:   { reasonStr = "Reason: WM_CLOSE";           break; }
-			case WM_QUIT:    { reasonStr = "Reason: WM_QUIT";            break; }
-			default:
-			{
-				reasonStr = std::format("Reason: Unknown ({})", aReason);
-				break;
-			}
-		}
-
 		Graphics::CTextureLoader* texapi = this->GetTextureService();
 
-		Core::LogCritical(CH_CORE, "SHUTDOWN BEGIN | %s", reasonStr.c_str());
+		Core::LogCritical(CH_CORE, "SHUTDOWN BEGIN | Reason: %s", aReason);
 
 		this->Detach();
 
@@ -153,6 +145,13 @@ namespace Raidcore::Engine
 		this->Paths = nullptr;
 
 		Core::LogInfo(CH_CORE, "SHUTDOWN END");
+
+		/* The writer flushes in its destructor; later messages stay in the log api only. */
+		Core::CLogApi::Get()->Deregister(this->FileLogger.get());
+		this->FileLogger.reset();
+
+		Core::CLogApi::Get()->Deregister(this->ConsoleLogger.get());
+		this->ConsoleLogger.reset();
 	}
 
 	void CRuntime::RegisterEngineComponents()
