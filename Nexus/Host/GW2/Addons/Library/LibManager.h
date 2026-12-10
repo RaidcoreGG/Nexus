@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "Engine/Loader/Loader.h"
+#include "Engine/Runtime/Paths.h"
 #include "Core/Logging/LogChannel.h"
 #include "Services/Networking/HttpClient.h"
 #include "LibAddon.h"
@@ -36,7 +37,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CLibraryMgr(Engine::CLoader* aLoader);
+		CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -93,6 +94,7 @@ namespace Raidcore::GW2
 
 		private:
 		Engine::CLoader*                                        Loader = nullptr;
+		const Engine::CPaths*                                   Paths  = nullptr;
 
 		mutable std::mutex                                      Mutex;
 		std::unordered_map<std::string, Services::CHttpClient*> Sources;

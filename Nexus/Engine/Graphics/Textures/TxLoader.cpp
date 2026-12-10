@@ -36,6 +36,7 @@ namespace Raidcore::Engine::Graphics
 		this->RenderContext = aRenderCtx;
 
 		this->OverridesDirectory = aOverridesDirectory;
+		std::filesystem::create_directories(this->OverridesDirectory);
 
 		this->GetHttpClient = std::move(aGetHttpClient);
 

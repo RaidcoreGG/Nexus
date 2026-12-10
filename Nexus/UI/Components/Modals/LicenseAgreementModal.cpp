@@ -15,13 +15,15 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_extensions.h"
 
+#include "Core/Platform/Windows/Exe/ExeModule.h"
+
 #include "UI/Services/Localization/LoclText.h"
-#include "Host/GW2/Index/Index.h"
 #include "UI/UiContext.h"
 
 namespace Raidcore::UI
 {
 	CLicenseAgreementModal::CLicenseAgreementModal()
+		: Module(Core::Windows::GetModulePath(Core::Windows::GetCurrentModule()))
 	{
 		this->SetID("LicenseAgreementModal");
 		this->SetDisplayName(Lang::Eula::Title);
@@ -52,7 +54,7 @@ namespace Raidcore::UI
 		ImGui::TextWrapped("%s", Lang::Eula::DisagreeUninstall.Text());
 		ImGui::TextWrapped("%s", Lang::Eula::ManualRemove.Text());
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 1.f, 0.f, 1.f));
-		ImGui::TextWrapped("%s", GW2::Index(GW2::EPath::NexusDLL).string().c_str());
+		ImGui::TextWrapped("%s", this->Module.string().c_str());
 		ImGui::PopStyleColor();
 		ImGui::TextWrapped("%s", Lang::Eula::WhileClosed.Text());
 
@@ -92,7 +94,7 @@ namespace Raidcore::UI
 			}
 			case UI::EModalResult::Cancel:
 			{
-				std::string strHost = GW2::Index(GW2::EPath::NexusDLL).string();
+				std::string strHost = this->Module.string();
 
 				SHFILEOPSTRUCT fileOp{};
 				fileOp.hwnd   = NULL;

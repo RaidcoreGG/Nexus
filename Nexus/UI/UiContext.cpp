@@ -44,23 +44,26 @@ namespace Raidcore::UI
 	}
 
 	CUiContext::CUiContext(
-		const std::filesystem::path&       aFontsDirectory,
-		const std::filesystem::path&       aGlyphCache,
+		const Engine::CPaths*              aPaths,
 		Engine::Graphics::RenderContext_t* aRenderContext,
 		Engine::Input::CInputBindApi*      aInputBindApi,
 		Engine::CLoader*                   aLoader
 	)
 		: Core::ILogChannel("UI Context")
-		, FontsDirectory(aFontsDirectory)
-		, GlyphCache(aGlyphCache)
+		, GlyphCache(aPaths->GetDataDirectory() / "GlyphCache.txt")
+		, FontsDirectory(aPaths->GetDataDirectory() / "Fonts")
+		, Language(aPaths->GetDataDirectory() / "Locales")
 		, Scaling(aRenderContext)
 		, Backend(aRenderContext, &this->FontManager)
 		, Binds(aInputBindApi, aLoader)
+		, Style(aPaths->GetDataDirectory() / "Styles")
 		, Modals(aRenderContext)
 		, Components(&this->EscapeClose)
 	{
 		this->RenderContext  = aRenderContext;
 		this->InputBindApi   = aInputBindApi;
+
+		std::filesystem::create_directories(this->FontsDirectory);
 
 		s_UiContext = this;
 
@@ -265,6 +268,11 @@ namespace Raidcore::UI
 	UI::CBindsMgr* CUiContext::GetBinds()
 	{
 		return &this->Binds;
+	}
+
+	const std::filesystem::path& CUiContext::GetFontsDirectory() const
+	{
+		return this->FontsDirectory;
 	}
 
 	UI::CStyleMgr* CUiContext::GetStyle()

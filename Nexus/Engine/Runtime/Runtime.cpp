@@ -19,6 +19,7 @@
 #include "Core/Logging/LogWriter.h"
 #include "Core/Logging/Windows/LogConsole.h"
 #include "Core/Platform/Common/CmdLine.h"
+#include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Services/Preferences/PrefContext.h"
 
@@ -37,10 +38,12 @@ namespace Raidcore::Engine
 		return s_Runtime.get();
 	}
 
-	CRuntime::CRuntime(HMODULE aModule, RuntimePaths_t aPaths)
+	CRuntime::CRuntime(HMODULE aModule)
 		: Module(aModule)
-		, Paths(std::move(aPaths))
+		, OwnedPaths(std::make_unique<CPaths>())
 	{
+		this->Paths = this->OwnedPaths.get();
+
 		MODULEINFO moduleInfo{};
 		GetModuleInformation(GetCurrentProcess(), this->Module, &moduleInfo, sizeof(moduleInfo));
 		this->ModuleSize = moduleInfo.SizeOfImage;
@@ -69,7 +72,7 @@ namespace Raidcore::Engine
 		this->Migrate();
 
 		/* Loaded before the services that own settings exist; namespace-scope settings take the values here. */
-		Services::CPreferences::Get()->Init(this->Paths.Settings);
+		Services::CPreferences::Get()->Init(this->Paths->GetDataDirectory() / "Settings.json");
 
 		/* Components may queue tasks from their constructors. */
 		Clockwork::Context::Create();
@@ -91,7 +94,7 @@ namespace Raidcore::Engine
 			CH_CORE,
 			"Game: %s\nModule: %s\nNexus %s %s\nEntry method: %d",
 			GetCommandLineA(),
-			this->Paths.Module.string().c_str(),
+			Core::Windows::GetModulePath(this->Module).string().c_str(),
 			this->GetVersion().string().c_str(),
 			this->GetBuild(),
 			aEntryFunction
@@ -106,9 +109,9 @@ namespace Raidcore::Engine
 
 		/* Allocate log writer. */
 #ifdef _DEBUG
-		static Core::CFileLogger writer = Core::CFileLogger(Core::ELogLevel::ALL, this->Paths.Log);
+		static Core::CFileLogger writer = Core::CFileLogger(Core::ELogLevel::ALL, this->GetLogPath());
 #else
-		static Core::CFileLogger writer = Core::CFileLogger(Core::ELogLevel::INFO, this->Paths.Log);
+		static Core::CFileLogger writer = Core::CFileLogger(Core::ELogLevel::INFO, this->GetLogPath());
 #endif
 		Core::CLogApi::Get()->Register(&writer);
 
@@ -163,6 +166,7 @@ namespace Raidcore::Engine
 		texapi->Shutdown();
 
 		this->Registry.Destroy();
+		this->Paths = nullptr;
 
 		Core::LogInfo(CH_CORE, "SHUTDOWN END");
 	}
@@ -170,9 +174,15 @@ namespace Raidcore::Engine
 	void CRuntime::RegisterEngineComponents()
 	{
 		/* First, so it is destroyed last. */
-		this->Registry.Register<Core::Windows::CCrashHandler>([this](CResolver&)
+		this->Registry.Register<CPaths>([this](CResolver&)
 		{
-			return std::make_unique<Core::Windows::CCrashHandler>(this->Paths.CrashLog, this->Paths.CrashStack);
+			return std::move(this->OwnedPaths);
+		});
+
+		this->Registry.Register<Core::Windows::CCrashHandler>([](CResolver& aResolver)
+		{
+			const std::filesystem::path& nexus = aResolver.Get<CPaths>()->GetDataDirectory();
+			return std::make_unique<Core::Windows::CCrashHandler>(nexus / "Crash.log", nexus / "CrashStack.log");
 		});
 
 		this->Registry.Register<CDataLinkApi>([](CResolver&)
@@ -180,9 +190,9 @@ namespace Raidcore::Engine
 			return std::make_unique<CDataLinkApi>();
 		});
 
-		this->Registry.Register<CHttpClientPool>([this](CResolver&)
+		this->Registry.Register<CHttpClientPool>([this](CResolver& aResolver)
 		{
-			return std::make_unique<CHttpClientPool>(this->Paths.Common, "Nexus/" + this->GetVersion().string() + " (+https://raidcore.gg)");
+			return std::make_unique<CHttpClientPool>(aResolver.Get<CPaths>()->GetCommonDirectory(), "Nexus/" + this->GetVersion().string() + " (+https://raidcore.gg)");
 		});
 
 		this->Registry.Register<Graphics::RenderContext_t>([](CResolver&)
@@ -190,9 +200,9 @@ namespace Raidcore::Engine
 			return std::make_unique<Graphics::RenderContext_t>();
 		});
 
-		this->Registry.Register<CLoader>([this](CResolver&)
+		this->Registry.Register<CLoader>([](CResolver& aResolver)
 		{
-			return std::make_unique<CLoader>(this->Paths.Addons);
+			return std::make_unique<CLoader>(aResolver.Get<CPaths>()->GetAddonsDirectory());
 		});
 
 		this->Registry.Register<CEventApi>([](CResolver& aResolver)
@@ -205,21 +215,31 @@ namespace Raidcore::Engine
 			return std::make_unique<Input::CRawInputApi>();
 		});
 
-		this->Registry.Register<Input::CInputBindApi>([this](CResolver&)
+		this->Registry.Register<Input::CInputBindApi>([](CResolver& aResolver)
 		{
-			return std::make_unique<Input::CInputBindApi>(this->Paths.InputBinds);
+			return std::make_unique<Input::CInputBindApi>(aResolver.Get<CPaths>()->GetDataDirectory() / "InputBinds.json");
 		});
 
-		this->Registry.Register<Graphics::CTextureLoader>([this](CResolver& aResolver)
+		this->Registry.Register<Graphics::CTextureLoader>([](CResolver& aResolver)
 		{
 			CHttpClientPool* pool = aResolver.Get<CHttpClientPool>();
 
 			return std::make_unique<Graphics::CTextureLoader>(
 				aResolver.Get<Graphics::RenderContext_t>(),
-				this->Paths.Textures,
+				aResolver.Get<CPaths>()->GetDataDirectory() / "Textures",
 				[pool](const std::string& aURL) { return pool->Get(aURL, /*disablecache=*/ true); }
 			);
 		});
+	}
+
+	CPaths* CRuntime::GetPaths()
+	{
+		return this->Paths;
+	}
+
+	std::filesystem::path CRuntime::GetLogPath()
+	{
+		return this->Paths->GetDataDirectory() / "Nexus.log";
 	}
 
 	CComponentRegistry* CRuntime::GetRegistry()

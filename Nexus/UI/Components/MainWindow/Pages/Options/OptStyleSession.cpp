@@ -18,7 +18,6 @@
 #include "UI/Components/Modals/ExportStyleModal.h"
 #include "UI/Components/Modals/ImportStyleModal.h"
 #include "UI/Services/Style/StyleMgr.h"
-#include "Host/GW2/Index/Index.h"
 
 namespace Raidcore::UI
 {
@@ -63,7 +62,7 @@ namespace Raidcore::UI
 
 		if (ImGui::Button(Lang::Options::StyleOpenPresetsFolder.Text()))
 		{
-			std::string pathStyles = GW2::Index(GW2::EPath::DIR_STYLES).string();
+			std::string pathStyles = aSession.Style->GetDirectory().string();
 			ShellExecuteA(NULL, "explore", pathStyles.c_str(), NULL, NULL, SW_SHOW);
 		}
 

@@ -14,6 +14,7 @@
 
 #include "ArcEnum.h"
 #include "ArcExtensionDef.h"
+#include "Engine/Runtime/Paths.h"
 
 namespace Raidcore::GW2::ArcDPS
 {
@@ -72,6 +73,11 @@ namespace Raidcore::GW2::ArcDPS
 	class CArcApi
 	{
 		public:
+		///----------------------------------------------------------------------------------------------------
+		/// ctor
+		///----------------------------------------------------------------------------------------------------
+		CArcApi(const Engine::CPaths* aPaths);
+
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
 		///----------------------------------------------------------------------------------------------------
@@ -163,6 +169,8 @@ namespace Raidcore::GW2::ArcDPS
 			ArcDPS::PFN_FREEEXTENSION2   FreeExtension;
 			ArcDPS::PFN_LISTEXTENSION    ListExtensions;
 		};
+
+		const Engine::CPaths* Paths = nullptr;
 
 		HMODULE     Module    = nullptr;
 		FuncTable_t Functions = {};

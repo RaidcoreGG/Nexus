@@ -16,7 +16,6 @@
 
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Common/Time.h"
-#include "Host/GW2/Index/Index.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "Host/GW2/Inputs/GameBinds/GbConst.h"
 #include "UI/Components/MainWindow/Pages/Binds/BindsCommon.h"
@@ -28,11 +27,12 @@
 
 namespace Raidcore::UI
 {
-	CGameBindsSection::CGameBindsSection(GW2::CGameBindsApi* aGameBindsApi, UI::CLocalization* aLanguage, UI::CBindSetterModal* aBindSetter)
+	CGameBindsSection::CGameBindsSection(GW2::CGameBindsApi* aGameBindsApi, UI::CLocalization* aLanguage, UI::CBindSetterModal* aBindSetter, const std::filesystem::path& aImportDirectory)
 	{
-		this->GameBindsApi = aGameBindsApi;
-		this->Language     = aLanguage;
-		this->BindSetter   = aBindSetter;
+		this->GameBindsApi    = aGameBindsApi;
+		this->Language        = aLanguage;
+		this->BindSetter      = aBindSetter;
+		this->ImportDirectory = aImportDirectory;
 	}
 
 	void CGameBindsSection::Refresh()
@@ -139,7 +139,7 @@ namespace Raidcore::UI
 
 			if (now - s_LastChecked > 10)
 			{
-				std::filesystem::path dir = GW2::Index(GW2::EPath::DIR_GW2_INPUTBINDS);
+				const std::filesystem::path& dir = this->ImportDirectory;
 
 				if (!std::filesystem::exists(dir))
 				{

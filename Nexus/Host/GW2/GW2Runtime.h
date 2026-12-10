@@ -73,6 +73,12 @@ namespace Raidcore::GW2
 		protected:
 		void Migrate() override;
 
+		///----------------------------------------------------------------------------------------------------
+		/// GetLogPath:
+		/// 	Returns the log file, one per Mumble link name with -mumble, so multiboxed clients do not share it.
+		///----------------------------------------------------------------------------------------------------
+		std::filesystem::path GetLogPath() override;
+
 		void RegisterComponents(Engine::CComponentRegistry* aRegistry) override;
 
 		void RegisterAddonTypes(Engine::CLoader* aLoader) override;
@@ -92,5 +98,8 @@ namespace Raidcore::GW2
 		void Detach() override;
 
 		void OnBeforeUnload() override;
+
+		private:
+		std::filesystem::path DocumentsDirectory;
 	};
 }

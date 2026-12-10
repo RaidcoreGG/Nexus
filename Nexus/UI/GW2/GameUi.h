@@ -53,6 +53,7 @@ namespace Raidcore::GW2
 			GW2::CGameBindsApi*                aGameBindsApi,
 			GW2::CMouseResetFix*               aMouseResetFix,
 			GW2::CUpdater*                     aSelfUpdater,
+			const std::filesystem::path&       aGameBindsDirectory,
 			UI::CUiContext*                    aUiContext
 		);
 

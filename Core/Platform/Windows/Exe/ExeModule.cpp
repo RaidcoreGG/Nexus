@@ -21,6 +21,13 @@ namespace Raidcore::Core::Windows
 		return module;
 	}
 
+	std::filesystem::path GetModulePath(HMODULE aModule)
+	{
+		wchar_t path[MAX_PATH]{};
+		GetModuleFileNameW(aModule, path, MAX_PATH);
+		return path;
+	}
+
 	bool FindFunction(HMODULE aModule, LPVOID aFunction, LPCSTR aName)
 	{
 		FARPROC* fp = static_cast<FARPROC*>(aFunction);

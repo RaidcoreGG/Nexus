@@ -10,7 +10,6 @@
 
 #include "ArcExtensionDef.h"
 #include "Host/GW2/GW2Runtime.h"
-#include "Host/GW2/Index/Index.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 
 namespace Raidcore::GW2::ArcDPS
@@ -18,6 +17,11 @@ namespace Raidcore::GW2::ArcDPS
 	static void s_ReceiveExtension(ArcDPS::ExtensionDefRaw_t* aExtensionDef)
 	{
 		GW2::CRuntime::Get()->GetArcApi()->ReceiveExtension(aExtensionDef);
+	}
+
+	CArcApi::CArcApi(const Engine::CPaths* aPaths)
+	{
+		this->Paths = aPaths;
 	}
 
 	CArcApi::~CArcApi()
@@ -56,7 +60,12 @@ namespace Raidcore::GW2::ArcDPS
 		}
 
 		/* Based on whether Nexus is chainload or primary d3d11, return the other to check against it. */
-		std::filesystem::path d3d11 = GW2::Index(GW2::EPath::D3D11) == GW2::Index(GW2::EPath::NexusDLL) ? GW2::Index(GW2::EPath::D3D11Chainload) : GW2::Index(GW2::EPath::D3D11);
+		char systemDir[MAX_PATH]{};
+		GetSystemDirectoryA(systemDir, MAX_PATH);
+
+		std::filesystem::path system    = std::filesystem::path(systemDir) / "d3d11.dll";
+		std::filesystem::path chainload = this->Paths->GetRootDirectory() / "d3d11_chainload.dll";
+		std::filesystem::path d3d11     = system == Core::Windows::GetModulePath(Core::Windows::GetCurrentModule()) ? chainload : system;
 
 		if (std::filesystem::exists(d3d11))
 		{
@@ -74,7 +83,7 @@ namespace Raidcore::GW2::ArcDPS
 			catch (...) { /* nop: D3D11 might just simply be something else. */ }
 		}
 
-		std::filesystem::path arc_al = GW2::Index(GW2::EPath::DIR_ADDONS) / "arcdps/gw2addon_arcdps.dll";
+		std::filesystem::path arc_al = this->Paths->GetAddonsDirectory() / "arcdps/gw2addon_arcdps.dll";
 
 		if (std::filesystem::exists(arc_al))
 		{

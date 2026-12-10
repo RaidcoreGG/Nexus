@@ -12,9 +12,9 @@
 
 #include "Host/GW2/GW2Runtime.h"
 #include "Services/Async/Clockwork/Clockwork.h"
-#include "Host/GW2/Index/Index.h"
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Common/Crypt.h"
+#include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Core/Basics/Str.h"
 #include "Core/Networking/Url.h"
 
@@ -120,8 +120,14 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	CUpdater::CUpdater() : Core::ILogChannel("Updater")
+	CUpdater::CUpdater(const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients) : Core::ILogChannel("Updater")
 	{
+		this->Paths        = aPaths;
+		this->HttpClients  = aHttpClients;
+		this->Module       = Core::Windows::GetModulePath(Core::Windows::GetCurrentModule());
+		this->ModuleUpdate = this->Module.string() + ".update";
+		this->ModuleOld    = this->Module.string() + ".old";
+
 		Clockwork::Schedule(UPDATE_CHECK_INTERVAL, [this](Clockwork::CancellationToken aToken)
 		{
 			this->Run();
@@ -140,8 +146,7 @@ namespace Raidcore::GW2
 
 	bool CUpdater::FetchRemote()
 	{
-		/* The client is not dependency injected, as we only create it on demand. */
-		Services::CHttpClient* raidcoreapi = GW2::CRuntime::Get()->GetHttpClient("https://api.raidcore.gg");
+		Services::CHttpClient* raidcoreapi = this->HttpClients->Get("https://api.raidcore.gg");
 
 		/* Request version info, bypass cache. */
 		Services::HttpResponse_t result = raidcoreapi->Get("/gw2/nexus", "", 0);
@@ -240,7 +245,7 @@ namespace Raidcore::GW2
 
 		this->PreviewLastPoll = now;
 
-		std::filesystem::path path = GW2::Index(GW2::EPath::DIR_NEXUS) / "SystemMessagePreview.json";
+		std::filesystem::path path = this->Paths->GetDataDirectory() / "SystemMessagePreview.json";
 
 		std::error_code ec;
 		std::filesystem::file_time_type writeTime = std::filesystem::last_write_time(path, ec);
@@ -302,40 +307,40 @@ namespace Raidcore::GW2
 	void CUpdater::CleanupUpdateFiles()
 	{
 		/* Ensure .dll.old path is not claimed. */
-		if (std::filesystem::exists(GW2::Index(GW2::EPath::NexusDLL_Old)))
+		if (std::filesystem::exists(this->ModuleOld))
 		{
 			try
 			{
-				std::filesystem::remove(GW2::Index(GW2::EPath::NexusDLL_Old));
+				std::filesystem::remove(this->ModuleOld);
 			}
 			catch (std::filesystem::filesystem_error fErr)
 			{
-				std::filesystem::path fallback = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / "d3d11.dll.old");
-				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Old), fallback);
+				std::filesystem::path fallback = Core::GetUnusedPath(this->Paths->GetTempDirectory() / "d3d11.dll.old");
+				std::filesystem::rename(this->ModuleOld, fallback);
 
 				this->LogWarning(
 					"Couldn't remove \"%s\". Renamed to \"%s\".",
-					GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str(),
+					this->ModuleOld.string().c_str(),
 					fallback.string().c_str()
 				);
 			}
 		}
 
 		/* Ensure .dll.update path is not claimed. */
-		if (std::filesystem::exists(GW2::Index(GW2::EPath::NexusDLL_Update)))
+		if (std::filesystem::exists(this->ModuleUpdate))
 		{
 			try
 			{
-				std::filesystem::remove(GW2::Index(GW2::EPath::NexusDLL_Update));
+				std::filesystem::remove(this->ModuleUpdate);
 			}
 			catch (std::filesystem::filesystem_error fErr)
 			{
-				std::filesystem::path fallback = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / "d3d11.dll.update");
-				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Update), fallback);
+				std::filesystem::path fallback = Core::GetUnusedPath(this->Paths->GetTempDirectory() / "d3d11.dll.update");
+				std::filesystem::rename(this->ModuleUpdate, fallback);
 
 				this->LogWarning(
 					"Couldn't remove \"%s\". Renamed to \"%s\".",
-					GW2::Index(GW2::EPath::NexusDLL_Update).string().c_str(),
+					this->ModuleUpdate.string().c_str(),
 					fallback.string().c_str()
 				);
 			}
@@ -344,11 +349,11 @@ namespace Raidcore::GW2
 
 	bool CUpdater::DownloadUpdate(const NexusRelease_t& aRelease)
 	{
-		const std::filesystem::path& target = GW2::Index(GW2::EPath::NexusDLL_Update);
+		const std::filesystem::path& target = this->ModuleUpdate;
 
 		if (!aRelease.DownloadURL.empty())
 		{
-			Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient(aRelease.DownloadURL, /*disablecache=*/ true);
+			Services::CHttpClient* client = this->HttpClients->Get(aRelease.DownloadURL, /*disablecache=*/ true);
 
 			Services::HttpResponse_t result = client->Download(target, Core::Url::GetEndpoint(aRelease.DownloadURL));
 
@@ -394,10 +399,10 @@ namespace Raidcore::GW2
 			}
 		}
 
-		Services::CHttpClient* githubclient = GW2::CRuntime::Get()->GetHttpClient("https://github.com", /*disablecache=*/ true);
+		Services::CHttpClient* githubclient = this->HttpClients->Get("https://github.com", /*disablecache=*/ true);
 
 		Services::HttpResponse_t ghresult = githubclient->Download(
-			GW2::Index(GW2::EPath::NexusDLL_Update),
+			this->ModuleUpdate,
 			"/RaidcoreGG/Nexus/releases/latest/download/d3d11.dll"
 		);
 
@@ -431,14 +436,14 @@ namespace Raidcore::GW2
 		/* Try renaming .dll to .dll.old. */
 		try
 		{
-			std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL), GW2::Index(GW2::EPath::NexusDLL_Old));
+			std::filesystem::rename(this->Module, this->ModuleOld);
 		}
 		catch (std::filesystem::filesystem_error fErr)
 		{
 			this->LogWarning(
 				"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
-				GW2::Index(GW2::EPath::NexusDLL).string().c_str(),
-				GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str()
+				this->Module.string().c_str(),
+				this->ModuleOld.string().c_str()
 			);
 			return false;
 		}
@@ -446,27 +451,27 @@ namespace Raidcore::GW2
 		/* Try renaming .dll.update to .dll. */
 		try
 		{
-			std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Update), GW2::Index(GW2::EPath::NexusDLL));
+			std::filesystem::rename(this->ModuleUpdate, this->Module);
 		}
 		catch (std::filesystem::filesystem_error fErr)
 		{
 			this->LogWarning(
 				"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
-				GW2::Index(GW2::EPath::NexusDLL_Update).string().c_str(),
-				GW2::Index(GW2::EPath::NexusDLL).string().c_str()
+				this->ModuleUpdate.string().c_str(),
+				this->Module.string().c_str()
 			);
 
 			/* Try reverting .dll.old to .dll. */
 			try
 			{
-				std::filesystem::rename(GW2::Index(GW2::EPath::NexusDLL_Old), GW2::Index(GW2::EPath::NexusDLL));
+				std::filesystem::rename(this->ModuleOld, this->Module);
 			}
 			catch (std::filesystem::filesystem_error fErr)
 			{
 				this->LogWarning(
 					"Nexus update failed: Couldn't move \"%s\" to \"%s\".",
-					GW2::Index(GW2::EPath::NexusDLL_Old).string().c_str(),
-					GW2::Index(GW2::EPath::NexusDLL).string().c_str()
+					this->ModuleOld.string().c_str(),
+					this->Module.string().c_str()
 				);
 				return false;
 			}

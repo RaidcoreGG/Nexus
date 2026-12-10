@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <filesystem>
+
 #include "Services/Preferences/PrefSetting.h"
 #include "UI/Controls/CtlModal.h"
 
@@ -43,5 +45,8 @@ namespace Raidcore::UI
 		void Open(UI::ModalResultHandler aOnResult = {});
 
 		Services::CSetting<bool> Accepted{ "AcceptEULA", false };
+
+		private:
+		std::filesystem::path    Module;
 	};
 }

@@ -11,29 +11,28 @@
 #include <filesystem>
 #include <string>
 
-#include "Host/GW2/Index/Index.h"
 #include "Build/Version.h"
 
 /* The version is the build date, so a migration stops compiling from its removal month on. */
 #define MIGRATION(aFunction, aRemoveYear, aRemoveMonth)                                              \
 	static_assert(V_MAJOR * 12 + V_MINOR < (aRemoveYear) * 12 + (aRemoveMonth),                      \
 		"Migration " #aFunction " is due for removal (" #aRemoveYear "-" #aRemoveMonth ").");        \
-	aFunction()
+	aFunction
 
 namespace Raidcore::Migrations
 {
-	static void RemoveUnpackedLocales()
+	static void RemoveUnpackedLocales(const Engine::CPaths* aPaths)
 	{
 		for (const char* lang : { "en", "de", "fr", "es", "cn", "kr", "br", "cz", "it", "pl", "ru" })
 		{
 			std::error_code ec;
-			std::filesystem::remove(GW2::Index(GW2::EPath::DIR_LOCALES) / (std::string(lang) + "_Main.json"), ec);
+			std::filesystem::remove(aPaths->GetDataDirectory() / "Locales" / (std::string(lang) + "_Main.json"), ec);
 		}
 	}
 
-	void Run()
+	void Run(const Engine::CPaths* aPaths)
 	{
 		/*        Function               Remove in */
-		MIGRATION(RemoveUnpackedLocales, 2027, 3);
+		MIGRATION(RemoveUnpackedLocales(aPaths), 2027, 3);
 	}
 }

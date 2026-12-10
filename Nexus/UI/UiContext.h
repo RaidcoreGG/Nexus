@@ -21,6 +21,7 @@
 #include "Engine/Graphics/Renderer/RdrContext.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Graphics/Renderer/RdrWindowNotify.h"
+#include "Engine/Runtime/Paths.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
@@ -69,8 +70,7 @@ namespace Raidcore::UI
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
 		CUiContext(
-			const std::filesystem::path&       aFontsDirectory,
-			const std::filesystem::path&       aGlyphCache,
+			const Engine::CPaths*              aPaths,
 			Engine::Graphics::RenderContext_t* aRenderContext,
 			Engine::Input::CInputBindApi*      aInputBindApi,
 			Engine::CLoader*                   aLoader
@@ -225,14 +225,20 @@ namespace Raidcore::UI
 		UI::CStyleMgr* GetStyle();
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetFontsDirectory:
+		/// 	Returns the directory of the user's font files.
+		///----------------------------------------------------------------------------------------------------
+		const std::filesystem::path& GetFontsDirectory() const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// LoadFonts:
 		/// 	Loads the default fonts, then every font set.
 		///----------------------------------------------------------------------------------------------------
 		void LoadFonts();
 
 		private:
-		std::filesystem::path              FontsDirectory;
 		std::filesystem::path              GlyphCache;
+		std::filesystem::path              FontsDirectory;
 		Engine::Graphics::RenderContext_t* RenderContext  = nullptr;
 		Engine::Input::CInputBindApi*      InputBindApi   = nullptr;
 

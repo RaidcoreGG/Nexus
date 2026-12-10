@@ -25,7 +25,6 @@
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Localization/LoclText.h"
 #include "UI/Components/Modals/LoadConfirmationModal.h"
-#include "Host/GW2/Index/Index.h"
 #include "UI/Controls/CtlBadge.h"
 #include "UI/Controls/CtlGlyphButton.h"
 #include "UI/Controls/CtlPalette.h"

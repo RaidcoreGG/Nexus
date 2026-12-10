@@ -9,6 +9,7 @@
 #pragma once
 
 #include <windows.h>
+#include <filesystem>
 
 ///----------------------------------------------------------------------------------------------------
 /// Raidcore::Core::Windows Namespace
@@ -20,6 +21,12 @@ namespace Raidcore::Core::Windows
 	/// 	Returns the handle of the module this code is linked into.
 	///----------------------------------------------------------------------------------------------------
 	HMODULE GetCurrentModule();
+
+	///----------------------------------------------------------------------------------------------------
+	/// GetModulePath:
+	/// 	Returns the file of a loaded module; nullptr is the executable.
+	///----------------------------------------------------------------------------------------------------
+	std::filesystem::path GetModulePath(HMODULE aModule);
 
 	///----------------------------------------------------------------------------------------------------
 	/// FindFunction:

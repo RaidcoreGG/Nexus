@@ -13,7 +13,6 @@
 #include <windows.h>
 
 #include "Core/Platform/Common/Path.h"
-#include "Host/GW2/Index/Index.h"
 #include "Resources/Resources.h"
 #include "Core/Logging/LogApi.h"
 
@@ -82,9 +81,10 @@ namespace Raidcore::UI
 		return atlas;
 	}
 
-	CLocalization::CLocalization() : Engine::IRefCleaner("Localization"), Core::ILogChannel("Localization")
+	CLocalization::CLocalization(const std::filesystem::path& aDirectory) : Engine::IRefCleaner("Localization"), Core::ILogChannel("Localization")
 	{
-		this->SetLocaleDirectory(GW2::Index(GW2::EPath::DIR_LOCALES));
+		std::filesystem::create_directories(aDirectory);
+		this->SetLocaleDirectory(aDirectory);
 
 		std::string lang = this->Language.Get();
 		this->SetLanguage(!lang.empty() ? lang : "en");

@@ -29,7 +29,6 @@
 #include "UI/Services/Localization/LoclText.h"
 #include "UI/Services/Binds/BindsMgr.h"
 #include "UI/Components/Modals/InstallConfirmationModal.h"
-#include "Host/GW2/Index/Index.h"
 #include "UI/Controls/CtlBadge.h"
 #include "UI/Controls/CtlGlyphButton.h"
 #include "UI/Controls/CtlPalette.h"

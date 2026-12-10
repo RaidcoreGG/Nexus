@@ -22,7 +22,6 @@
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "Engine/Loader/Loader.h"
 #include "UI/Services/Localization/LoclText.h"
-#include "Host/GW2/Index/Index.h"
 #include "UI/Controls/CtlBadge.h"
 #include "UI/Controls/CtlGlyphButton.h"
 #include "UI/Controls/CtlPalette.h"
@@ -191,7 +190,7 @@ namespace Raidcore::UI
 			/* Open addons folder */
 			if (ImGui::Button(Lang::Addons::OpenFolder.Text()))
 			{
-				std::string strAddons = GW2::Index(GW2::EPath::DIR_ADDONS).string();
+				std::string strAddons = loader->GetDirectory().string();
 				ShellExecuteA(NULL, "explore", strAddons.c_str(), NULL, NULL, SW_SHOW);
 			}
 

@@ -16,18 +16,19 @@
 using json = nlohmann::json;
 
 #include "Core/Platform/Common/CmdLine.h"
-#include "Host/GW2/GW2Runtime.h"
 #include "MblExtensions.h"
 
 namespace Raidcore::GW2
 {
-	CMumbleReader::CMumbleReader(Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi) : Core::ILogChannel("MumbleReader")
+	CMumbleReader::CMumbleReader(Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi, Engine::Graphics::RenderContext_t* aRenderContext) : Core::ILogChannel("MumbleReader")
 	{
 		assert(aDataLink);
 		assert(aEventApi);
+		assert(aRenderContext);
 
 		this->DataLinkApi = aDataLink;
 		this->EventApi = aEventApi;
+		this->RenderContext = aRenderContext;
 
 		this->Name = Core::CmdLine::GetArgumentValue("-mumble");
 
@@ -131,8 +132,7 @@ namespace Raidcore::GW2
 
 	void CMumbleReader::AdvanceDerived()
 	{
-		GW2::CRuntime*        ctx      = GW2::CRuntime::Get();
-		Engine::Graphics::RenderContext_t* renderer = ctx->GetRendererCtx();
+		Engine::Graphics::RenderContext_t* renderer = this->RenderContext;
 
 		bool tickChanged  = this->PreviousTick != this->MumbleLink->UITick;
 		bool gameFrozen   = this->PreviousFrameCounter == renderer->Metrics.FrameCount;

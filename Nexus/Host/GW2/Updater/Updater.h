@@ -18,6 +18,8 @@
 
 #include "Core/Versioning/Version.h"
 #include "Core/Logging/LogChannel.h"
+#include "Engine/Networking/HttpClientPool.h"
+#include "Engine/Runtime/Paths.h"
 #include "Services/Preferences/PrefSetting.h"
 #include "UpdNotify.h"
 
@@ -63,7 +65,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CUpdater();
+		CUpdater(const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -99,6 +101,12 @@ namespace Raidcore::GW2
 		Services::CSetting<bool> AllowPrereleases{ "NexusAllowPrereleases", false, [this](const bool&) { this->CheckSoon(); } };
 
 		private:
+		const Engine::CPaths*        Paths           = nullptr;
+		Engine::CHttpClientPool*     HttpClients     = nullptr;
+		std::filesystem::path        Module;
+		std::filesystem::path        ModuleUpdate;
+		std::filesystem::path        ModuleOld;
+
 		/* Guards the remote state, written by the check and read by the UI. */
 		std::mutex                   RemoteMutex     {};
 		NexusRelease_t               Remote          {};

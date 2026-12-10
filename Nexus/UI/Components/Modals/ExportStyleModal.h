@@ -24,8 +24,9 @@ namespace Raidcore::UI
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	Saves the presets into aDirectory.
 		///----------------------------------------------------------------------------------------------------
-		CExportStyleModal();
+		CExportStyleModal(const std::filesystem::path& aDirectory);
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderContent:
@@ -46,6 +47,7 @@ namespace Raidcore::UI
 		void Open(const std::string& aBase64Style, UI::ModalResultHandler aOnResult = {});
 
 		private:
+		std::filesystem::path Directory;
 		std::string           Data;
 		char                  PathBuffer[MAX_PATH];
 		std::filesystem::path Path;

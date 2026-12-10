@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 
 #include "Core/Logging/LogApi.h"
 #include "Services/Preferences/PrefSetting.h"
@@ -38,8 +39,9 @@ namespace Raidcore::UI
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	aDirectory holds the style presets.
 		///----------------------------------------------------------------------------------------------------
-		CStyleMgr();
+		CStyleMgr(const std::filesystem::path& aDirectory);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -53,8 +55,17 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void ApplyStyle(EUIStyle aStyle = EUIStyle::User, std::string aValue = "");
 
+		///----------------------------------------------------------------------------------------------------
+		/// GetDirectory:
+		/// 	Returns the directory of the style presets.
+		///----------------------------------------------------------------------------------------------------
+		const std::filesystem::path& GetDirectory() const;
+
 		Services::CSetting<std::string> UserStyle{ "ImGuiStyle", "" };
 
 		CNexusColors                    NexusColors{};
+
+		private:
+		std::filesystem::path           Directory;
 	};
 }

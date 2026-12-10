@@ -14,17 +14,23 @@
 #include "imgui/imgui.h"
 
 #include "Core/Platform/Common/Path.h"
-#include "Host/GW2/Index/Index.h"
 #include "Core/Basics/Base64.h"
 
 namespace Raidcore::UI
 {
-	CStyleMgr::CStyleMgr()
+	CStyleMgr::CStyleMgr(const std::filesystem::path& aDirectory)
+		: Directory(aDirectory)
 	{
+		std::filesystem::create_directories(this->Directory);
 	}
 
 	CStyleMgr::~CStyleMgr()
 	{
+	}
+
+	const std::filesystem::path& CStyleMgr::GetDirectory() const
+	{
+		return this->Directory;
 	}
 
 	void ApplyDefaultStyle()
@@ -103,7 +109,7 @@ namespace Raidcore::UI
 			}
 			case EUIStyle::File:
 			{
-				std::filesystem::path path = GW2::Index(GW2::EPath::DIR_STYLES) / aValue;
+				std::filesystem::path path = this->Directory / aValue;
 
 				if (std::filesystem::is_directory(path)) { return; }
 				if (std::filesystem::file_size(path) == 0) { return; }

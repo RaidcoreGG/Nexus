@@ -24,29 +24,13 @@
 #include "Engine/Loader/Loader.h"
 #include "Engine/Networking/HttpClientPool.h"
 #include "Engine/Runtime/ComponentRegistry.h"
+#include "Engine/Runtime/Paths.h"
 #include "Proxy/PxyEnum.h"
 #include "Services/Networking/HttpClient.h"
 
 namespace Raidcore::Engine
 {
 	constexpr const char* CH_CORE = "Core";
-
-	///----------------------------------------------------------------------------------------------------
-	/// RuntimePaths_t Struct
-	/// 	The paths the game runtime provides to the engine.
-	///----------------------------------------------------------------------------------------------------
-	struct RuntimePaths_t
-	{
-		std::filesystem::path Module;     /* The Nexus module.                       */
-		std::filesystem::path Addons;     /* Directory the loader watches.           */
-		std::filesystem::path Common;     /* Root of the HTTP caches.                */
-		std::filesystem::path Textures;   /* Texture cache.                          */
-		std::filesystem::path InputBinds; /* Input binds file.                       */
-		std::filesystem::path Settings;   /* Preferences file.                       */
-		std::filesystem::path Log;        /* Log file.                               */
-		std::filesystem::path CrashLog;   /* Crash handler log.                      */
-		std::filesystem::path CrashStack; /* Crash handler stack dump.               */
-	};
 
 	///----------------------------------------------------------------------------------------------------
 	/// CRuntime Class
@@ -99,6 +83,13 @@ namespace Raidcore::Engine
 
 		DWORD GetModuleSize();
 
+		///----------------------------------------------------------------------------------------------------
+		/// GetPaths:
+		/// 	Returns the game-agnostic paths: created with the runtime, a component from Initialize on,
+		/// 	nullptr after Shutdown.
+		///----------------------------------------------------------------------------------------------------
+		CPaths* GetPaths();
+
 		Core::Windows::CCrashHandler* GetCrashHandler();
 
 		Graphics::RenderContext_t* GetRendererCtx();
@@ -124,13 +115,19 @@ namespace Raidcore::Engine
 		void StopHttpClients();
 
 		protected:
-		CRuntime(HMODULE aModule, RuntimePaths_t aPaths);
+		CRuntime(HMODULE aModule);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Migrate:
 		/// 	Upgrades files left by older versions, before the preferences are loaded.
 		///----------------------------------------------------------------------------------------------------
 		virtual void Migrate() {}
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetLogPath:
+		/// 	Returns the file the log writer writes to.
+		///----------------------------------------------------------------------------------------------------
+		virtual std::filesystem::path GetLogPath();
 
 		///----------------------------------------------------------------------------------------------------
 		/// RegisterComponents:
@@ -180,7 +177,9 @@ namespace Raidcore::Engine
 
 		HMODULE                                       Module        = nullptr;
 		DWORD                                         ModuleSize    = 0;
-		RuntimePaths_t                                Paths;
+		/* Needed before the registry creates its components, which then takes ownership. */
+		std::unique_ptr<CPaths>                       OwnedPaths;
+		CPaths*                                       Paths         = nullptr;
 
 		Proxy::EProxyFunction                         EntryFunction  = Proxy::EProxyFunction::NONE;
 		bool                                          IsInitialized  = false;

@@ -8,11 +8,13 @@
 
 #pragma once
 
+#include "Engine/Runtime/Paths.h"
+
 namespace Raidcore::Migrations
 {
 	///----------------------------------------------------------------------------------------------------
 	/// Run:
 	/// 	Runs every migration. Called at startup before any component reads its files.
 	///----------------------------------------------------------------------------------------------------
-	void Run();
+	void Run(const Engine::CPaths* aPaths);
 }

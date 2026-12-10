@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -50,8 +51,9 @@ namespace Raidcore::UI
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
+		/// 	aImportDirectory holds the game's own bind exports.
 		///----------------------------------------------------------------------------------------------------
-		CGameBindsSection(GW2::CGameBindsApi* aGameBindsApi, UI::CLocalization* aLanguage, UI::CBindSetterModal* aBindSetter);
+		CGameBindsSection(GW2::CGameBindsApi* aGameBindsApi, UI::CLocalization* aLanguage, UI::CBindSetterModal* aBindSetter, const std::filesystem::path& aImportDirectory);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Refresh:
@@ -69,6 +71,7 @@ namespace Raidcore::UI
 		GW2::CGameBindsApi*                  GameBindsApi = nullptr;
 		UI::CLocalization*                   Language     = nullptr;
 		UI::CBindSetterModal*                BindSetter   = nullptr;
+		std::filesystem::path                ImportDirectory;
 
 		std::vector<GameInputBindCategory_t> Categories;
 

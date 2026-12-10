@@ -18,7 +18,6 @@
 #include "Host/GW2/Addons/API/ApiBuilder.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "Host/GW2/GW2Runtime.h"
-#include "Host/GW2/Index/Index.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Windows/Exe/ExeExports.h"
@@ -66,6 +65,7 @@ namespace Raidcore::GW2
 		this->MD5 = Core::Crypt::MD5FromFile(aLocation);
 
 		GW2::CRuntime* ctx = GW2::CRuntime::Get();
+		this->TempDirectory = ctx->GetPaths()->GetTempDirectory();
 		this->Loader = ctx->GetLoader();
 		this->EventApi = ctx->GetEventApi();
 		this->ConfigMgr = ctx->GetCfgMgr();
@@ -893,7 +893,7 @@ namespace Raidcore::GW2
 			/* File is locked, try to move it into temp so it can be deleted next game start. */
 			try
 			{
-				std::filesystem::path targetLocation = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / this->Location.filename().string().append(".uninstall"));
+				std::filesystem::path targetLocation = Core::GetUnusedPath(this->TempDirectory / this->Location.filename().string().append(".uninstall"));
 				std::filesystem::rename(this->Location, targetLocation);
 
 				this->LogDebug(
@@ -1709,7 +1709,7 @@ namespace Raidcore::GW2
 		assert(!this->UpdateLocal.empty());
 
 		/* <GW2>/addons/Nexus/Temp/<filename>_<random>.dll.old */
-		std::filesystem::path tmpOld = GW2::Index(GW2::EPath::DIR_TEMP) / (this->Location.stem().string() + std::format("_{:08X}", rand()) + ".dll.old");
+		std::filesystem::path tmpOld = this->TempDirectory / (this->Location.stem().string() + std::format("_{:08X}", rand()) + ".dll.old");
 
 		/* Try renaming .dll to .dll.old. */
 		try
@@ -1765,7 +1765,7 @@ namespace Raidcore::GW2
 		assert(!this->UpdateRemote.empty());
 
 		/* <GW2>/addons/Nexus/Temp/<filename>_<random>.dll */
-		std::filesystem::path tmpDownload = GW2::Index(GW2::EPath::DIR_TEMP) / (this->Location.stem().string() + std::format("_{:08X}", rand()) + ".dll");
+		std::filesystem::path tmpDownload = this->TempDirectory / (this->Location.stem().string() + std::format("_{:08X}", rand()) + ".dll");
 
 		GW2::CRuntime* context = GW2::CRuntime::Get();
 

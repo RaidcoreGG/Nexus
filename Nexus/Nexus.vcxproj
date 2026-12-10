@@ -17,6 +17,7 @@
     <ClCompile Include="Host\GW2\Addons\Library\LibAddon.cpp" />
     <ClCompile Include="Host\GW2\Addons\Library\LibManager.cpp" />
     <ClCompile Include="Host\GW2\GW2Runtime.cpp" />
+    <ClCompile Include="Engine\Runtime\Paths.cpp" />
     <ClCompile Include="Engine\Runtime\Runtime.cpp" />
     <ClCompile Include="Engine\Networking\HttpClientPool.cpp" />
     <ClCompile Include="Engine\Runtime\ComponentRegistry.cpp" />
@@ -28,7 +29,6 @@
     <ClCompile Include="Engine\Cleanup\RefCleanerBase.cpp" />
     <ClCompile Include="Engine\Cleanup\RefCleanerContext.cpp" />
     <ClCompile Include="Engine\Functions\FnRegistry.cpp" />
-    <ClCompile Include="Host\GW2\Index\Index.cpp" />
     <ClCompile Include="Migrations\Migrations.cpp" />
     <ClCompile Include="Engine\Loader\LdrAddonBase.cpp" />
     <ClCompile Include="Engine\Inputs\RawInput\RiMessage.cpp" />
@@ -136,6 +136,7 @@
     <ClInclude Include="Host\GW2\Addons\Library\LibManager.h" />
     <ClInclude Include="Host\GW2\Addons\Library\LibNotify.h" />
     <ClInclude Include="Host\GW2\GW2Runtime.h" />
+    <ClInclude Include="Engine\Runtime\Paths.h" />
     <ClInclude Include="Engine\Runtime\Runtime.h" />
     <ClInclude Include="Engine\Networking\HttpClientPool.h" />
     <ClInclude Include="Engine\Runtime\ComponentRegistry.h" />
@@ -157,8 +158,6 @@
     <ClInclude Include="Engine\Events\EvtData.h" />
     <ClInclude Include="Engine\Functions\FnEntry.h" />
     <ClInclude Include="Engine\Functions\FnRegistry.h" />
-    <ClInclude Include="Host\GW2\Index\IdxEnum.h" />
-    <ClInclude Include="Host\GW2\Index\Index.h" />
     <ClInclude Include="Migrations\Migrations.h" />
     <ClInclude Include="Host\GW2\Addons\API\ApiV1.h" />
     <ClInclude Include="Host\GW2\Addons\API\ApiV2.h" />

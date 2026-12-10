@@ -210,6 +210,11 @@ namespace Raidcore::Engine
 		return this->IsTracked(aSignature, aAddon);
 	}
 
+	const std::filesystem::path& CLoader::GetDirectory() const
+	{
+		return this->Directory;
+	}
+
 	bool CLoader::IsTrackedSafe(std::filesystem::path aPath, IAddon* aAddon) const
 	{
 		std::lock_guard<std::mutex> lock(this->Mutex);

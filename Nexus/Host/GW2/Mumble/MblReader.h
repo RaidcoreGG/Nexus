@@ -15,6 +15,7 @@
 #include "Host/GW2/Addons/API/NexusLink.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
+#include "Engine/Graphics/Renderer/RdrContext.h"
 #include "Core/Logging/LogChannel.h"
 #include "MblNotify.h"
 
@@ -33,7 +34,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CMumbleReader(Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi);
+		CMumbleReader(Engine::CDataLinkApi* aDataLink, Engine::CEventApi* aEventApi, Engine::Graphics::RenderContext_t* aRenderContext);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -73,6 +74,7 @@ namespace Raidcore::GW2
 		private:
 		Engine::CDataLinkApi*     DataLinkApi            = nullptr;
 		Engine::CEventApi*        EventApi               = nullptr;
+		Engine::Graphics::RenderContext_t* RenderContext = nullptr;
 
 		std::string       Name;
 		Mumble::Data*     MumbleLink             = nullptr;

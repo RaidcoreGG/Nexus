@@ -25,7 +25,6 @@
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Addons/Config/CfgManager.h"
 #include "UI/Services/Localization/LoclText.h"
-#include "Host/GW2/Index/Index.h"
 #include "UI/Controls/CtlBadge.h"
 #include "UI/Controls/CtlGlyphButton.h"
 #include "UI/Controls/CtlPalette.h"

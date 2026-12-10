@@ -262,6 +262,7 @@ namespace Raidcore::GW2
 		std::string GetProjectPageURL() const;
 
 		private:
+		std::filesystem::path            TempDirectory;
 		Engine::CLoader*                 Loader               = nullptr;
 		Engine::CEventApi*               EventApi             = nullptr;
 		CConfigMgr*              ConfigMgr            = nullptr;

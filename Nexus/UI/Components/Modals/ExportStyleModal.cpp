@@ -13,11 +13,11 @@
 #include "Core/Platform/Common/File.h"
 #include "Core/Logging/LogApi.h"
 #include "UI/Services/Localization/LoclText.h"
-#include "Host/GW2/Index/Index.h"
 
 namespace Raidcore::UI
 {
-	CExportStyleModal::CExportStyleModal()
+	CExportStyleModal::CExportStyleModal(const std::filesystem::path& aDirectory)
+		: Directory(aDirectory)
 	{
 		this->SetID("ExportStyleModal");
 		this->SetDisplayName(Lang::Options::StyleSavePresetTitle);
@@ -29,7 +29,7 @@ namespace Raidcore::UI
 	{
 		if (ImGui::InputTextWithHint("##InputFilename", Lang::Options::StyleEditor::Name.Text(), this->PathBuffer, sizeof(this->PathBuffer)))
 		{
-			this->Path = GW2::Index(GW2::EPath::DIR_STYLES) / this->PathBuffer;
+			this->Path = this->Directory / this->PathBuffer;
 			this->Path += ".imstyle180";
 		}
 

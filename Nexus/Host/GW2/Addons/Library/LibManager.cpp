@@ -13,7 +13,6 @@
 #include "Core/Platform/Common/Crypt.h"
 #include "Core/Platform/Common/Path.h"
 #include "Host/GW2/GW2Runtime.h"
-#include "Host/GW2/Index/Index.h"
 #include "Host/GW2/Addons/AddEnum.h"
 #include "Core/Basics/Str.h"
 #include "Core/Networking/Url.h"
@@ -21,9 +20,10 @@
 
 namespace Raidcore::GW2
 {
-	CLibraryMgr::CLibraryMgr(Engine::CLoader* aLoader) : Core::ILogChannel("Library")
+	CLibraryMgr::CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths) : Core::ILogChannel("Library")
 	{
 		this->Loader = aLoader;
+		this->Paths  = aPaths;
 	}
 
 	CLibraryMgr::~CLibraryMgr()
@@ -247,8 +247,8 @@ namespace Raidcore::GW2
 			filename = Core::Str::Normalize(aAddon.Name) + ".dll";
 		}
 
-		std::filesystem::path tmpPath    = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_TEMP) / filename);
-		std::filesystem::path targetPath = Core::GetUnusedPath(GW2::Index(GW2::EPath::DIR_ADDONS) / filename);
+		std::filesystem::path tmpPath    = Core::GetUnusedPath(this->Paths->GetTempDirectory() / filename);
+		std::filesystem::path targetPath = Core::GetUnusedPath(this->Paths->GetAddonsDirectory() / filename);
 
 		Services::CHttpClient* client = GW2::CRuntime::Get()->GetHttpClient(release.DownloadURL, /*disablecache=*/ true);
 

@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <span>
 #include <stdexcept>
+#include <shlobj.h>
 
 #include "Core/Basics/Str.h"
 #include "Core/Logging/LogApi.h"
@@ -21,7 +22,6 @@
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Hooks/HkCrashFilter.h"
 #include "Host/GW2/Hooks/Hooks.h"
-#include "Host/GW2/Index/Index.h"
 #include "Host/GW2/Multibox/Multibox.h"
 #include "Migrations/Migrations.h"
 #include "Resources/Resources.h"
@@ -30,43 +30,13 @@
 
 namespace Raidcore::GW2
 {
-	static Engine::RuntimePaths_t CreatePaths(HMODULE aModule)
-	{
-		GW2::CreateIndex(aModule);
-
-		Engine::RuntimePaths_t paths{};
-		paths.Module     = GW2::Index(GW2::EPath::NexusDLL);
-		paths.Addons     = GW2::Index(GW2::EPath::DIR_ADDONS);
-		paths.Common     = GW2::Index(GW2::EPath::DIR_COMMON);
-		paths.Textures   = GW2::Index(GW2::EPath::DIR_TEXTURES);
-		paths.InputBinds = GW2::Index(GW2::EPath::InputBinds);
-		paths.Settings   = GW2::Index(GW2::EPath::Settings);
-		paths.CrashLog   = GW2::Index(GW2::EPath::CrashLog);
-		paths.CrashStack = GW2::Index(GW2::EPath::CrashStack);
-
-		/* Multibox-friendly log file. */
-		if (Core::CmdLine::HasArgument("-mumble"))
-		{
-			std::string filename = "Nexus_";
-			filename.append(Core::CmdLine::GetArgumentValue("-mumble"));
-			filename.append(".log");
-			paths.Log = GW2::Index(GW2::EPath::DIR_NEXUS) / filename;
-		}
-		else
-		{
-			paths.Log = GW2::Index(GW2::EPath::Log);
-		}
-
-		return paths;
-	}
-
 	///----------------------------------------------------------------------------------------------------
 	/// CreateConfigMgr:
 	/// 	Creates the addon config manager; -ggaddons selects a custom config or a whitelist.
 	///----------------------------------------------------------------------------------------------------
-	static std::unique_ptr<GW2::CConfigMgr> CreateConfigMgr()
+	static std::unique_ptr<GW2::CConfigMgr> CreateConfigMgr(const Engine::CPaths* aPaths)
 	{
-		std::filesystem::path cfgpath      = GW2::Index(GW2::EPath::AddonConfigDefault);
+		std::filesystem::path cfgpath      = aPaths->GetDataDirectory() / "AddonConfig.json";
 		std::vector<uint32_t> cfgwhitelist = {};
 
 		if (Core::CmdLine::HasArgument("-ggaddons"))
@@ -115,8 +85,11 @@ namespace Raidcore::GW2
 	}
 
 	CRuntime::CRuntime(HMODULE aModule)
-		: Engine::CRuntime(aModule, CreatePaths(aModule))
+		: Engine::CRuntime(aModule)
 	{
+		char documents[MAX_PATH]{};
+		SHGetFolderPathA(NULL, CSIDL_PERSONAL, NULL, SHGFP_TYPE_CURRENT, documents);
+		this->DocumentsDirectory = documents;
 	}
 
 	CRuntime::~CRuntime()
@@ -125,14 +98,28 @@ namespace Raidcore::GW2
 
 	void CRuntime::Migrate()
 	{
-		Migrations::Run();
+		Migrations::Run(this->GetPaths());
+	}
+
+	std::filesystem::path CRuntime::GetLogPath()
+	{
+		if (!Core::CmdLine::HasArgument("-mumble"))
+		{
+			return Engine::CRuntime::GetLogPath();
+		}
+
+		std::string filename = "Nexus_";
+		filename.append(Core::CmdLine::GetArgumentValue("-mumble"));
+		filename.append(".log");
+
+		return this->GetPaths()->GetDataDirectory() / filename;
 	}
 
 	void CRuntime::RegisterComponents(Engine::CComponentRegistry* aRegistry)
 	{
-		aRegistry->Register<GW2::CConfigMgr>([](Engine::CResolver&)
+		aRegistry->Register<GW2::CConfigMgr>([](Engine::CResolver& aResolver)
 		{
-			return CreateConfigMgr();
+			return CreateConfigMgr(aResolver.Get<Engine::CPaths>());
 		});
 
 		aRegistry->Register<GW2::CAddonDispatcher>([](Engine::CResolver& aResolver)
@@ -140,14 +127,14 @@ namespace Raidcore::GW2
 			return std::make_unique<GW2::CAddonDispatcher>(aResolver.Get<Engine::Graphics::RenderContext_t>());
 		});
 
-		aRegistry->Register<GW2::ArcDPS::CArcApi>([](Engine::CResolver&)
+		aRegistry->Register<GW2::ArcDPS::CArcApi>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::ArcDPS::CArcApi>();
+			return std::make_unique<GW2::ArcDPS::CArcApi>(aResolver.Get<Engine::CPaths>());
 		});
 
 		aRegistry->Register<GW2::CLibraryMgr>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::CLibraryMgr>(aResolver.Get<Engine::CLoader>());
+			return std::make_unique<GW2::CLibraryMgr>(aResolver.Get<Engine::CLoader>(), aResolver.Get<Engine::CPaths>());
 		});
 
 		aRegistry->Register<GW2::CGameBindsApi>([](Engine::CResolver& aResolver)
@@ -155,7 +142,7 @@ namespace Raidcore::GW2
 			return std::make_unique<GW2::CGameBindsApi>(
 				aResolver.Get<Engine::Input::CRawInputApi>(),
 				aResolver.Get<Engine::Graphics::RenderContext_t>(),
-				GW2::Index(GW2::EPath::GameBinds)
+				aResolver.Get<Engine::CPaths>()->GetDataDirectory() / "GameBinds.xml"
 			);
 		});
 
@@ -174,7 +161,8 @@ namespace Raidcore::GW2
 		{
 			return std::make_unique<GW2::CMumbleReader>(
 				aResolver.Get<Engine::CDataLinkApi>(),
-				aResolver.Get<Engine::CEventApi>()
+				aResolver.Get<Engine::CEventApi>(),
+				aResolver.Get<Engine::Graphics::RenderContext_t>()
 			);
 		});
 
@@ -188,17 +176,16 @@ namespace Raidcore::GW2
 		});
 
 		/* Created with the runtime, so it can lock this instance and update. */
-		aRegistry->Register<GW2::CUpdater>([](Engine::CResolver&)
+		aRegistry->Register<GW2::CUpdater>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::CUpdater>();
+			return std::make_unique<GW2::CUpdater>(aResolver.Get<Engine::CPaths>(), aResolver.Get<Engine::CHttpClientPool>());
 		});
 
 		/* Last, so it is destroyed first. Its backend is set up on the window notification. */
 		aRegistry->Register<UI::CUiContext>([](Engine::CResolver& aResolver)
 		{
 			return std::make_unique<UI::CUiContext>(
-				GW2::Index(GW2::EPath::DIR_FONTS),
-				GW2::Index(GW2::EPath::GlyphCache),
+				aResolver.Get<Engine::CPaths>(),
 				aResolver.Get<Engine::Graphics::RenderContext_t>(),
 				aResolver.Get<Engine::Input::CInputBindApi>(),
 				aResolver.Get<Engine::CLoader>()
@@ -220,6 +207,7 @@ namespace Raidcore::GW2
 				aResolver.Get<GW2::CGameBindsApi>(),
 				aResolver.Get<GW2::CMouseResetFix>(),
 				aResolver.Get<GW2::CUpdater>(),
+				this->DocumentsDirectory / "Guild Wars 2" / "InputBinds",
 				aResolver.Get<UI::CUiContext>()
 			);
 		});
@@ -239,13 +227,13 @@ namespace Raidcore::GW2
 
 	void CRuntime::OnStart()
 	{
-		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [](Clockwork::CancellationToken aToken)
+		Clockwork::Run<void>(Clockwork::ETaskPriority::Low, [readme = this->GetPaths()->GetDataDirectory() / "THIRDPARTYSOFTWAREREADME.TXT"](Clockwork::CancellationToken aToken)
 		{
 			std::span<const uint8_t> notices = Resources::ThirdPartyNotices.GetBytes();
 
 			if (!notices.empty())
 			{
-				Core::WriteFileAtomic(GW2::Index(GW2::EPath::ThirdPartySoftwareReadme), notices);
+				Core::WriteFileAtomic(readme, notices);
 			}
 		});
 

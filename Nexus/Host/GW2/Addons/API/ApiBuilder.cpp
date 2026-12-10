@@ -21,7 +21,6 @@
 #include "ApiV5.h"
 #include "ApiV6.h"
 #include "Host/GW2/GW2Runtime.h"
-#include "Host/GW2/Index/Index.h"
 #include "Engine/DataLink/DlApi.h"
 #include "Engine/Events/EvtApi.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
@@ -190,13 +189,13 @@ namespace Raidcore::GW2::API
 	{
 		const char* GetGameDirectory()
 		{
-			static const std::string s_GameDir = GW2::Index(GW2::EPath::DIR_GW2).string();
+			static const std::string s_GameDir = GW2::CRuntime::Get()->GetPaths()->GetRootDirectory().string();
 			return s_GameDir.c_str();
 		}
 
 		const char* GetAddonDirectory(const char* aName)
 		{
-			static const std::string s_AddonsDir = GW2::Index(GW2::EPath::DIR_ADDONS).string();
+			static const std::string s_AddonsDir = GW2::CRuntime::Get()->GetPaths()->GetAddonsDirectory().string();
 
 			if (aName == nullptr || strcmp(aName, "") == 0)
 			{
@@ -207,7 +206,7 @@ namespace Raidcore::GW2::API
 				static std::mutex               s_Mutex{};
 				static std::vector<std::string> s_Paths{};
 
-				std::filesystem::path path = GW2::Index(GW2::EPath::DIR_ADDONS) / aName;
+				std::filesystem::path path = GW2::CRuntime::Get()->GetPaths()->GetAddonsDirectory() / aName;
 
 				const std::lock_guard<std::mutex> lock(s_Mutex);
 
@@ -225,7 +224,7 @@ namespace Raidcore::GW2::API
 
 		const char* GetCommonDirectory()
 		{
-			static const std::string s_CommonDir = GW2::Index(GW2::EPath::DIR_COMMON).string();
+			static const std::string s_CommonDir = GW2::CRuntime::Get()->GetPaths()->GetCommonDirectory().string();
 			return s_CommonDir.c_str();
 		}
 	}

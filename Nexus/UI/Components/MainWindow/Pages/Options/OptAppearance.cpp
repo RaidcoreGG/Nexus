@@ -21,7 +21,6 @@
 #include "UI/UiContext.h"
 #include "UI/Services/Style/StyleMgr.h"
 #include "UI/Components/MainWindow/MainWindow.h"
-#include "Host/GW2/Index/Index.h"
 #include "UI/Controls/CtlGlyphButton.h"
 #include "UI/Controls/CtlSetting.h"
 
@@ -203,7 +202,7 @@ namespace Raidcore::UI
 	{
 		this->Fonts.clear();
 
-		for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(GW2::Index(GW2::EPath::DIR_FONTS)))
+		for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(this->UiContext->GetFontsDirectory()))
 		{
 			const std::filesystem::path& path = entry.path();
 
@@ -220,7 +219,7 @@ namespace Raidcore::UI
 	{
 		this->Styles.clear();
 
-		for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(GW2::Index(GW2::EPath::DIR_STYLES)))
+		for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(this->Session->Style->GetDirectory()))
 		{
 			const std::filesystem::path& path = entry.path();
 

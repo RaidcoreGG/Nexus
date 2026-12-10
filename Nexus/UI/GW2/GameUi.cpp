@@ -44,6 +44,7 @@ namespace Raidcore::GW2
 		GW2::CGameBindsApi*                aGameBindsApi,
 		GW2::CMouseResetFix*               aMouseResetFix,
 		GW2::CUpdater*                     aSelfUpdater,
+		const std::filesystem::path&       aGameBindsDirectory,
 		UI::CUiContext*                    aUiContext
 	)
 		: Scaling(aDataLink, aUiContext->GetScaling())
@@ -62,7 +63,7 @@ namespace Raidcore::GW2
 		addonsModals.Load       = modals->Add<UI::CLoadConfirmationModal>(aLoader, aConfigMgr);
 		addonsModals.Uninstall  = modals->Add<UI::CUninstallConfirmationModal>(aLoader);
 
-		UI::CExportStyleModal* exportStyle = modals->Add<UI::CExportStyleModal>();
+		UI::CExportStyleModal* exportStyle = modals->Add<UI::CExportStyleModal>(aUiContext->GetStyle()->GetDirectory());
 		UI::CImportStyleModal* importStyle = modals->Add<UI::CImportStyleModal>(aUiContext->GetStyle());
 
 		this->Alerts      = components->Add<UI::CAlerts>(aDataLink, aRenderContext);
@@ -77,7 +78,7 @@ namespace Raidcore::GW2
 		mainWindow->SetPage(UI::EPage::Options, std::move(options));
 
 		std::unique_ptr<UI::CBindsPage> binds = std::make_unique<UI::CBindsPage>(aInputBindApi, aUiContext->GetBinds(), language, bindSetter);
-		binds->AddSection(std::make_unique<UI::CGameBindsSection>(aGameBindsApi, language, bindSetter));
+		binds->AddSection(std::make_unique<UI::CGameBindsSection>(aGameBindsApi, language, bindSetter, aGameBindsDirectory));
 		mainWindow->SetPage(UI::EPage::Binds, std::move(binds));
 		mainWindow->SetPage(UI::EPage::Log,     std::make_unique<UI::CLogPage>());
 		mainWindow->SetPage(UI::EPage::About,   std::make_unique<UI::CAboutPage>(aVersion, aBuild, aTextureService, aSelfUpdater, fonts));

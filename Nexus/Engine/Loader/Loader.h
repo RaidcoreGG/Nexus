@@ -131,6 +131,12 @@ namespace Raidcore::Engine
 		bool IsTrackedSafe(std::filesystem::path aPath, IAddon* aAddon = nullptr) const;
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetDirectory:
+		/// 	Returns the directory the loader watches.
+		///----------------------------------------------------------------------------------------------------
+		const std::filesystem::path& GetDirectory() const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// IsTrackedSafe:
 		/// 	Returns true, if the provided MD5 is an already tracked addon.
 		/// 	[optional] aAddon: Do not compare against the provided addon.
