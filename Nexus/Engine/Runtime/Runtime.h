@@ -53,7 +53,7 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		/// Destroy:
 		/// 	Shuts the selected runtime down and deletes it, once, on a normal thread with every other thread
-		/// 	alive and no loader lock held. aReason is only logged.
+		/// 	alive and no loader lock held. aReason is only logged. Leaks the runtime if addons were abandoned.
 		///----------------------------------------------------------------------------------------------------
 		static void Destroy(const char* aReason);
 
@@ -179,9 +179,15 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		/// Shutdown:
 		/// 	Runs the shutdown steps, before the derived runtime is destroyed. Does nothing if Initialize
-		/// 	returned early.
+		/// 	returned early. Returns false if addons were abandoned: the runtime must then not be deleted.
 		///----------------------------------------------------------------------------------------------------
-		void Shutdown(const char* aReason);
+		bool Shutdown(const char* aReason);
+
+		///----------------------------------------------------------------------------------------------------
+		/// FlushLoggers:
+		/// 	Deregisters and destroys the file and console loggers, which flushes them.
+		///----------------------------------------------------------------------------------------------------
+		void FlushLoggers();
 
 		/* Needed before the registry creates its components, which then takes ownership. */
 		std::unique_ptr<CPaths> OwnedPaths;

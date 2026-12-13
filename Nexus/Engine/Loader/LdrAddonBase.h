@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -101,6 +102,13 @@ namespace Raidcore::Engine
 		/// 	The destructor waits for it, so queue it first to destroy several addons at once.
 		///----------------------------------------------------------------------------------------------------
 		virtual void Destroy() = 0;
+
+		///----------------------------------------------------------------------------------------------------
+		/// WaitDestroyed:
+		/// 	Waits until the queued Destroy finished, at most until aDeadline. Returns false if it is still
+		/// 	running then: the destructor would wait for it.
+		///----------------------------------------------------------------------------------------------------
+		virtual bool WaitDestroyed(std::chrono::steady_clock::time_point aDeadline) = 0;
 
 		///----------------------------------------------------------------------------------------------------
 		/// OwnsAddress:

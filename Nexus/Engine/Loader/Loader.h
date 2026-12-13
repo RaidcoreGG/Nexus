@@ -38,6 +38,9 @@ namespace Raidcore::Engine
 	/* First rescan delay of a file that cannot be read. Doubles per retry that still cannot read it, up to LOADER_FALLBACK_INTERVAL. */
 	constexpr const std::chrono::seconds LOADER_BUSY_RETRY_DELAY = std::chrono::seconds(2);
 
+	/* How long shutdown waits for all addons to unload, before it abandons the ones still unloading. */
+	constexpr const std::chrono::seconds LOADER_SHUTDOWN_TIMEOUT = std::chrono::seconds(5);
+
 	///----------------------------------------------------------------------------------------------------
 	/// LoaderBusyFile_t Struct
 	/// 	Retry backoff of a file that could not be read.
@@ -76,9 +79,10 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		/// Shutdown:
 		/// 	Stops the scan schedule and the directory watcher, waits for a running scan, then destroys and
-		/// 	thereby unloads every addon.
+		/// 	thereby unloads every addon. Addons still unloading after LOADER_SHUTDOWN_TIMEOUT are logged
+		/// 	and leaked; returns false then, as their threads may still call into any service.
 		///----------------------------------------------------------------------------------------------------
-		void Shutdown();
+		bool Shutdown();
 
 		///----------------------------------------------------------------------------------------------------
 		/// NotifyChanges:

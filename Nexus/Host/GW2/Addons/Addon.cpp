@@ -10,6 +10,7 @@
 
 #include <assert.h>
 #include <chrono>
+#include <format>
 #include <psapi.h>
 #include <regex>
 #include <windows.h>
@@ -22,6 +23,7 @@
 #include "Engine/Cleanup/RefCleanerContext.h"
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Windows/Exe/ExeExports.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Core/Platform/Common/Crypt.h"
@@ -170,6 +172,20 @@ namespace Raidcore::GW2
 		}
 
 		this->QueueAction(EAddonAction::Destroy);
+	}
+
+	bool CAddon::WaitDestroyed(std::chrono::steady_clock::time_point aDeadline)
+	{
+		const std::shared_ptr<AddonActionQueue_t>& queue = this->ActionQueue;
+
+		std::unique_lock<std::mutex> lock(queue->Mutex);
+
+		if (queue->ConVar.wait_until(lock, aDeadline, [&queue] { return queue->Owner == nullptr && !queue->IsDraining; }))
+		{
+			return true;
+		}
+
+		return !queue->IsDraining;
 	}
 
 	void CAddon::CheckUpdate(bool aIsScheduled)
@@ -550,13 +566,34 @@ namespace Raidcore::GW2
 		GetModuleInformation(GetCurrentProcess(), this->Module, &moduleInfo, sizeof(moduleInfo));
 		this->ModuleSize = moduleInfo.SizeOfImage;
 
+		Core::Windows::Fault_t fault{};
+		bool                   isLoaded = false;
+
 		auto start_time = std::chrono::high_resolution_clock::now();
 		{
 			PROFILE_SCOPE("Load/" + Raidcore::Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Load));
-			this->NexusAddonDefV1->Load(api);
+			isLoaded = Core::Windows::Guard([&] { this->NexusAddonDefV1->Load(api); }, &fault);
 		}
 		auto end_time = std::chrono::high_resolution_clock::now();
 		auto time = end_time - start_time;
+
+		if (!isLoaded)
+		{
+			this->LogCritical("Load crashed. %s (%s)", Core::Windows::ToString(fault).c_str(), this->Location.string().c_str());
+
+			std::string refcleanup = Engine::CRefCleanerContext::Get()->CleanupRefs(this->Module, (PBYTE)this->Module + this->ModuleSize);
+
+			if (!refcleanup.empty())
+			{
+				this->LogWarning("(%s) %s", this->Location.string().c_str(), refcleanup.c_str());
+			}
+
+			/* Not freed: threads or hooks it started before crashing may still run its code. */
+			this->Module = nullptr;
+			this->ModuleSize = 0;
+			this->State = Engine::EAddonState::NotLoaded;
+			return;
+		}
 
 		this->NotifyAddonState(EAddonStateNotify::Loaded, this->NexusAddonDefV1->Signature);
 		this->EventApi->Raise(EV_ADDON_LOADED, &this->NexusAddonDefV1->Signature);
@@ -619,18 +656,29 @@ namespace Raidcore::GW2
 		}
 
 		std::string strUnloadInfo;
+		bool        isUnloaded = true;
 
 		if (this->NexusAddonDefV1->Unload)
 		{
+			Core::Windows::Fault_t fault{};
+
 			auto start_time = std::chrono::high_resolution_clock::now();
 			{
 				PROFILE_SCOPE("Unload/" + Raidcore::Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Unload));
-				this->NexusAddonDefV1->Unload();
+				isUnloaded = Core::Windows::Guard([&] { this->NexusAddonDefV1->Unload(); }, &fault);
 			}
 			auto end_time = std::chrono::high_resolution_clock::now();
 			auto time = end_time - start_time;
 
-			strUnloadInfo = std::format("Took {} microseconds to unload.", time / std::chrono::microseconds(1));
+			if (isUnloaded)
+			{
+				strUnloadInfo = std::format("Took {} microseconds to unload.", time / std::chrono::microseconds(1));
+			}
+			else
+			{
+				this->LogCritical("Unload crashed. %s (%s)", Core::Windows::ToString(fault).c_str(), this->Location.string().c_str());
+				strUnloadInfo = "Unload crashed, the module stays mapped.";
+			}
 		}
 		else
 		{
@@ -651,8 +699,8 @@ namespace Raidcore::GW2
 		}
 
 		/* A state-locked addon is only unloaded on shutdown, so it can save its settings; its module stays mapped,
-		 * as it may still have threads running. */
-		if (!this->IsStateLocked())
+		 * as it may still have threads running. So does one that crashed while unloading. */
+		if (!this->IsStateLocked() && isUnloaded)
 		{
 			FreeLibrary(this->Module);
 		}

@@ -60,7 +60,7 @@ namespace Raidcore::Engine
 		this->RequestScan();
 	}
 
-	void CLoader::Shutdown()
+	bool CLoader::Shutdown()
 	{
 		this->IsRunning = false;
 
@@ -92,7 +92,33 @@ namespace Raidcore::Engine
 
 		this->LogTrace("Shutdown. Clearing addons.");
 
-		this->DestroyAddons(addons);
+		for (IAddon* addon : addons)
+		{
+			addon->Destroy();
+		}
+
+		const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + LOADER_SHUTDOWN_TIMEOUT;
+
+		bool isComplete = true;
+
+		for (IAddon* addon : addons)
+		{
+			if (addon->WaitDestroyed(deadline))
+			{
+				delete addon;
+				continue;
+			}
+
+			isComplete = false;
+
+			this->LogCritical(
+				"Abandoned addon. Did not unload within %llds. (%s)",
+				static_cast<long long>(LOADER_SHUTDOWN_TIMEOUT.count()),
+				addon->GetLocation().filename().string().c_str()
+			);
+		}
+
+		return isComplete;
 	}
 
 	void CLoader::InitDirectoryUpdates()

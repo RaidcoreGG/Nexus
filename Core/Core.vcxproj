@@ -27,6 +27,7 @@
     <ClCompile Include="Platform\Windows\Common\WinTime.cpp" />
     <ClCompile Include="Platform\Windows\Exe\ExeCrashHandler.cpp" />
     <ClCompile Include="Platform\Windows\Exe\ExeExports.cpp" />
+    <ClCompile Include="Platform\Windows\Exe\ExeGuard.cpp" />
     <ClCompile Include="Platform\Windows\Exe\ExeModule.cpp" />
     <ClInclude Include="Basics\Base64.h" />
     <ClInclude Include="Basics\Common.h" />
@@ -48,6 +49,7 @@
     <ClInclude Include="Platform\Windows\Exe\ExeCrashHandler.h" />
     <ClInclude Include="Platform\Windows\Exe\ExeEnum.h" />
     <ClInclude Include="Platform\Windows\Exe\ExeExports.h" />
+    <ClInclude Include="Platform\Windows\Exe\ExeGuard.h" />
     <ClInclude Include="Platform\Windows\Exe\ExeModule.h" />
     <ClInclude Include="Versioning\Version.h" />
   </ItemGroup>

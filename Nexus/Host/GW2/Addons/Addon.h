@@ -153,6 +153,13 @@ namespace Raidcore::GW2
 		void Destroy() override;
 
 		///----------------------------------------------------------------------------------------------------
+		/// WaitDestroyed:
+		/// 	Waits until the queued Destroy finished, at most until aDeadline. Also true if its drain has not
+		/// 	started yet, e.g. parked before the dispatcher was ready: the destructor then runs it.
+		///----------------------------------------------------------------------------------------------------
+		bool WaitDestroyed(std::chrono::steady_clock::time_point aDeadline) override;
+
+		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdate:
 		/// 	Checks if an update is available.
 		/// 	Unless scheduled, applies it in Automatic mode and notifies OnAddonUpdateChecked when done.

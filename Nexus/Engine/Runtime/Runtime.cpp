@@ -40,7 +40,11 @@ namespace Raidcore::Engine
 		s_Runtime = nullptr;
 
 		/* Before the delete: the shutdown steps call into the derived runtime. */
-		runtime->Shutdown(aReason);
+		if (!runtime->Shutdown(aReason))
+		{
+			/* Leaked with every component: an abandoned addon may still call into any of them. */
+			return;
+		}
 
 		delete runtime;
 	}
@@ -117,11 +121,11 @@ namespace Raidcore::Engine
 		this->OnStart();
 	}
 
-	void CRuntime::Shutdown(const char* aReason)
+	bool CRuntime::Shutdown(const char* aReason)
 	{
 		if (!this->IsInitialized)
 		{
-			return;
+			return true;
 		}
 
 		Graphics::CTextureLoader* texapi = this->GetTextureService();
@@ -135,7 +139,15 @@ namespace Raidcore::Engine
 
 		/* Addons unload while every service they call into still exists. */
 		this->OnBeforeUnload();
-		this->GetLoader()->Shutdown();
+
+		if (!this->GetLoader()->Shutdown())
+		{
+			/* Joining the workers would wait on the abandoned addons, and their threads may still use any service.
+			 * The process is exiting, so everything stays alive; only the log is flushed. */
+			Core::LogCritical(CH_CORE, "SHUTDOWN ABANDONED | Addons did not unload in time.");
+			this->FlushLoggers();
+			return false;
+		}
 
 		/* Joins the workers. */
 		Clockwork::Context::Destroy();
@@ -147,6 +159,13 @@ namespace Raidcore::Engine
 
 		Core::LogInfo(CH_CORE, "SHUTDOWN END");
 
+		this->FlushLoggers();
+
+		return true;
+	}
+
+	void CRuntime::FlushLoggers()
+	{
 		/* The writer flushes in its destructor; later messages stay in the log api only. */
 		Core::CLogApi::Get()->Deregister(this->FileLogger.get());
 		this->FileLogger.reset();
