@@ -29,6 +29,7 @@
 #include "HkGameWindow.h"
 #include "Engine/Graphics/Renderer/RdrNotify.h"
 #include "Engine/Runtime/AdvanceNotify.h"
+#include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "UI/UiContext.h"
 
@@ -249,7 +250,14 @@ namespace Raidcore::GW2::Hooks
 	{
 		LRESULT __stdcall WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		{
-			UINT result = s_WndProcNotifier.WndProc(hWnd, uMsg, wParam, lParam);
+			UINT result;
+
+			PROFILE_THREAD("Window thread");
+
+			{
+				PROFILE_SCOPE("WndProc");
+				result = s_WndProcNotifier.WndProc(hWnd, uMsg, wParam, lParam);
+			}
 
 			/* Never consumable: the game must tear down, and Nexus must shut down while the device is still valid. */
 			if (uMsg == WM_DESTROY)
@@ -276,9 +284,21 @@ namespace Raidcore::GW2::Hooks
 
 			{
 				const std::lock_guard<std::recursive_mutex> lock(s_FrameMutex);
+
+				PROFILE_THREAD("Render thread");
+				PROFILE_INTERVAL("Frame/Game");
+
 				s_RenderNotifier.SwapChain(pChain);
-				s_AdvanceNotifier.Advance();
-				s_RenderNotifier.Present();
+
+				{
+					PROFILE_SCOPE("Advance");
+					s_AdvanceNotifier.Advance();
+				}
+
+				{
+					PROFILE_SCOPE("Present");
+					s_RenderNotifier.Present();
+				}
 			}
 
 			return Target::DXGIPresent(pChain, SyncInterval, Flags);

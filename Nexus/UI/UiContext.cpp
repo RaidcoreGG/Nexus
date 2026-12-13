@@ -23,6 +23,8 @@
 #include "Core/Basics/Base64.h"
 #include "Core/Basics/Str.h"
 #include "Core/Platform/Common/Time.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 #include "Engine/Loader/Loader.h"
 #include "Resources/Resources.h"
@@ -107,50 +109,70 @@ namespace Raidcore::UI
 	{
 		const std::lock_guard<std::mutex> lock = this->RenderMgr.Lock();
 
-		/* pre-render callbacks */
-		for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::PreRender))
 		{
-			callback();
+			PROFILE_SCOPE("Present/CUiContext/PreRender");
+
+			for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::PreRender))
+			{
+				PROFILE_SCOPE("Render/PreRender/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
+				callback();
+			}
 		}
 
 		if (this->Backend.AcquireRenderTarget() && this->FontManager.IsReady())
 		{
 			this->Input.FlushInput();
 
-			/* new frame */
-			this->Backend.NewFrame();
-			ImGui::NewFrame();
+			{
+				PROFILE_SCOPE("Present/CUiContext/NewFrame");
+				this->Backend.NewFrame();
+				ImGui::NewFrame();
+			}
 
 			if (this->License->Accepted.Get())
 			{
 				if (this->IsVisible)
 				{
-					/* draw addons*/
-					for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::Render))
 					{
-						callback();
+						PROFILE_SCOPE("Present/CUiContext/Render");
+
+						for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::Render))
+						{
+							PROFILE_SCOPE("Render/Render/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
+							callback();
+						}
 					}
 
-					this->Components.Render();
+					this->Components.Render("Present/CUiContext/Components");
 
+					PROFILE_SCOPE("Present/CUiContext/Modals");
 					this->Modals.Render();
 				}
 			}
 			else
 			{
+				PROFILE_SCOPE("Present/CUiContext/Modals");
 				this->Modals.Render();
 			}
 
-			/* end frame */
-			ImGui::EndFrame();
-			ImGui::Render();
-			this->FontManager.CollectMissingGlyphs(ImGui::GetDrawData());
-			this->Backend.Draw(ImGui::GetDrawData());
+			{
+				PROFILE_SCOPE("Present/CUiContext/EndFrame");
+				ImGui::EndFrame();
+				ImGui::Render();
+				this->FontManager.CollectMissingGlyphs(ImGui::GetDrawData());
+			}
+
+			{
+				PROFILE_SCOPE("Present/CUiContext/Draw");
+				this->Backend.Draw(ImGui::GetDrawData());
+			}
 		}
 
-		/* post-render callbacks */
+		PROFILE_SCOPE("Present/CUiContext/PostRender");
+
 		for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::PostRender))
 		{
+			PROFILE_SCOPE("Render/PostRender/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
 			callback();
 		}
 	}

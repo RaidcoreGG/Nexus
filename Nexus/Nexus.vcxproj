@@ -19,6 +19,8 @@
     <ClCompile Include="Host\GW2\GW2Runtime.cpp" />
     <ClCompile Include="Engine\Runtime\Paths.cpp" />
     <ClCompile Include="Engine\Runtime\Runtime.cpp" />
+    <ClCompile Include="Engine\Diagnostics\ProfileNames.cpp" />
+    <ClCompile Include="Engine\Diagnostics\Profiler.cpp" />
     <ClCompile Include="Engine\Networking\HttpClientPool.cpp" />
     <ClCompile Include="Engine\Runtime\ComponentRegistry.cpp" />
     <ClCompile Include="Host\GW2\Hooks\Hooks.cpp" />
@@ -109,6 +111,11 @@
     <ClCompile Include="UI\Components\MainWindow\Pages\Binds\Binds.cpp" />
     <ClCompile Include="UI\Components\MainWindow\Pages\Binds\BindsPages.cpp" />
     <ClCompile Include="UI\Components\Modals\BindSetterModal.cpp" />
+    <ClCompile Include="UI\Components\MainWindow\Pages\Debug\Debug.cpp" />
+    <ClCompile Include="UI\Components\MainWindow\Pages\Debug\DebugAddons.cpp" />
+    <ClCompile Include="UI\Components\MainWindow\Pages\Debug\DebugCommon.cpp" />
+    <ClCompile Include="UI\Components\MainWindow\Pages\Debug\DebugMarkers.cpp" />
+    <ClCompile Include="UI\Components\MainWindow\Pages\Debug\DebugThreads.cpp" />
     <ClCompile Include="UI\Components\MainWindow\Pages\Log\Log.cpp" />
     <ClCompile Include="UI\Components\MainWindow\MainWindow.cpp" />
     <ClCompile Include="UI\Components\Modals\ExportStyleModal.cpp" />
@@ -142,6 +149,8 @@
     <ClInclude Include="Host\GW2\GW2Runtime.h" />
     <ClInclude Include="Engine\Runtime\Paths.h" />
     <ClInclude Include="Engine\Runtime\Runtime.h" />
+    <ClInclude Include="Engine\Diagnostics\ProfileNames.h" />
+    <ClInclude Include="Engine\Diagnostics\Profiler.h" />
     <ClInclude Include="Engine\Networking\HttpClientPool.h" />
     <ClInclude Include="Engine\Runtime\ComponentRegistry.h" />
     <ClInclude Include="Host\GW2\Hooks\HkConst.h" />
@@ -283,6 +292,8 @@
     <ClInclude Include="UI\Components\Modals\UninstallConfirmationModal.h" />
     <ClInclude Include="UI\Components\MainWindow\Pages\Binds\Binds.h" />
     <ClInclude Include="UI\Components\Modals\BindSetterModal.h" />
+    <ClInclude Include="UI\Components\MainWindow\Pages\Debug\Debug.h" />
+    <ClInclude Include="UI\Components\MainWindow\Pages\Debug\DebugCommon.h" />
     <ClInclude Include="UI\Components\MainWindow\Pages\Log\Log.h" />
     <ClInclude Include="UI\Components\MainWindow\MainWindow.h" />
     <ClInclude Include="UI\Components\Modals\ExportStyleModal.h" />

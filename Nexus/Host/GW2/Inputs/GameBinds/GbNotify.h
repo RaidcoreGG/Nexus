@@ -37,6 +37,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("GameBindChanged/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnGameBindChangedNotify(aGameBind, aInputBind, aIsPrimary);
 			}
 		}

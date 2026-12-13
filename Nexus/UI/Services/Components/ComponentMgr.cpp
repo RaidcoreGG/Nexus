@@ -8,6 +8,11 @@
 
 #include "ComponentMgr.h"
 
+#include <string>
+
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
+
 namespace Raidcore::UI
 {
 	CComponentMgr::CComponentMgr(UI::CEscapeClosing* aEscapeClosing)
@@ -15,10 +20,11 @@ namespace Raidcore::UI
 	{
 	}
 
-	void CComponentMgr::Render()
+	void CComponentMgr::Render(std::string_view aMarker)
 	{
 		for (const std::unique_ptr<IComponent>& component : this->Components)
 		{
+			PROFILE_SCOPE(std::string(aMarker) + "/" + Engine::Diagnostics::GetTypeName(*component));
 			component->Render();
 		}
 	}

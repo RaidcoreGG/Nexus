@@ -15,6 +15,9 @@
 #include <mutex>
 #include <vector>
 
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
+
 namespace Raidcore::Engine
 {
 	///----------------------------------------------------------------------------------------------------

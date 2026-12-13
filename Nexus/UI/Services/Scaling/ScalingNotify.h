@@ -36,6 +36,7 @@ namespace Raidcore::UI
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("ScalingUpdate/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnScalingUpdateNotify(aScale);
 			}
 		}

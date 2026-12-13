@@ -35,6 +35,7 @@ namespace Raidcore::UI
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("GameLanguage/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnGameLanguageNotify(aLanguage);
 			}
 		}
@@ -63,6 +64,7 @@ namespace Raidcore::UI
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("LanguageUpdate/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnLanguageUpdateNotify();
 			}
 		}

@@ -43,6 +43,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("Window/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnWindowNotify();
 			}
 		}

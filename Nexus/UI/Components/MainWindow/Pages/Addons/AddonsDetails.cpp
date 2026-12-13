@@ -21,6 +21,8 @@
 #include "CtlAddonToggle.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "Engine/Loader/Loader.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Addons/Config/CfgManager.h"
 #include "UI/Services/Fonts/FontManager.h"
@@ -204,6 +206,7 @@ namespace Raidcore::UI
 			/* Not inside the addon's id, the ids of its own options must stay as they are. */
 			if (this->AddonData.OptionsRender && ImGui::BeginIconTabItem(ICON_FA_SLIDERS, Lang::Library::TabSettings.Text()))
 			{
+				PROFILE_SCOPE("Render/OptionsRender/" + Raidcore::Engine::Diagnostics::GetModuleName(this->AddonData.OptionsRender));
 				this->AddonData.OptionsRender();
 				ImGui::EndTabItem();
 			}

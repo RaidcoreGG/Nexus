@@ -18,6 +18,8 @@
 #include "UI/Services/Localization/LoclText.h"
 #include "UI/Services/Binds/BindText.h"
 #include "Resources/Resources.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 #include "UI/GW2/Components/HUD/QuickAccess/QaConst.h"
 #include "UI/GW2/Components/HUD/QuickAccess/QuickAccess.h"
 
@@ -400,7 +402,10 @@ namespace Raidcore::UI
 					ImGui::TextDisabled(addon->GetName().c_str());
 
 					/* Addon content callback. */
-					contextitem.Callback();
+					{
+						PROFILE_SCOPE("Render/ContextItem/" + Raidcore::Engine::Diagnostics::GetModuleName(contextitem.Callback));
+						contextitem.Callback();
+					}
 
 					/* Separator between addons. */
 					if (idx != amtItems)

@@ -8,6 +8,9 @@
 
 #include "RiApi.h"
 
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
+
 namespace Raidcore::Engine::Input
 {
 	CRawInputApi::CRawInputApi() : Engine::IRefCleaner("RawInputApi")
@@ -28,6 +31,8 @@ namespace Raidcore::Engine::Input
 
 		for (WNDPROC_CALLBACK wndprocCb : *registry)
 		{
+			PROFILE_SCOPE("WndProc/" + Raidcore::Engine::Diagnostics::GetModuleName(wndprocCb));
+
 			if (wndprocCb(hWnd, uMsg, wParam, lParam) == 0)
 			{
 				return NOTIFY_CONSUMED;

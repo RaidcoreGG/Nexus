@@ -12,6 +12,7 @@
 
 #include "Core/Platform/Common/Crypt.h"
 #include "Core/Platform/Common/File.h"
+#include "Engine/Diagnostics/Profiler.h"
 
 namespace Raidcore::Engine
 {
@@ -562,6 +563,8 @@ namespace Raidcore::Engine
 
 	void CLoader::ProcessChanges()
 	{
+		PROFILE_SCOPE("Loader");
+
 		std::unique_lock<std::mutex> lock(this->Mutex);
 
 		if (!this->IsRunning)

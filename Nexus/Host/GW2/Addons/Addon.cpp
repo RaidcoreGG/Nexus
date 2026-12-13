@@ -29,6 +29,8 @@
 #include "Core/Basics/Str.h"
 #include "Core/Platform/Common/Time.h"
 #include "Core/Networking/Url.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 
 #define SCHEDULED_UPDATE_TIMEOUT                 1800
 #define SCHEDULED_UPDATE_TIMEOUT_VERSIONDISABLED 300
@@ -549,7 +551,10 @@ namespace Raidcore::GW2
 		this->ModuleSize = moduleInfo.SizeOfImage;
 
 		auto start_time = std::chrono::high_resolution_clock::now();
-		this->NexusAddonDefV1->Load(api);
+		{
+			PROFILE_SCOPE("Load/" + Raidcore::Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Load));
+			this->NexusAddonDefV1->Load(api);
+		}
 		auto end_time = std::chrono::high_resolution_clock::now();
 		auto time = end_time - start_time;
 
@@ -618,7 +623,10 @@ namespace Raidcore::GW2
 		if (this->NexusAddonDefV1->Unload)
 		{
 			auto start_time = std::chrono::high_resolution_clock::now();
-			this->NexusAddonDefV1->Unload();
+			{
+				PROFILE_SCOPE("Unload/" + Raidcore::Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Unload));
+				this->NexusAddonDefV1->Unload();
+			}
 			auto end_time = std::chrono::high_resolution_clock::now();
 			auto time = end_time - start_time;
 

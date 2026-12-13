@@ -207,7 +207,10 @@ namespace Raidcore::UI
 			ImGui::SetCursorPos(ImVec2(sidebarWidth + padding.x, pageY));
 			if (ImGui::BeginChild("Page", ImVec2(contentWidth - (padding.x * 2), ImGui::GetWindowHeight() - pageY - footerHeight - padding.y), false, ImGuiWindowFlags_NoBackground))
 			{
-				this->Pages[static_cast<size_t>(this->ActivePage)]->Render();
+				if (UI::IPage* page = this->Pages[static_cast<size_t>(this->ActivePage)].get())
+				{
+					page->Render();
+				}
 			}
 			ImGui::EndChild();
 
@@ -270,6 +273,10 @@ namespace Raidcore::UI
 			for (size_t i = 0; i < this->Pages.size(); i++)
 			{
 				UI::IPage*  page     = this->Pages[i].get();
+
+				/* Optional pages, e.g. the debug page, are not set. */
+				if (!page) { continue; }
+
 				const char* glyph    = page->GetIconGlyph() ? page->GetIconGlyph() : ICON_FA_WINDOW_MAXIMIZE;
 				bool        isActive = this->ActivePage == static_cast<EPage>(i);
 

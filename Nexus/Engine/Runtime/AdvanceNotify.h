@@ -43,6 +43,7 @@ namespace Raidcore::Engine
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("Advance/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAdvanceNotify();
 			}
 		}

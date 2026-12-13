@@ -15,7 +15,9 @@
 #include "UI/Components/MainWindow/MainWindow.h"
 #include "UI/Components/MainWindow/Pages/About/About.h"
 #include "UI/Components/MainWindow/Pages/Addons/Addons.h"
+#include "Core/Platform/Common/CmdLine.h"
 #include "UI/Components/MainWindow/Pages/Binds/Binds.h"
+#include "UI/Components/MainWindow/Pages/Debug/Debug.h"
 #include "UI/Components/MainWindow/Pages/Log/Log.h"
 #include "UI/Components/MainWindow/Pages/Options/Options.h"
 #include "UI/Components/Modals/BindSetterModal.h"
@@ -45,7 +47,8 @@ namespace Raidcore::GW2
 		GW2::CMouseResetFix*               aMouseResetFix,
 		GW2::CUpdater*                     aSelfUpdater,
 		const std::filesystem::path&       aGameBindsDirectory,
-		UI::CUiContext*                    aUiContext
+		UI::CUiContext*                    aUiContext,
+		Engine::Diagnostics::CProfiler*    aProfiler
 	)
 		: Scaling(aDataLink, aUiContext->GetScaling())
 	{
@@ -81,6 +84,12 @@ namespace Raidcore::GW2
 		binds->AddSection(std::make_unique<UI::CGameBindsSection>(aGameBindsApi, language, bindSetter, aGameBindsDirectory));
 		mainWindow->SetPage(UI::EPage::Binds, std::move(binds));
 		mainWindow->SetPage(UI::EPage::Log,     std::make_unique<UI::CLogPage>());
+
+		if (Core::CmdLine::HasArgument("-ggdev"))
+		{
+			mainWindow->SetPage(UI::EPage::Debug, std::make_unique<UI::CDebugPage>(aProfiler, aLoader));
+		}
+
 		mainWindow->SetPage(UI::EPage::About,   std::make_unique<UI::CAboutPage>(aVersion, aBuild, aTextureService, aSelfUpdater, fonts));
 
 		/* Not drawn until the license is accepted, so it opens right after. */

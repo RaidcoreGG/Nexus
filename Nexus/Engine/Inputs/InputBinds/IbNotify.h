@@ -35,6 +35,7 @@ namespace Raidcore::Engine::Input
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("InputBindUpdate/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnInputBindUpdateNotify();
 			}
 		}

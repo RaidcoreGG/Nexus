@@ -53,6 +53,7 @@ namespace Raidcore::UI
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("FontUpdate/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnFontUpdateNotify(aIdentifier, aFont);
 			}
 		}
@@ -61,6 +62,7 @@ namespace Raidcore::UI
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("FontAtlasUpdate/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnFontAtlasUpdateNotify(aUpdate);
 			}
 		}

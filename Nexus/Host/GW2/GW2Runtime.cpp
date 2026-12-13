@@ -224,7 +224,8 @@ namespace Raidcore::GW2
 				aResolver.Get<GW2::CMouseResetFix>(),
 				aResolver.Get<GW2::CUpdater>(),
 				this->DocumentsDirectory / "Guild Wars 2" / "InputBinds",
-				aResolver.Get<UI::CUiContext>()
+				aResolver.Get<UI::CUiContext>(),
+				aResolver.Get<Engine::Diagnostics::CProfiler>()
 			);
 		});
 

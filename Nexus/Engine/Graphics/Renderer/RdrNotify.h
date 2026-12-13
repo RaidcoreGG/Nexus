@@ -55,6 +55,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("Present/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnPresentNotify();
 			}
 		}
@@ -63,6 +64,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("SwapChain/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnSwapChainNotify();
 			}
 		}
@@ -71,6 +73,7 @@ namespace Raidcore::Engine::Graphics
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("Resize/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnResizeNotify(aWidth, aHeight);
 			}
 		}

@@ -50,6 +50,7 @@ namespace Raidcore::UI
 		Options,
 		Binds,
 		Log,
+		Debug,
 		About,
 		COUNT
 	};

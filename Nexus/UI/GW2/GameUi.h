@@ -10,6 +10,7 @@
 
 #include "Core/Versioning/Version.h"
 #include "Engine/DataLink/DlApi.h"
+#include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Graphics/Renderer/RdrContext.h"
 #include "Engine/Graphics/Textures/TxLoader.h"
 #include "Engine/Inputs/InputBinds/IbApi.h"
@@ -54,7 +55,8 @@ namespace Raidcore::GW2
 			GW2::CMouseResetFix*               aMouseResetFix,
 			GW2::CUpdater*                     aSelfUpdater,
 			const std::filesystem::path&       aGameBindsDirectory,
-			UI::CUiContext*                    aUiContext
+			UI::CUiContext*                    aUiContext,
+			Engine::Diagnostics::CProfiler*    aProfiler
 		);
 
 		///----------------------------------------------------------------------------------------------------

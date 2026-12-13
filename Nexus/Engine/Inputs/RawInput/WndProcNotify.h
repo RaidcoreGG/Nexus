@@ -48,6 +48,7 @@ namespace Raidcore::Engine::Input
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("WndProc/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				if (entry.Subscriber->OnWndProcNotify(hWnd, uMsg, wParam, lParam) == NOTIFY_CONSUMED)
 				{
 					return NOTIFY_CONSUMED;

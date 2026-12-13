@@ -46,6 +46,7 @@ namespace Raidcore::UI
 
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("Alert/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAlertNotify(alert);
 			}
 		}

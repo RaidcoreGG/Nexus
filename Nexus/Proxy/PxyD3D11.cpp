@@ -15,7 +15,6 @@
 
 #include "Proxy.h"
 #include "PxyEnum.h"
-#include "Core/Platform/Common/CmdLine.h"
 
 static Raidcore::Proxy::ProxyModule_t s_ProxyModule{};
 
@@ -42,11 +41,6 @@ PROXY HRESULT __stdcall D3D11CreateDevice(
 	auto fn = s_ProxyModule.GetFunc<decltype(&D3D11CreateDevice)>("D3D11CreateDevice", s_InProxyCall);
 
 	PROTECT_RECURSE(s_InProxyCall);
-
-	if (Raidcore::Core::CmdLine::HasArgument("-ggdev"))
-	{
-		Flags |= D3D11_CREATE_DEVICE_DEBUG;
-	}
 
 	return fn(
 		pAdapter,
@@ -85,11 +79,6 @@ PROXY HRESULT __stdcall D3D11CreateDeviceAndSwapChain(
 	auto fn = s_ProxyModule.GetFunc<decltype(&D3D11CreateDeviceAndSwapChain)>("D3D11CreateDeviceAndSwapChain", s_InProxyCall);
 
 	PROTECT_RECURSE(s_InProxyCall);
-
-	if (Raidcore::Core::CmdLine::HasArgument("-ggdev"))
-	{
-		Flags |= D3D11_CREATE_DEVICE_DEBUG;
-	}
 
 	return fn(
 		pAdapter,

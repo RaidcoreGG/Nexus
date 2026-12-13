@@ -95,6 +95,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonState/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonStateNotify(aState, aSignature);
 			}
 		}
@@ -103,6 +104,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonVolatileDisabled/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonVolatileDisabled(aName);
 			}
 		}
@@ -111,6 +113,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonLoadAfterRestart/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonLoadAfterRestart(aName);
 			}
 		}
@@ -119,6 +122,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonUpdatedRestart/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonUpdatedRestart(aName);
 			}
 		}
@@ -127,6 +131,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonUpdateAvailable/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonUpdateAvailable(aName);
 			}
 		}
@@ -135,6 +140,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonCheckedAndUpdated/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonCheckedAndUpdated(aSignature, aIsUpdated);
 			}
 		}
@@ -143,6 +149,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("AddonUpdateChecked/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnAddonUpdateChecked(aName, aResult);
 			}
 		}

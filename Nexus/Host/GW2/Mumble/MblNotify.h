@@ -42,6 +42,7 @@ namespace Raidcore::GW2
 		{
 			for (const auto& entry : this->Subscribers())
 			{
+				PROFILE_SCOPE("MumbleIdentity/" + Raidcore::Engine::Diagnostics::GetTypeName(*entry.Subscriber));
 				entry.Subscriber->OnMumbleIdentityNotify(aIdentity);
 			}
 		}

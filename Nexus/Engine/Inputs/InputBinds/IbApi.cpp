@@ -18,6 +18,8 @@
 using json = nlohmann::json;
 
 #include "Core/Platform/Common/File.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 
 #include "Engine/Inputs/RawInput/RiMessage.h"
@@ -380,6 +382,7 @@ namespace Raidcore::Engine::Input
 
 					Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [aIdentifier, handler](Clockwork::CancellationToken aToken)
 					{
+						PROFILE_SCOPE("InputBinds/" + Raidcore::Engine::Diagnostics::GetModuleName(handler));
 						handler(aIdentifier.c_str());
 					});
 
@@ -394,6 +397,7 @@ namespace Raidcore::Engine::Input
 
 				Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [aIdentifier, handler, aIsRelease](Clockwork::CancellationToken aToken)
 				{
+					PROFILE_SCOPE("InputBinds/" + Raidcore::Engine::Diagnostics::GetModuleName(handler));
 					handler(aIdentifier.c_str(), aIsRelease);
 				});
 
@@ -403,6 +407,7 @@ namespace Raidcore::Engine::Input
 			{
 				IB_CALLBACK_V3 handler = it->second.Handler_DownRelease;
 
+				PROFILE_SCOPE("InputBinds/" + Raidcore::Engine::Diagnostics::GetModuleName(handler));
 				return handler(aIdentifier.c_str(), aIsRelease);
 			}
 		}

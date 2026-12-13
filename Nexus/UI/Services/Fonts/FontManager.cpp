@@ -20,6 +20,8 @@
 
 #include "FontGlyphs.h"
 #include "Resources/Resources.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 
 namespace Raidcore::UI
 {
@@ -518,6 +520,7 @@ namespace Raidcore::UI
 
 			for (FONTS_RECEIVECALLBACK callback : change.Subscribers)
 			{
+				PROFILE_SCOPE("Fonts/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
 				callback(change.Identifier.c_str(), nullptr);
 			}
 		}
@@ -554,6 +557,7 @@ namespace Raidcore::UI
 
 			for (FONTS_RECEIVECALLBACK callback : change.Subscribers)
 			{
+				PROFILE_SCOPE("Fonts/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
 				callback(change.Identifier.c_str(), change.Pointer);
 			}
 		}

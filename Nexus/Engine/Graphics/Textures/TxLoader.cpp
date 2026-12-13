@@ -21,6 +21,8 @@
 
 #include "Core/Platform/Common/Time.h"
 #include "Core/Networking/Url.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 
 namespace Raidcore::Engine::Graphics
 {
@@ -694,6 +696,7 @@ namespace Raidcore::Engine::Graphics
 
 		try
 		{
+			PROFILE_SCOPE("Textures/" + Raidcore::Engine::Diagnostics::GetModuleName(aCallback));
 			aCallback(aIdentifier.c_str(), aTexture);
 		}
 		catch (...)

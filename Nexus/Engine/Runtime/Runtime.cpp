@@ -18,6 +18,7 @@
 #include "Core/Platform/Common/CmdLine.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Services/Preferences/PrefContext.h"
+#include "Engine/Diagnostics/Profiler.h"
 
 namespace Raidcore::Engine
 {
@@ -160,6 +161,12 @@ namespace Raidcore::Engine
 		this->Registry.Register<CPaths>([this](CResolver&)
 		{
 			return std::move(this->OwnedPaths);
+		});
+
+		/* Early, so it measures the other components from construction to destruction. */
+		this->Registry.Register<Diagnostics::CProfiler>([](CResolver&)
+		{
+			return std::make_unique<Diagnostics::CProfiler>(Core::CmdLine::HasArgument("-ggdev"));
 		});
 
 		this->Registry.Register<Core::Windows::CCrashHandler>([](CResolver& aResolver)

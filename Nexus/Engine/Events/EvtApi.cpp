@@ -9,6 +9,8 @@
 #include "EvtApi.h"
 
 #include "EvtSubscriber.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 
 namespace Raidcore::Engine
 {
@@ -34,10 +36,13 @@ namespace Raidcore::Engine
 			return;
 		}
 
+		PROFILE_SCOPE(std::string("Events/") + aIdentifier);
+
 		it->second.AmountRaises++;
 
 		for (EventSubscriber_t& sub : it->second.Subscribers)
 		{
+			PROFILE_SCOPE(std::string("Events/") + aIdentifier + "/" + Diagnostics::GetModuleName(sub.Callback));
 			sub.Callback(aEventData);
 		}
 	}
@@ -55,12 +60,15 @@ namespace Raidcore::Engine
 			return;
 		}
 
+		PROFILE_SCOPE(std::string("Events/") + aIdentifier);
+
 		it->second.AmountRaises++;
 
 		for (EventSubscriber_t& sub : it->second.Subscribers)
 		{
 			if (sub.Signature == aSignature)
 			{
+				PROFILE_SCOPE(std::string("Events/") + aIdentifier + "/" + Diagnostics::GetModuleName(sub.Callback));
 				sub.Callback(aEventData);
 			}
 		}

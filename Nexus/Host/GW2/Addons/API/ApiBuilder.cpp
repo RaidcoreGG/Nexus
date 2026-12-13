@@ -39,6 +39,8 @@
 #include "UI/GW2/GameUi.h"
 #include "UI/GW2/Components/HUD/Alerts/Alerts.h"
 #include "UI/GW2/Components/HUD/QuickAccess/QuickAccess.h"
+#include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Diagnostics/ProfileNames.h"
 
 namespace Raidcore::GW2::API
 {
@@ -590,6 +592,8 @@ namespace Raidcore::GW2::API
 			if (!aCallback) { return; }
 
 			UI::ManagedFont_t* font = s_Api->FontManager->Get(aIdentifier);
+
+			PROFILE_SCOPE("Fonts/" + Raidcore::Engine::Diagnostics::GetModuleName(aCallback));
 
 			if (font)
 			{

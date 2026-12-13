@@ -9,6 +9,7 @@
 #pragma once
 
 #include <memory>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -51,8 +52,9 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		/// Render:
 		/// 	Renders every component, in the order they were added.
+		/// 	- aMarker: Profiler marker each component is measured under, followed by its class.
 		///----------------------------------------------------------------------------------------------------
-		void Render();
+		void Render(std::string_view aMarker);
 
 		private:
 		UI::CEscapeClosing*                      EscapeClosing = nullptr;
