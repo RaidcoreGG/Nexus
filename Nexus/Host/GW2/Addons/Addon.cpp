@@ -23,7 +23,6 @@
 #include "Engine/Cleanup/RefCleanerContext.h"
 #include "Core/Platform/Common/Path.h"
 #include "Core/Platform/Windows/Exe/ExeExports.h"
-#include "Core/Platform/Windows/Exe/ExeGuard.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
 #include "Core/Platform/Common/Crypt.h"
@@ -33,6 +32,7 @@
 #include "Core/Networking/Url.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 
 #define SCHEDULED_UPDATE_TIMEOUT                 1800
 #define SCHEDULED_UPDATE_TIMEOUT_VERSIONDISABLED 300
@@ -496,7 +496,12 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		AddonDefV1_t* addondef = getAddonDef();
+		AddonDefV1_t* addondef = nullptr;
+		Core::Windows::Fault_t fault{};
+		if (!Core::Windows::Guard([&] { addondef = getAddonDef(); }, &fault))
+		{
+			this->LogCritical("GetAddonDef callback of %s crashed. %s", Engine::Diagnostics::GetModuleName(getAddonDef).c_str(), Core::Windows::ToString(fault).c_str());
+		}
 
 		if (addondef == nullptr)
 		{
@@ -566,21 +571,24 @@ namespace Raidcore::GW2
 		GetModuleInformation(GetCurrentProcess(), this->Module, &moduleInfo, sizeof(moduleInfo));
 		this->ModuleSize = moduleInfo.SizeOfImage;
 
-		Core::Windows::Fault_t fault{};
-		bool                   isLoaded = false;
+		bool isLoaded = false;
 
 		auto start_time = std::chrono::high_resolution_clock::now();
 		{
 			PROFILE_SCOPE("Load/" + Raidcore::Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Load));
+			Core::Windows::Fault_t fault{};
 			isLoaded = Core::Windows::Guard([&] { this->NexusAddonDefV1->Load(api); }, &fault);
+
+			if (!isLoaded)
+			{
+				this->LogCritical("Load callback of %s crashed. %s", Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Load).c_str(), Core::Windows::ToString(fault).c_str());
+			}
 		}
 		auto end_time = std::chrono::high_resolution_clock::now();
 		auto time = end_time - start_time;
 
 		if (!isLoaded)
 		{
-			this->LogCritical("Load crashed. %s (%s)", Core::Windows::ToString(fault).c_str(), this->Location.string().c_str());
-
 			std::string refcleanup = Engine::CRefCleanerContext::Get()->CleanupRefs(this->Module, (PBYTE)this->Module + this->ModuleSize);
 
 			if (!refcleanup.empty())
@@ -660,12 +668,16 @@ namespace Raidcore::GW2
 
 		if (this->NexusAddonDefV1->Unload)
 		{
-			Core::Windows::Fault_t fault{};
-
 			auto start_time = std::chrono::high_resolution_clock::now();
 			{
 				PROFILE_SCOPE("Unload/" + Raidcore::Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Unload));
+				Core::Windows::Fault_t fault{};
 				isUnloaded = Core::Windows::Guard([&] { this->NexusAddonDefV1->Unload(); }, &fault);
+
+				if (!isUnloaded)
+				{
+					this->LogCritical("Unload callback of %s crashed. %s", Engine::Diagnostics::GetModuleName(this->NexusAddonDefV1->Unload).c_str(), Core::Windows::ToString(fault).c_str());
+				}
 			}
 			auto end_time = std::chrono::high_resolution_clock::now();
 			auto time = end_time - start_time;
@@ -676,7 +688,6 @@ namespace Raidcore::GW2
 			}
 			else
 			{
-				this->LogCritical("Unload crashed. %s (%s)", Core::Windows::ToString(fault).c_str(), this->Location.string().c_str());
 				strUnloadInfo = "Unload crashed, the module stays mapped.";
 			}
 		}
@@ -1123,7 +1134,12 @@ namespace Raidcore::GW2
 
 		if (found)
 		{
-			AddonDefV1_t* addondef = getAddonDef();
+			AddonDefV1_t* addondef = nullptr;
+			Core::Windows::Fault_t fault{};
+			if (!Core::Windows::Guard([&] { addondef = getAddonDef(); }, &fault))
+			{
+				this->LogCritical("GetAddonDef callback of %s crashed. %s", Engine::Diagnostics::GetModuleName(getAddonDef).c_str(), Core::Windows::ToString(fault).c_str());
+			}
 
 			if (addondef)
 			{

@@ -23,6 +23,7 @@
 #include "Core/Networking/Url.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 
 namespace Raidcore::Engine::Graphics
 {
@@ -694,14 +695,11 @@ namespace Raidcore::Engine::Graphics
 		if (aIdentifier.empty()) { return; }
 		if (!aCallback)          { return; }
 
-		try
+		PROFILE_SCOPE("Textures/" + Raidcore::Engine::Diagnostics::GetModuleName(aCallback));
+		Core::Windows::Fault_t fault{};
+		if (!Core::Windows::Guard([&] { aCallback(aIdentifier.c_str(), aTexture); }, &fault))
 		{
-			PROFILE_SCOPE("Textures/" + Raidcore::Engine::Diagnostics::GetModuleName(aCallback));
-			aCallback(aIdentifier.c_str(), aTexture);
-		}
-		catch (...)
-		{
-			this->LogDebug("DispatchTexture() failed with: %s %p %p", aIdentifier.c_str(), aTexture, aCallback);
+			this->LogCritical("Texture callback of %s crashed. (%s) %s", Diagnostics::GetModuleName(aCallback).c_str(), aIdentifier.c_str(), Core::Windows::ToString(fault).c_str());
 		}
 	}
 

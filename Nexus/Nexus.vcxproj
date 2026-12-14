@@ -89,6 +89,7 @@
     <ClCompile Include="UI\GW2\Services\Scaling\GameScaling.cpp" />
     <ClCompile Include="UI\UiContext.cpp" />
     <ClCompile Include="UI\Backend\Input.cpp" />
+    <ClCompile Include="UI\Services\Render\RenderGuard.cpp" />
     <ClCompile Include="UI\Services\Render\RenderMgr.cpp" />
     <ClCompile Include="UI\Services\Scaling\Scaling.cpp" />
     <ClCompile Include="UI\Services\Components\ComponentMgr.cpp" />
@@ -270,6 +271,7 @@
     <ClInclude Include="UI\Services\Fonts\FontSet.h" />
     <ClInclude Include="UI\UiContext.h" />
     <ClInclude Include="UI\Backend\Input.h" />
+    <ClInclude Include="UI\Services\Render\RenderGuard.h" />
     <ClInclude Include="UI\Services\Render\RenderMgr.h" />
     <ClInclude Include="UI\Services\Scaling\Scaling.h" />
     <ClInclude Include="UI\Services\Scaling\ScalingNotify.h" />

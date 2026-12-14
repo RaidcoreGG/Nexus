@@ -25,6 +25,7 @@
 #include "Core/Platform/Common/Time.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "UI/Services/Render/RenderGuard.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 #include "Engine/Loader/Loader.h"
 #include "Resources/Resources.h"
@@ -115,7 +116,7 @@ namespace Raidcore::UI
 			for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::PreRender))
 			{
 				PROFILE_SCOPE("Render/PreRender/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
-				callback();
+				GuardRender("PreRender callback", callback, this->GetLogChannel().c_str());
 			}
 		}
 
@@ -139,7 +140,7 @@ namespace Raidcore::UI
 						for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::Render))
 						{
 							PROFILE_SCOPE("Render/Render/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
-							callback();
+							GuardRender("Render callback", callback, this->GetLogChannel().c_str());
 						}
 					}
 
@@ -173,7 +174,7 @@ namespace Raidcore::UI
 		for (GUI_RENDER callback : this->RenderMgr.GetRenderCallbacks(ERenderType::PostRender))
 		{
 			PROFILE_SCOPE("Render/PostRender/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
-			callback();
+			GuardRender("PostRender callback", callback, this->GetLogChannel().c_str());
 		}
 	}
 

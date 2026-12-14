@@ -10,9 +10,13 @@
 
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "Core/Logging/LogApi.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 
 namespace Raidcore::Engine::Input
 {
+	constexpr const char* CH_RAWINPUT = "RawInput";
+
 	CRawInputApi::CRawInputApi() : Engine::IRefCleaner("RawInputApi")
 	{
 		this->Attach(WNDPROC_PRIO_ADDONS);
@@ -33,7 +37,14 @@ namespace Raidcore::Engine::Input
 		{
 			PROFILE_SCOPE("WndProc/" + Raidcore::Engine::Diagnostics::GetModuleName(wndprocCb));
 
-			if (wndprocCb(hWnd, uMsg, wParam, lParam) == 0)
+			UINT result = 1;
+			Core::Windows::Fault_t fault{};
+			if (!Core::Windows::Guard([&] { result = wndprocCb(hWnd, uMsg, wParam, lParam); }, &fault))
+			{
+				Core::LogCritical(CH_RAWINPUT, "WndProc callback of %s crashed. %s", Diagnostics::GetModuleName(wndprocCb).c_str(), Core::Windows::ToString(fault).c_str());
+			}
+
+			if (result == 0)
 			{
 				return NOTIFY_CONSUMED;
 			}

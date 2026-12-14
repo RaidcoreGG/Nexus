@@ -41,6 +41,7 @@
 #include "UI/GW2/Components/HUD/QuickAccess/QuickAccess.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 
 namespace Raidcore::GW2::API
 {
@@ -598,11 +599,19 @@ namespace Raidcore::GW2::API
 			if (font)
 			{
 				font->Subscribers.push_back(aCallback);
-				aCallback(aIdentifier, font->Pointer);
+				Core::Windows::Fault_t fault{};
+				if (!Core::Windows::Guard([&] { aCallback(aIdentifier, font->Pointer); }, &fault))
+				{
+					Core::LogCritical(s_Api->FontManager->GetLogChannel(), "Font callback of %s crashed. (%s) %s", Engine::Diagnostics::GetModuleName(aCallback).c_str(), aIdentifier, Core::Windows::ToString(fault).c_str());
+				}
 			}
 			else
 			{
-				aCallback(aIdentifier, nullptr);
+				Core::Windows::Fault_t fault{};
+				if (!Core::Windows::Guard([&] { aCallback(aIdentifier, nullptr); }, &fault))
+				{
+					Core::LogCritical(s_Api->FontManager->GetLogChannel(), "Font callback of %s crashed. (%s) %s", Engine::Diagnostics::GetModuleName(aCallback).c_str(), aIdentifier, Core::Windows::ToString(fault).c_str());
+				}
 			}
 		}
 

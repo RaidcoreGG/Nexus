@@ -22,6 +22,7 @@
 #include "Resources/Resources.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 
 namespace Raidcore::UI
 {
@@ -521,7 +522,11 @@ namespace Raidcore::UI
 			for (FONTS_RECEIVECALLBACK callback : change.Subscribers)
 			{
 				PROFILE_SCOPE("Fonts/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
-				callback(change.Identifier.c_str(), nullptr);
+				Core::Windows::Fault_t fault{};
+				if (!Core::Windows::Guard([&] { callback(change.Identifier.c_str(), nullptr); }, &fault))
+				{
+					this->LogCritical("Font callback of %s crashed. (%s) %s", Engine::Diagnostics::GetModuleName(callback).c_str(), change.Identifier.c_str(), Core::Windows::ToString(fault).c_str());
+				}
 			}
 		}
 
@@ -558,7 +563,11 @@ namespace Raidcore::UI
 			for (FONTS_RECEIVECALLBACK callback : change.Subscribers)
 			{
 				PROFILE_SCOPE("Fonts/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
-				callback(change.Identifier.c_str(), change.Pointer);
+				Core::Windows::Fault_t fault{};
+				if (!Core::Windows::Guard([&] { callback(change.Identifier.c_str(), change.Pointer); }, &fault))
+				{
+					this->LogCritical("Font callback of %s crashed. (%s) %s", Engine::Diagnostics::GetModuleName(callback).c_str(), change.Identifier.c_str(), Core::Windows::ToString(fault).c_str());
+				}
 			}
 		}
 

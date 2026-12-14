@@ -9,11 +9,15 @@
 #include "EvtApi.h"
 
 #include "EvtSubscriber.h"
+#include "Core/Logging/LogApi.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
 
 namespace Raidcore::Engine
 {
+	constexpr const char* CH_EVENTS = "Events";
+
 	CEventApi::CEventApi(Engine::CLoader* aLoader) : Engine::IRefCleaner("EventApi")
 	{
 		this->Loader = aLoader;
@@ -43,7 +47,11 @@ namespace Raidcore::Engine
 		for (EventSubscriber_t& sub : it->second.Subscribers)
 		{
 			PROFILE_SCOPE(std::string("Events/") + aIdentifier + "/" + Diagnostics::GetModuleName(sub.Callback));
-			sub.Callback(aEventData);
+			Core::Windows::Fault_t fault{};
+			if (!Core::Windows::Guard([&] { sub.Callback(aEventData); }, &fault))
+			{
+				Core::LogCritical(CH_EVENTS, "Event callback of %s crashed. (%s) %s", Diagnostics::GetModuleName(sub.Callback).c_str(), aIdentifier, Core::Windows::ToString(fault).c_str());
+			}
 		}
 	}
 
@@ -69,7 +77,11 @@ namespace Raidcore::Engine
 			if (sub.Signature == aSignature)
 			{
 				PROFILE_SCOPE(std::string("Events/") + aIdentifier + "/" + Diagnostics::GetModuleName(sub.Callback));
-				sub.Callback(aEventData);
+				Core::Windows::Fault_t fault{};
+				if (!Core::Windows::Guard([&] { sub.Callback(aEventData); }, &fault))
+				{
+					Core::LogCritical(CH_EVENTS, "Event callback of %s crashed. (%s) %s", Diagnostics::GetModuleName(sub.Callback).c_str(), aIdentifier, Core::Windows::ToString(fault).c_str());
+				}
 			}
 		}
 	}

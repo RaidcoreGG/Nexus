@@ -20,11 +20,14 @@
 #include "Resources/Resources.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "UI/Services/Render/RenderGuard.h"
 #include "UI/GW2/Components/HUD/QuickAccess/QaConst.h"
 #include "UI/GW2/Components/HUD/QuickAccess/QuickAccess.h"
 
 namespace Raidcore::UI
 {
+	constexpr const char* CH_QUICKACCESS = "Quick Access";
+
 	/* Counted in attempts at least an interval apart, so a stalled game does not use up the retries. */
 	constexpr std::chrono::seconds QA_ICON_RETRY_INTERVAL{ 1 };
 	constexpr uint32_t             QA_ICON_ATTEMPTS = 11;
@@ -404,7 +407,7 @@ namespace Raidcore::UI
 					/* Addon content callback. */
 					{
 						PROFILE_SCOPE("Render/ContextItem/" + Raidcore::Engine::Diagnostics::GetModuleName(contextitem.Callback));
-						contextitem.Callback();
+						GuardRender("ContextItem callback", contextitem.Callback, CH_QUICKACCESS);
 					}
 
 					/* Separator between addons. */

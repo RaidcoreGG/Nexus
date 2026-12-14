@@ -20,6 +20,7 @@ using json = nlohmann::json;
 #include "Core/Platform/Common/File.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
+#include "Core/Platform/Windows/Exe/ExeGuard.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 
 #include "Engine/Inputs/RawInput/RiMessage.h"
@@ -380,10 +381,14 @@ namespace Raidcore::Engine::Input
 				{
 					IB_CALLBACK_V1 handler = it->second.Handler_DownOnlyAsync;
 
-					Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [aIdentifier, handler](Clockwork::CancellationToken aToken)
+					Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [aIdentifier, handler, channel = this->GetLogChannel()](Clockwork::CancellationToken aToken)
 					{
 						PROFILE_SCOPE("InputBinds/" + Raidcore::Engine::Diagnostics::GetModuleName(handler));
-						handler(aIdentifier.c_str());
+						Core::Windows::Fault_t fault{};
+						if (!Core::Windows::Guard([&] { handler(aIdentifier.c_str()); }, &fault))
+						{
+							Core::LogCritical(channel, "InputBind callback of %s crashed. (%s) %s", Diagnostics::GetModuleName(handler).c_str(), aIdentifier.c_str(), Core::Windows::ToString(fault).c_str());
+						}
 					});
 
 					return true;
@@ -395,10 +400,14 @@ namespace Raidcore::Engine::Input
 			{
 				IB_CALLBACK_V2 handler = it->second.Handler_DownReleaseAsync;
 
-				Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [aIdentifier, handler, aIsRelease](Clockwork::CancellationToken aToken)
+				Clockwork::Run<void>(Clockwork::ETaskPriority::Immediate, [aIdentifier, handler, aIsRelease, channel = this->GetLogChannel()](Clockwork::CancellationToken aToken)
 				{
 					PROFILE_SCOPE("InputBinds/" + Raidcore::Engine::Diagnostics::GetModuleName(handler));
-					handler(aIdentifier.c_str(), aIsRelease);
+					Core::Windows::Fault_t fault{};
+					if (!Core::Windows::Guard([&] { handler(aIdentifier.c_str(), aIsRelease); }, &fault))
+					{
+						Core::LogCritical(channel, "InputBind callback of %s crashed. (%s) %s", Diagnostics::GetModuleName(handler).c_str(), aIdentifier.c_str(), Core::Windows::ToString(fault).c_str());
+					}
 				});
 
 				return true;
@@ -408,7 +417,14 @@ namespace Raidcore::Engine::Input
 				IB_CALLBACK_V3 handler = it->second.Handler_DownRelease;
 
 				PROFILE_SCOPE("InputBinds/" + Raidcore::Engine::Diagnostics::GetModuleName(handler));
-				return handler(aIdentifier.c_str(), aIsRelease);
+
+				bool isHandled = false;
+				Core::Windows::Fault_t fault{};
+				if (!Core::Windows::Guard([&] { isHandled = handler(aIdentifier.c_str(), aIsRelease); }, &fault))
+				{
+					this->LogCritical("InputBind callback of %s crashed. (%s) %s", Diagnostics::GetModuleName(handler).c_str(), aIdentifier.c_str(), Core::Windows::ToString(fault).c_str());
+				}
+				return isHandled;
 			}
 		}
 	}
