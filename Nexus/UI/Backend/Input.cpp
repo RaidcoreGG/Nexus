@@ -8,7 +8,9 @@
 
 #include "Input.h"
 
+#include <cfloat>
 #include <cstdint>
+#include <string>
 
 #include "imgui/imgui.h"
 #include "imgui/imgui_internal.h"
@@ -47,6 +49,11 @@ namespace Raidcore::UI
 		const bool              filterClicks      = this->FilterClicks.Get();
 
 		bool reqModsDown = (requiredModifiers & activeModifiers) == requiredModifiers;
+
+		if (io.WantTextInput != this->ImeActive)
+		{
+			this->SetImeActive(hWnd, io.WantTextInput);
+		}
 
 		switch (uMsg)
 		{
@@ -148,7 +155,8 @@ namespace Raidcore::UI
 			{
 				if (io.WantTextInput)
 				{
-					if (wParam < 256)
+					/* The IME is composing; the real key is never released as VK_PROCESSKEY. */
+					if (wParam < 256 && wParam != VK_PROCESSKEY)
 					{
 						io.KeysDown[wParam] = true;
 					}
@@ -183,9 +191,124 @@ namespace Raidcore::UI
 				}
 				break;
 			}
+
+			/* IME. The game must not see these while ImGui owns text input. */
+			case WM_IME_STARTCOMPOSITION:
+			{
+				if (io.WantTextInput)
+				{
+					this->UpdateImePosition(hWnd);
+					DefWindowProcA(hWnd, uMsg, wParam, lParam);
+					return 0;
+				}
+				break;
+			}
+			case WM_IME_COMPOSITION:
+			{
+				if (io.WantTextInput)
+				{
+					this->UpdateImePosition(hWnd);
+
+					if (lParam & GCS_RESULTSTR)
+					{
+						if (HIMC himc = ImmGetContext(hWnd))
+						{
+							/* Read as UTF-16 regardless of the ANSI window procedure and system code page. */
+							const LONG bytes = ImmGetCompositionStringW(himc, GCS_RESULTSTR, nullptr, 0);
+
+							if (bytes > 0)
+							{
+								std::wstring result(static_cast<size_t>(bytes) / sizeof(wchar_t), L'\0');
+								ImmGetCompositionStringW(himc, GCS_RESULTSTR, result.data(), bytes);
+
+								for (wchar_t unit : result)
+								{
+									this->PushInput({
+										.Type = EInputType::Char,
+										.Character = static_cast<uint32_t>(unit)
+									});
+								}
+							}
+
+							ImmReleaseContext(hWnd, himc);
+						}
+
+						/* Without the result flags DefWindowProc still updates the IME UI but posts no WM_IME_CHAR. */
+						lParam &= ~(GCS_RESULTSTR | GCS_RESULTCLAUSE | GCS_RESULTREADSTR | GCS_RESULTREADCLAUSE);
+					}
+
+					DefWindowProcA(hWnd, uMsg, wParam, lParam);
+					return 0;
+				}
+				break;
+			}
+			case WM_IME_ENDCOMPOSITION:
+			{
+				if (io.WantTextInput)
+				{
+					DefWindowProcA(hWnd, uMsg, wParam, lParam);
+					return 0;
+				}
+				break;
+			}
+			case WM_IME_CHAR:
+			{
+				if (io.WantTextInput)
+				{
+					return 0;
+				}
+				break;
+			}
 		}
 
 		return uMsg;
+	}
+
+	void CUiInput::SyncTextInput(HWND aWindow)
+	{
+		const bool wantTextInput = ImGui::GetIO().WantTextInput;
+
+		if (wantTextInput == this->LastWantTextInput) { return; }
+
+		this->LastWantTextInput = wantTextInput;
+
+		PostMessageA(aWindow, WM_NULL, 0, 0);
+	}
+
+	void CUiInput::SetImeActive(HWND aWindow, bool aActive)
+	{
+		this->ImeActive = aActive;
+
+		if (aActive)
+		{
+			this->PrevImc = ImmAssociateContext(aWindow, nullptr);
+			ImmAssociateContextEx(aWindow, nullptr, IACE_DEFAULT);
+		}
+		else
+		{
+			ImmAssociateContext(aWindow, this->PrevImc);
+			this->PrevImc = nullptr;
+		}
+	}
+
+	void CUiInput::UpdateImePosition(HWND aWindow)
+	{
+		ImGuiContext* ctx = ImGui::GetCurrentContext();
+
+		if (!ctx || ctx->PlatformImePos.x == FLT_MAX) { return; }
+
+		/* Unsynchronized read of the render thread's position; a torn value only misplaces the window for one message. */
+		const ImVec2 pos = ctx->PlatformImePos;
+
+		if (HIMC himc = ImmGetContext(aWindow))
+		{
+			COMPOSITIONFORM cf{};
+			cf.dwStyle        = CFS_FORCE_POSITION;
+			cf.ptCurrentPos.x = static_cast<LONG>(pos.x);
+			cf.ptCurrentPos.y = static_cast<LONG>(pos.y);
+			ImmSetCompositionWindow(himc, &cf);
+			ImmReleaseContext(aWindow, himc);
+		}
 	}
 
 	void CUiInput::FlushInput()
@@ -197,7 +320,7 @@ namespace Raidcore::UI
 			switch (event.Type)
 			{
 				case EInputType::Char:
-					ImGui::GetIO().AddInputCharacter(event.Character);
+					ImGui::GetIO().AddInputCharacterUTF16(static_cast<ImWchar16>(event.Character));
 					break;
 
 				case EInputType::MouseWheel:

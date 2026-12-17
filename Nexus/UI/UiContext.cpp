@@ -161,6 +161,7 @@ namespace Raidcore::UI
 				ImGui::EndFrame();
 				ImGui::Render();
 				this->FontManager.CollectMissingGlyphs(ImGui::GetDrawData());
+				this->Input.SyncTextInput(this->RenderContext->Window.Handle);
 			}
 
 			{
