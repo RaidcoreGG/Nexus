@@ -81,11 +81,6 @@ namespace Raidcore::GW2
 		return std::make_unique<GW2::CConfigMgr>(cfgpath, cfgwhitelist);
 	}
 
-	CRuntime* CRuntime::Get()
-	{
-		return static_cast<CRuntime*>(Engine::CRuntime::Get());
-	}
-
 	CRuntime::CRuntime()
 		: Engine::CRuntime("Nexus/" + Host::GetVersion().string() + " (+https://raidcore.gg)")
 	{
@@ -275,7 +270,7 @@ namespace Raidcore::GW2
 	{
 		MH_Initialize();
 		GW2::Hooks::HookIDXGISwapChain(this->GetRegistry()->Get<Engine::Graphics::RenderContext_t>());
-		GW2::Hooks::HookCrashFilter(this->GetCrashHandler());
+		GW2::Hooks::HookCrashFilter(this->GetRegistry()->Get<Core::Windows::CCrashHandler>());
 	}
 
 	void CRuntime::OnStart()
@@ -301,7 +296,7 @@ namespace Raidcore::GW2
 
 		Clockwork::Run<void>(Clockwork::ETaskPriority::Normal, [this](Clockwork::CancellationToken aToken)
 		{
-			GW2::CLibraryMgr* libmgr = this->GetAddonLibrary();
+			GW2::CLibraryMgr* libmgr = this->GetRegistry()->Get<GW2::CLibraryMgr>();
 			libmgr->AddSource("https://api.raidcore.gg/gw2/addons");
 			libmgr->SetCategorySource("https://api.raidcore.gg/gw2/addons/categories");
 			libmgr->Update();
@@ -331,74 +326,16 @@ namespace Raidcore::GW2
 		MH_DisableHook(MH_ALL_HOOKS);
 		GW2::Hooks::ReleaseRenderContext();
 
-		if (this->GetRendererCtx()->Window.Handle && GW2::Hooks::Target::WndProc)
+		HWND window = this->GetRegistry()->Get<Engine::Graphics::RenderContext_t>()->Window.Handle;
+
+		if (window && GW2::Hooks::Target::WndProc)
 		{
-			SetWindowLongPtr(this->GetRendererCtx()->Window.Handle, GWLP_WNDPROC, (LONG_PTR)GW2::Hooks::Target::WndProc);
+			SetWindowLongPtr(window, GWLP_WNDPROC, (LONG_PTR)GW2::Hooks::Target::WndProc);
 		}
 	}
 
 	void CRuntime::OnBeforeUnload()
 	{
-		this->GetCfgMgr()->SaveConfigs();
-	}
-
-	GW2::CEventRouter* CRuntime::GetEventRouter()
-	{
-		return this->GetRegistry()->Get<GW2::CEventRouter>();
-	}
-
-	GW2::CLibraryMgr* CRuntime::GetAddonLibrary()
-	{
-		return this->GetRegistry()->Get<GW2::CLibraryMgr>();
-	}
-
-	GW2::CGameBindsApi* CRuntime::GetGameBindsApi()
-	{
-		return this->GetRegistry()->Get<GW2::CGameBindsApi>();
-	}
-
-	GW2::CMouseResetFix* CRuntime::GetMouseResetFix()
-	{
-		return this->GetRegistry()->Get<GW2::CMouseResetFix>();
-	}
-
-	GW2::Hooks::CGameWindow* CRuntime::GetGameWindow()
-	{
-		return this->GetRegistry()->Get<GW2::Hooks::CGameWindow>();
-	}
-
-	UI::CUiContext* CRuntime::GetUIContext()
-	{
-		return this->GetRegistry()->Get<UI::CUiContext>();
-	}
-
-	GW2::CGameUi* CRuntime::GetGameUi()
-	{
-		return this->GetRegistry()->Get<GW2::CGameUi>();
-	}
-
-	GW2::CMumbleReader* CRuntime::GetMumbleReader()
-	{
-		return this->GetRegistry()->Get<GW2::CMumbleReader>();
-	}
-
-	GW2::CUpdater* CRuntime::GetSelfUpdater()
-	{
-		return this->GetRegistry()->Get<GW2::CUpdater>();
-	}
-
-	GW2::ArcDPS::CArcApi* CRuntime::GetArcApi()
-	{
-		return this->GetRegistry()->Get<GW2::ArcDPS::CArcApi>();
-	}
-
-	GW2::CConfigMgr* CRuntime::GetCfgMgr()
-	{
-		return this->GetRegistry()->Get<GW2::CConfigMgr>();
-	}
-
-	GW2::CAddonDispatcher* CRuntime::GetAddonDispatcher()
-	{
-		return this->GetRegistry()->Get<GW2::CAddonDispatcher>();
+		this->GetRegistry()->Get<GW2::CConfigMgr>()->SaveConfigs();
 	}
 }

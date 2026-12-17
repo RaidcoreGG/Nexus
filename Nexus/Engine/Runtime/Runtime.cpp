@@ -78,13 +78,13 @@ namespace Raidcore::Engine
 			return;
 		}
 
-		/* Created first so it is destroyed last: services log from their destructors. */
-		Core::CLogApi::Get();
+		this->LogApi = std::make_unique<Core::CLogApi>();
 
 		this->Migrate();
 
-		/* Loaded before the services that own settings exist; namespace-scope settings take the values here. */
-		Services::CPreferences::Get()->Init(this->Paths->GetDataDirectory() / "Settings.json");
+		/* Loaded before the components that own settings exist. */
+		this->Preferences = std::make_unique<Services::CPreferences>();
+		this->Preferences->Init(this->Paths->GetDataDirectory() / "Settings.json");
 
 		/* Components may queue tasks from their constructors. */
 		Clockwork::Context::Create();
@@ -95,7 +95,7 @@ namespace Raidcore::Engine
 		/* Before attaching, so every component is subscribed before the game can raise a notification. */
 		this->Registry.Create();
 
-		this->RegisterAddonTypes(this->GetLoader());
+		this->RegisterAddonTypes(this->Registry.Get<CLoader>());
 
 		this->Attach();
 
@@ -107,7 +107,7 @@ namespace Raidcore::Engine
 		if (Core::CmdLine::HasArgument("-ggconsole"))
 		{
 			this->ConsoleLogger = std::make_unique<Core::CConsoleLogger>(Core::ELogLevel::ALL);
-			Core::CLogApi::Get()->Register(this->ConsoleLogger.get());
+			this->LogApi->Register(this->ConsoleLogger.get());
 		}
 
 		/* Allocate log writer. */
@@ -116,7 +116,7 @@ namespace Raidcore::Engine
 #else
 		this->FileLogger = std::make_unique<Core::CFileLogger>(Core::ELogLevel::INFO, this->GetLogPath());
 #endif
-		Core::CLogApi::Get()->Register(this->FileLogger.get());
+		this->LogApi->Register(this->FileLogger.get());
 
 		this->OnStart();
 	}
@@ -128,19 +128,19 @@ namespace Raidcore::Engine
 			return true;
 		}
 
-		Graphics::CTextureLoader* texapi = this->GetTextureService();
+		Graphics::CTextureLoader* texapi = this->Registry.Get<Graphics::CTextureLoader>();
 
 		Core::LogCritical(CH_CORE, "SHUTDOWN BEGIN | Reason: %s", aReason);
 
 		this->Detach();
 
 		/* Requests in flight fail now, so joining the threads below does not wait on the network. */
-		this->StopHttpClients();
+		this->Registry.Get<CHttpClientPool>()->Stop();
 
 		/* Addons unload while every service they call into still exists. */
 		this->OnBeforeUnload();
 
-		if (!this->GetLoader()->Shutdown())
+		if (!this->Registry.Get<CLoader>()->Shutdown())
 		{
 			/* Joining the workers would wait on the abandoned addons, and their threads may still use any service.
 			 * The process is exiting, so everything stays alive; only the log is flushed. */
@@ -167,10 +167,10 @@ namespace Raidcore::Engine
 	void CRuntime::FlushLoggers()
 	{
 		/* The writer flushes in its destructor; later messages stay in the log api only. */
-		Core::CLogApi::Get()->Deregister(this->FileLogger.get());
+		this->LogApi->Deregister(this->FileLogger.get());
 		this->FileLogger.reset();
 
-		Core::CLogApi::Get()->Deregister(this->ConsoleLogger.get());
+		this->LogApi->Deregister(this->ConsoleLogger.get());
 		this->ConsoleLogger.reset();
 	}
 
@@ -254,55 +254,5 @@ namespace Raidcore::Engine
 	CComponentRegistry* CRuntime::GetRegistry()
 	{
 		return &this->Registry;
-	}
-
-	Core::Windows::CCrashHandler* CRuntime::GetCrashHandler()
-	{
-		return this->Registry.Get<Core::Windows::CCrashHandler>();
-	}
-
-	Graphics::RenderContext_t* CRuntime::GetRendererCtx()
-	{
-		return this->Registry.Get<Graphics::RenderContext_t>();
-	}
-
-	Graphics::CTextureLoader* CRuntime::GetTextureService()
-	{
-		return this->Registry.Get<Graphics::CTextureLoader>();
-	}
-
-	CDataLinkApi* CRuntime::GetDataLink()
-	{
-		return this->Registry.Get<CDataLinkApi>();
-	}
-
-	CEventApi* CRuntime::GetEventApi()
-	{
-		return this->Registry.Get<CEventApi>();
-	}
-
-	CLoader* CRuntime::GetLoader()
-	{
-		return this->Registry.Get<CLoader>();
-	}
-
-	Input::CRawInputApi* CRuntime::GetRawInputApi()
-	{
-		return this->Registry.Get<Input::CRawInputApi>();
-	}
-
-	Input::CInputBindApi* CRuntime::GetInputBindApi()
-	{
-		return this->Registry.Get<Input::CInputBindApi>();
-	}
-
-	Services::CHttpClient* CRuntime::GetHttpClient(std::string aURL, bool aDisableCache)
-	{
-		return this->Registry.Get<CHttpClientPool>()->Get(aURL, aDisableCache);
-	}
-
-	void CRuntime::StopHttpClients()
-	{
-		this->Registry.Get<CHttpClientPool>()->Stop();
 	}
 }

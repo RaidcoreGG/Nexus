@@ -32,46 +32,8 @@ namespace Raidcore::GW2
 	class CRuntime : public Engine::CRuntime
 	{
 		public:
-		///----------------------------------------------------------------------------------------------------
-		/// Get:
-		/// 	Returns the selected runtime as the Guild Wars 2 runtime.
-		///----------------------------------------------------------------------------------------------------
-		static CRuntime* Get();
-
 		CRuntime();
 		~CRuntime() override;
-
-		GW2::CEventRouter* GetEventRouter();
-
-		GW2::CLibraryMgr* GetAddonLibrary();
-
-		GW2::CGameBindsApi* GetGameBindsApi();
-
-		GW2::CMouseResetFix* GetMouseResetFix();
-
-		GW2::Hooks::CGameWindow* GetGameWindow();
-
-		///----------------------------------------------------------------------------------------------------
-		/// GetUIContext:
-		/// 	Returns the UI. Its backend is set up once the window is known.
-		///----------------------------------------------------------------------------------------------------
-		UI::CUiContext* GetUIContext();
-
-		///----------------------------------------------------------------------------------------------------
-		/// GetGameUi:
-		/// 	Returns the Guild Wars 2 UI.
-		///----------------------------------------------------------------------------------------------------
-		GW2::CGameUi* GetGameUi();
-
-		GW2::CMumbleReader* GetMumbleReader();
-
-		GW2::CUpdater* GetSelfUpdater();
-
-		GW2::ArcDPS::CArcApi* GetArcApi();
-
-		GW2::CConfigMgr* GetCfgMgr();
-
-		GW2::CAddonDispatcher* GetAddonDispatcher();
 
 		protected:
 		void Migrate() override;

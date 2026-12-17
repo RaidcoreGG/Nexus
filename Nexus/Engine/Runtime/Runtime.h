@@ -30,6 +30,12 @@ namespace Raidcore::Core
 {
 	class CConsoleLogger;
 	class CFileLogger;
+	class CLogApi;
+}
+
+namespace Raidcore::Services
+{
+	class CPreferences;
 }
 
 namespace Raidcore::Engine
@@ -74,6 +80,13 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		void Initialize();
 
+		protected:
+		///----------------------------------------------------------------------------------------------------
+		/// ctor
+		/// 	Takes the user agent the HTTP clients send.
+		///----------------------------------------------------------------------------------------------------
+		CRuntime(std::string aUserAgent);
+
 		///----------------------------------------------------------------------------------------------------
 		/// GetRegistry:
 		/// 	Returns the component registry: created in Initialize before Attach, destroyed in Shutdown.
@@ -86,37 +99,6 @@ namespace Raidcore::Engine
 		/// 	nullptr after Shutdown.
 		///----------------------------------------------------------------------------------------------------
 		CPaths* GetPaths();
-
-		Core::Windows::CCrashHandler* GetCrashHandler();
-
-		Graphics::RenderContext_t* GetRendererCtx();
-
-		Graphics::CTextureLoader* GetTextureService();
-
-		CDataLinkApi* GetDataLink();
-
-		CEventApi* GetEventApi();
-
-		CLoader* GetLoader();
-
-		Input::CRawInputApi* GetRawInputApi();
-
-		Input::CInputBindApi* GetInputBindApi();
-
-		Services::CHttpClient* GetHttpClient(std::string aURL, bool aDisableCache = false);
-
-		///----------------------------------------------------------------------------------------------------
-		/// StopHttpClients:
-		/// 	Stops every HTTP client, including ones created afterwards, so no request blocks shutdown.
-		///----------------------------------------------------------------------------------------------------
-		void StopHttpClients();
-
-		protected:
-		///----------------------------------------------------------------------------------------------------
-		/// ctor
-		/// 	Takes the user agent the HTTP clients send.
-		///----------------------------------------------------------------------------------------------------
-		CRuntime(std::string aUserAgent);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Migrate:
@@ -197,6 +179,10 @@ namespace Raidcore::Engine
 
 		bool                    IsStarted      = false;
 		bool                    IsInitialized  = false;
+
+		/* Declared before everything that logs or owns settings, so they are destroyed last. */
+		std::unique_ptr<Core::CLogApi>         LogApi;
+		std::unique_ptr<Services::CPreferences> Preferences;
 
 		std::unique_ptr<Core::CConsoleLogger> ConsoleLogger;
 		std::unique_ptr<Core::CFileLogger>    FileLogger;

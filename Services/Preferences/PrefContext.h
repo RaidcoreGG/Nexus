@@ -31,9 +31,18 @@ namespace Raidcore::Services
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// Get:
-		/// 	Returns the process-wide settings store.
+		/// 	Returns the instance, nullptr before its owner created it and after it was destroyed.
 		///----------------------------------------------------------------------------------------------------
 		static CPreferences* Get();
+
+		///----------------------------------------------------------------------------------------------------
+		/// ctor
+		/// 	Becomes the instance Get returns. Only one may exist at a time; it must outlive every setting.
+		///----------------------------------------------------------------------------------------------------
+		CPreferences();
+
+		CPreferences(const CPreferences&)            = delete;
+		CPreferences& operator=(const CPreferences&) = delete;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Init:
@@ -63,7 +72,6 @@ namespace Raidcore::Services
 		~CPreferences();
 
 		private:
-		CPreferences();
 
 		std::filesystem::path                      Path;
 

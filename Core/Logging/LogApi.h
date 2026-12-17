@@ -27,14 +27,25 @@ namespace Raidcore::Core
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// Get:
-		/// 	Returns the process-wide log api instance.
+		/// 	Returns the instance, nullptr before its owner created it and after it was destroyed. Only for
+		/// 	code its owner outlives; the Log* functions are safe from any thread at any time.
 		///----------------------------------------------------------------------------------------------------
 		static CLogApi* Get();
 
 		///----------------------------------------------------------------------------------------------------
+		/// ctor
+		/// 	Becomes the instance Get and the Log* functions use. Only one may exist at a time.
+		///----------------------------------------------------------------------------------------------------
+		CLogApi();
+
+		///----------------------------------------------------------------------------------------------------
 		/// dtor
+		/// 	Waits for the Log* calls in progress; later ones do nothing.
 		///----------------------------------------------------------------------------------------------------
 		~CLogApi();
+
+		CLogApi(const CLogApi&)            = delete;
+		CLogApi& operator=(const CLogApi&) = delete;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Register:
@@ -104,31 +115,31 @@ namespace Raidcore::Core
 
 	///----------------------------------------------------------------------------------------------------
 	/// LogCritical:
-	/// 	Logs a message with level Critical to the process-wide log api.
+	/// 	Logs a message with level Critical to the log api, if it exists.
 	///----------------------------------------------------------------------------------------------------
 	void LogCritical(const std::string& aChannel, const char* aFmt, ...);
 
 	///----------------------------------------------------------------------------------------------------
 	/// LogWarning:
-	/// 	Logs a message with level Warning to the process-wide log api.
+	/// 	Logs a message with level Warning to the log api, if it exists.
 	///----------------------------------------------------------------------------------------------------
 	void LogWarning(const std::string& aChannel, const char* aFmt, ...);
 
 	///----------------------------------------------------------------------------------------------------
 	/// LogInfo:
-	/// 	Logs a message with level Info to the process-wide log api.
+	/// 	Logs a message with level Info to the log api, if it exists.
 	///----------------------------------------------------------------------------------------------------
 	void LogInfo(const std::string& aChannel, const char* aFmt, ...);
 
 	///----------------------------------------------------------------------------------------------------
 	/// LogDebug:
-	/// 	Logs a message with level Debug to the process-wide log api.
+	/// 	Logs a message with level Debug to the log api, if it exists.
 	///----------------------------------------------------------------------------------------------------
 	void LogDebug(const std::string& aChannel, const char* aFmt, ...);
 
 	///----------------------------------------------------------------------------------------------------
 	/// LogTrace:
-	/// 	Logs a message with level Trace to the process-wide log api.
+	/// 	Logs a message with level Trace to the log api, if it exists.
 	///----------------------------------------------------------------------------------------------------
 	void LogTrace(const std::string& aChannel, const char* aFmt, ...);
 }

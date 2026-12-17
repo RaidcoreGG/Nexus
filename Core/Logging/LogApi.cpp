@@ -9,20 +9,53 @@
 #include "LogApi.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cassert>
 #include <cstdarg>
+#include <shared_mutex>
 
 #include "Core/Platform/Common/Time.h"
 
 namespace Raidcore::Core
 {
+	/* Held shared by the Log* functions while they use the instance, so it is not destroyed under them. */
+	static std::shared_mutex      s_InstanceMutex;
+	static std::atomic<CLogApi*> s_Instance = nullptr;
+
+	static void LogToInstance(ELogLevel aLogLevel, const std::string& aChannel, const char* aFmt, va_list aArgs)
+	{
+		const std::shared_lock<std::shared_mutex> lock(s_InstanceMutex);
+
+		if (CLogApi* api = s_Instance.load())
+		{
+			api->LogV(aLogLevel, aChannel, aFmt, aArgs);
+		}
+	}
+
 	CLogApi* CLogApi::Get()
 	{
-		static CLogApi s_LogApi = CLogApi();
-		return &s_LogApi;
+		return s_Instance.load();
+	}
+
+	CLogApi::CLogApi()
+	{
+		const std::unique_lock<std::shared_mutex> lock(s_InstanceMutex);
+
+		assert(!s_Instance.load());
+		s_Instance = this;
 	}
 
 	CLogApi::~CLogApi()
 	{
+		{
+			const std::unique_lock<std::shared_mutex> lock(s_InstanceMutex);
+
+			if (s_Instance.load() == this)
+			{
+				s_Instance = nullptr;
+			}
+		}
+
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
 		for (auto it = this->Messages.begin(); it != this->Messages.end();)
@@ -170,7 +203,7 @@ namespace Raidcore::Core
 	{
 		va_list args;
 		va_start(args, aFmt);
-		CLogApi::Get()->LogV(ELogLevel::CRITICAL, aChannel, aFmt, args);
+		LogToInstance(ELogLevel::CRITICAL, aChannel, aFmt, args);
 		va_end(args);
 	}
 
@@ -178,7 +211,7 @@ namespace Raidcore::Core
 	{
 		va_list args;
 		va_start(args, aFmt);
-		CLogApi::Get()->LogV(ELogLevel::WARNING, aChannel, aFmt, args);
+		LogToInstance(ELogLevel::WARNING, aChannel, aFmt, args);
 		va_end(args);
 	}
 
@@ -186,7 +219,7 @@ namespace Raidcore::Core
 	{
 		va_list args;
 		va_start(args, aFmt);
-		CLogApi::Get()->LogV(ELogLevel::INFO, aChannel, aFmt, args);
+		LogToInstance(ELogLevel::INFO, aChannel, aFmt, args);
 		va_end(args);
 	}
 
@@ -194,7 +227,7 @@ namespace Raidcore::Core
 	{
 		va_list args;
 		va_start(args, aFmt);
-		CLogApi::Get()->LogV(ELogLevel::DEBUG, aChannel, aFmt, args);
+		LogToInstance(ELogLevel::DEBUG, aChannel, aFmt, args);
 		va_end(args);
 	}
 
@@ -202,7 +235,7 @@ namespace Raidcore::Core
 	{
 		va_list args;
 		va_start(args, aFmt);
-		CLogApi::Get()->LogV(ELogLevel::TRACE, aChannel, aFmt, args);
+		LogToInstance(ELogLevel::TRACE, aChannel, aFmt, args);
 		va_end(args);
 	}
 }

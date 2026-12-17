@@ -18,20 +18,26 @@ namespace Raidcore::Services
 {
 	constexpr const char* DROPPED_KEYS[] = { "LastGameBuild", "QAShowArcDPS" };
 
+	static CPreferences* s_Instance = nullptr;
+
 	CPreferences* CPreferences::Get()
 	{
-		static CPreferences s_Preferences = CPreferences();
-		return &s_Preferences;
+		return s_Instance;
 	}
 
 	CPreferences::CPreferences() : Core::ILogChannel("Settings")
 	{
-		/* Constructed after the logger, so it is destroyed before it: the final save may log. */
-		Core::CLogApi::Get();
+		assert(!s_Instance);
+		s_Instance = this;
 	}
 
 	CPreferences::~CPreferences()
 	{
+		if (s_Instance == this)
+		{
+			s_Instance = nullptr;
+		}
+
 		{
 			const std::lock_guard<std::mutex> lock(this->Mutex);
 			this->IsRunning = false;
