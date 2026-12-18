@@ -242,6 +242,21 @@ namespace Raidcore::UI
 				}
 				break;
 			}
+			/* The game draws its own IME UI, so it must not get the chance to hide the system candidate window. */
+			case WM_IME_SETCONTEXT: [[fallthrough]];
+			case WM_IME_NOTIFY:
+			{
+				if (io.WantTextInput)
+				{
+					if (uMsg == WM_IME_NOTIFY && (wParam == IMN_OPENCANDIDATE || wParam == IMN_CHANGECANDIDATE))
+					{
+						this->UpdateImePosition(hWnd);
+					}
+					DefWindowProcA(hWnd, uMsg, wParam, lParam);
+					return 0;
+				}
+				break;
+			}
 			case WM_IME_ENDCOMPOSITION:
 			{
 				if (io.WantTextInput)
@@ -298,7 +313,8 @@ namespace Raidcore::UI
 		if (!ctx || ctx->PlatformImePos.x == FLT_MAX) { return; }
 
 		/* Unsynchronized read of the render thread's position; a torn value only misplaces the window for one message. */
-		const ImVec2 pos = ctx->PlatformImePos;
+		const ImVec2 pos      = ctx->PlatformImePos;
+		const float  fontSize = ctx->FontSize;
 
 		if (HIMC himc = ImmGetContext(aWindow))
 		{
@@ -307,6 +323,19 @@ namespace Raidcore::UI
 			cf.ptCurrentPos.x = static_cast<LONG>(pos.x);
 			cf.ptCurrentPos.y = static_cast<LONG>(pos.y);
 			ImmSetCompositionWindow(himc, &cf);
+
+			/* Keep the candidate list below the text line instead of covering it. */
+			CANDIDATEFORM cand{};
+			cand.dwIndex        = 0;
+			cand.dwStyle        = CFS_EXCLUDE;
+			cand.ptCurrentPos.x = static_cast<LONG>(pos.x);
+			cand.ptCurrentPos.y = static_cast<LONG>(pos.y + fontSize);
+			cand.rcArea.left    = static_cast<LONG>(pos.x);
+			cand.rcArea.top     = static_cast<LONG>(pos.y);
+			cand.rcArea.right   = static_cast<LONG>(pos.x + 1.0f);
+			cand.rcArea.bottom  = static_cast<LONG>(pos.y + fontSize);
+			ImmSetCandidateWindow(himc, &cand);
+
 			ImmReleaseContext(aWindow, himc);
 		}
 	}
