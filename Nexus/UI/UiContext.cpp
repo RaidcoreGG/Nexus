@@ -158,6 +158,7 @@ namespace Raidcore::UI
 
 			{
 				PROFILE_SCOPE("Present/CUiContext/EndFrame");
+				this->Input.RenderCandidates();
 				ImGui::EndFrame();
 				ImGui::Render();
 				this->FontManager.CollectMissingGlyphs(ImGui::GetDrawData());

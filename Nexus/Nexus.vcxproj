@@ -88,6 +88,7 @@
     <ClCompile Include="UI\GW2\Services\Fonts\GameFonts.cpp" />
     <ClCompile Include="UI\GW2\Services\Scaling\GameScaling.cpp" />
     <ClCompile Include="UI\UiContext.cpp" />
+    <ClCompile Include="UI\Backend\ImeCandidates.cpp" />
     <ClCompile Include="UI\Backend\Input.cpp" />
     <ClCompile Include="UI\Services\Render\RenderGuard.cpp" />
     <ClCompile Include="UI\Services\Render\RenderMgr.cpp" />
@@ -270,6 +271,7 @@
     <ClInclude Include="UI\GW2\Services\Scaling\GameScaling.h" />
     <ClInclude Include="UI\Services\Fonts\FontSet.h" />
     <ClInclude Include="UI\UiContext.h" />
+    <ClInclude Include="UI\Backend\ImeCandidates.h" />
     <ClInclude Include="UI\Backend\Input.h" />
     <ClInclude Include="UI\Services\Render\RenderGuard.h" />
     <ClInclude Include="UI\Services\Render\RenderMgr.h" />
@@ -400,12 +402,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)tools\compress
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Link>
-      <AdditionalDependencies>advapi32.lib;bcrypt.lib;DbgHelp.lib;gdi32.lib;imm32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;winhttp.lib</AdditionalDependencies>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;DbgHelp.lib;gdi32.lib;imm32.lib;ntdll.lib;ole32.lib;oleaut32.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;winhttp.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Link>
-      <AdditionalDependencies>advapi32.lib;bcrypt.lib;DbgHelp.lib;gdi32.lib;imm32.lib;ntdll.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;winhttp.lib</AdditionalDependencies>
+      <AdditionalDependencies>advapi32.lib;bcrypt.lib;DbgHelp.lib;gdi32.lib;imm32.lib;ntdll.lib;ole32.lib;oleaut32.lib;PathCch.lib;Psapi.lib;shcore.lib;Shell32.lib;Shlwapi.lib;user32.lib;winhttp.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

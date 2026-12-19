@@ -55,6 +55,20 @@ namespace Raidcore::UI
 			this->SetImeActive(hWnd, io.WantTextInput);
 		}
 
+		if (this->ImeActive)
+		{
+			switch (uMsg)
+			{
+				case WM_IME_STARTCOMPOSITION:
+				case WM_IME_COMPOSITION:
+				case WM_IME_NOTIFY:
+				case WM_KEYDOWN:
+				case WM_KEYUP:
+					this->RefreshCandidates(hWnd);
+					break;
+			}
+		}
+
 		switch (uMsg)
 		{
 			/* Don't relay mouse movement to ImGui, if the cursor is hidden. */
@@ -242,17 +256,32 @@ namespace Raidcore::UI
 				}
 				break;
 			}
-			/* The game draws its own IME UI, so it must not get the chance to hide the system candidate window. */
-			case WM_IME_SETCONTEXT: [[fallthrough]];
+			/* The candidate list is drawn with ImGui; the game runs TSF UI-less, so the IME draws none anyway. */
+			case WM_IME_SETCONTEXT:
+			{
+				if (io.WantTextInput)
+				{
+					DefWindowProcA(hWnd, uMsg, wParam, lParam & ~ISC_SHOWUIALLCANDIDATEWINDOW);
+					return 0;
+				}
+				break;
+			}
 			case WM_IME_NOTIFY:
 			{
 				if (io.WantTextInput)
 				{
-					if (uMsg == WM_IME_NOTIFY && (wParam == IMN_OPENCANDIDATE || wParam == IMN_CHANGECANDIDATE))
+					switch (wParam)
 					{
-						this->UpdateImePosition(hWnd);
+						case IMN_OPENCANDIDATE: [[fallthrough]];
+						case IMN_CHANGECANDIDATE:
+							break;
+						case IMN_CLOSECANDIDATE:
+							this->ClearCandidates();
+							break;
+						default:
+							DefWindowProcA(hWnd, uMsg, wParam, lParam);
+							break;
 					}
-					DefWindowProcA(hWnd, uMsg, wParam, lParam);
 					return 0;
 				}
 				break;
@@ -261,6 +290,7 @@ namespace Raidcore::UI
 			{
 				if (io.WantTextInput)
 				{
+					this->ClearCandidates();
 					DefWindowProcA(hWnd, uMsg, wParam, lParam);
 					return 0;
 				}
@@ -303,6 +333,7 @@ namespace Raidcore::UI
 		{
 			ImmAssociateContext(aWindow, this->PrevImc);
 			this->PrevImc = nullptr;
+			this->ClearCandidates();
 		}
 	}
 
@@ -313,8 +344,7 @@ namespace Raidcore::UI
 		if (!ctx || ctx->PlatformImePos.x == FLT_MAX) { return; }
 
 		/* Unsynchronized read of the render thread's position; a torn value only misplaces the window for one message. */
-		const ImVec2 pos      = ctx->PlatformImePos;
-		const float  fontSize = ctx->FontSize;
+		const ImVec2 pos = ctx->PlatformImePos;
 
 		if (HIMC himc = ImmGetContext(aWindow))
 		{
@@ -323,21 +353,37 @@ namespace Raidcore::UI
 			cf.ptCurrentPos.x = static_cast<LONG>(pos.x);
 			cf.ptCurrentPos.y = static_cast<LONG>(pos.y);
 			ImmSetCompositionWindow(himc, &cf);
-
-			/* Keep the candidate list below the text line instead of covering it. */
-			CANDIDATEFORM cand{};
-			cand.dwIndex        = 0;
-			cand.dwStyle        = CFS_EXCLUDE;
-			cand.ptCurrentPos.x = static_cast<LONG>(pos.x);
-			cand.ptCurrentPos.y = static_cast<LONG>(pos.y + fontSize);
-			cand.rcArea.left    = static_cast<LONG>(pos.x);
-			cand.rcArea.top     = static_cast<LONG>(pos.y);
-			cand.rcArea.right   = static_cast<LONG>(pos.x + 1.0f);
-			cand.rcArea.bottom  = static_cast<LONG>(pos.y + fontSize);
-			ImmSetCandidateWindow(himc, &cand);
-
 			ImmReleaseContext(aWindow, himc);
 		}
+	}
+
+	void CUiInput::RefreshCandidates(HWND aWindow)
+	{
+		ImeCandidates_t candidates = QueryImeCandidates(aWindow);
+
+		const std::lock_guard<std::mutex> lock(this->CandidatesMutex);
+		this->Candidates = std::move(candidates);
+	}
+
+	void CUiInput::ClearCandidates()
+	{
+		const std::lock_guard<std::mutex> lock(this->CandidatesMutex);
+		this->Candidates = {};
+	}
+
+	void CUiInput::RenderCandidates()
+	{
+		ImGuiContext* ctx = ImGui::GetCurrentContext();
+
+		if (!ctx || !ctx->IO.WantTextInput || ctx->PlatformImePos.x == FLT_MAX) { return; }
+
+		ImeCandidates_t candidates;
+		{
+			const std::lock_guard<std::mutex> lock(this->CandidatesMutex);
+			candidates = this->Candidates;
+		}
+
+		RenderImeCandidates(candidates, ctx->PlatformImePos);
 	}
 
 	void CUiInput::FlushInput()

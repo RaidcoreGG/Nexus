@@ -10,10 +10,12 @@
 
 #include <atomic>
 #include <cstdint>
+#include <mutex>
 #include <windows.h>
 #include <imm.h>
 
 #include "Services/Preferences/PrefSetting.h"
+#include "UI/Backend/ImeCandidates.h"
 #include "Engine/Inputs/InputBinds/IbEnum.h"
 
 namespace Raidcore::UI
@@ -71,6 +73,12 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void SyncTextInput(HWND aWindow);
 
+		///----------------------------------------------------------------------------------------------------
+		/// RenderCandidates:
+		/// 	Draws the IME candidate list below the active text field. Must be called inside an ImGui frame.
+		///----------------------------------------------------------------------------------------------------
+		void RenderCandidates();
+
 		Services::CSetting<Engine::Input::EModifiers> RequiredModifiers{ "UI_Modifiers", Engine::Input::EModifiers::None };
 		Services::CSetting<bool>              FilterClicks     { "UI_ClickingRequiresModifiers", false };
 
@@ -91,6 +99,10 @@ namespace Raidcore::UI
 		/* Render thread. */
 		bool                  LastWantTextInput = false;
 
+		/* Written on the window thread, drawn on the render thread. */
+		std::mutex            CandidatesMutex;
+		ImeCandidates_t       Candidates;
+
 		///----------------------------------------------------------------------------------------------------
 		/// SetImeActive:
 		/// 	Associates the default IME context with the window, or restores the game's previous one.
@@ -102,6 +114,18 @@ namespace Raidcore::UI
 		/// 	Moves the IME composition window to the ImGui text cursor.
 		///----------------------------------------------------------------------------------------------------
 		void UpdateImePosition(HWND aWindow);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RefreshCandidates:
+		/// 	Replaces the candidate snapshot with the IME's current candidate list.
+		///----------------------------------------------------------------------------------------------------
+		void RefreshCandidates(HWND aWindow);
+
+		///----------------------------------------------------------------------------------------------------
+		/// ClearCandidates:
+		/// 	Empties the candidate snapshot.
+		///----------------------------------------------------------------------------------------------------
+		void ClearCandidates();
 
 		///----------------------------------------------------------------------------------------------------
 		/// PushInput:
