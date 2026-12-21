@@ -609,6 +609,9 @@ namespace Raidcore::GW2
 
 		this->Config->LastGameBuild = this->BuildInfo->GetGameBuild();
 		this->Config->LastName = this->NexusAddonDefV1->GetName();
+
+		/* A block left from an older version would hide the next volatile block. */
+		this->Config->DisableVersion.clear();
 		this->State = Engine::EAddonState::Loaded;
 		this->LoadRetries = 0;
 		this->ConfigMgr->SaveConfigs();
@@ -1253,6 +1256,9 @@ namespace Raidcore::GW2
 				this->BuildInfo->GetGameBuild() - this->Config->LastGameBuild,
 				this->Location.string().c_str()
 			);
+			this->Config->DisableVersion = this->GetMD5().string();
+			this->ConfigMgr->SaveConfigs();
+
 			this->NotifyAddonState(EAddonStateNotify::VolatileDisabled, this->NexusAddonDefV1->Signature);
 			this->EventApi->Raise(EV_VOLATILE_ADDON_DISABLED, &this->NexusAddonDefV1->Signature);
 
@@ -1281,9 +1287,9 @@ namespace Raidcore::GW2
 		}
 	}
 
-	bool CAddon::IsVolatileDisabled()
+	bool CAddon::IsVolatileDisabled() const
 	{
-		if (!this->NexusAddonDefV1)
+		if (!this->NexusAddonDefV1 || !this->Config)
 		{
 			return false;
 		}
@@ -1293,18 +1299,13 @@ namespace Raidcore::GW2
 			return false;
 		}
 
-		if (this->Config->LastGameBuild != 0 && this->BuildInfo->GetGameBuild() - this->Config->LastGameBuild > 350)
+		/* Already blocked: IsVersionDisabled holds it until the file changes, an update releases it. */
+		if (!this->Config->DisableVersion.empty())
 		{
-			/* FIXME: move this elsewhere maybe? rather than the check */
-			if (this->Config->DisableVersion.empty() || this->Config->DisableVersion != this->GetMD5().string())
-			{
-				this->Config->DisableVersion = this->GetMD5().string();
-				this->ConfigMgr->SaveConfigs();
-			}
-			return true;
+			return false;
 		}
 
-		return false;
+		return this->Config->LastGameBuild != 0 && this->BuildInfo->GetGameBuild() - this->Config->LastGameBuild > 350;
 	}
 
 	bool CAddon::SupportsPreReleases() const

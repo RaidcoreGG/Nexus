@@ -484,8 +484,9 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsVolatileDisabled:
-		/// 	Returns true, if the addon is volatile and game build changed.
+		/// 	Returns true, if the addon is volatile, the game updated since its last load and no block is
+		/// 	recorded yet. ShouldLoad records the block in DisableVersion.
 		///----------------------------------------------------------------------------------------------------
-		bool IsVolatileDisabled();
+		bool IsVolatileDisabled() const;
 	};
 }
