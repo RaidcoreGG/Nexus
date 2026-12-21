@@ -26,6 +26,7 @@
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 #include "Engine/Inputs/RawInput/WndProcNotify.h"
+#include "Engine/Loader/LdrNotify.h"
 #include "UI/Backend/Backend.h"
 #include "UI/Backend/Input.h"
 #include "UI/Components/Modals/LicenseAgreementModal.h"
@@ -55,6 +56,7 @@ namespace Raidcore::UI
 		: public Core::ILogChannel
 		, public Engine::Input::IWndProcNotifyHandler
 		, public Engine::Graphics::IRenderNotifyHandler
+		, public Engine::ILoaderNotifyHandler
 		, public Engine::Graphics::IWindowNotifyHandler
 		, public UI::IFontUpdateNotifyHandler
 		, public UI::ILanguageUpdateNotifyHandler
@@ -110,6 +112,12 @@ namespace Raidcore::UI
 		/// 	Sets up the backend, the first time the window and the device are known.
 		///----------------------------------------------------------------------------------------------------
 		void OnWindowNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonDestroying:
+		/// 	Waits for the frame in progress, so an addon pointer taken during it is not used after the delete.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonDestroying(Engine::IAddon* aAddon) override;
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsBackendInitialized:

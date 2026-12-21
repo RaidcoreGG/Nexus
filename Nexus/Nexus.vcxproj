@@ -184,6 +184,7 @@
     <ClInclude Include="Engine\Loader\LdrAddonBase.h" />
     <ClInclude Include="Engine\Loader\LdrChecksum.h" />
     <ClInclude Include="Engine\Loader\LdrEnum.h" />
+    <ClInclude Include="Engine\Loader\LdrNotify.h" />
     <ClInclude Include="Engine\Inputs\RawInput\RiMessage.h" />
     <ClInclude Include="Engine\Loader\Loader.h" />
     <ClInclude Include="Engine\Verifier.h" />

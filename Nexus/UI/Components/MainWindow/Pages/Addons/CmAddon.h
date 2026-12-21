@@ -9,6 +9,7 @@
 #pragma once
 
 #include "AddonListing.h"
+#include "Engine/Loader/LdrAddonBase.h"
 #include "UI/Controls/CtlContextMenu.h"
 #include "UI/Controls/CtlModal.h"
 
@@ -45,10 +46,16 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		void SetContent(AddonListing_t& aAddonData);
 
+		///----------------------------------------------------------------------------------------------------
+		/// ReleaseAddon:
+		/// 	Drops the addon, if the menu shows it.
+		///----------------------------------------------------------------------------------------------------
+		void ReleaseAddon(const Engine::IAddon* aAddon);
+
 		private:
 		GW2::CConfigMgr*       ConfigMgr = nullptr;
 		UI::CUninstallConfirmationModal* Uninstall = nullptr;
-		AddonListing_t*        Data{};
+		GW2::CAddon*           Addon = nullptr;
 		UI::ModalResultHandler OnUninstallResult{};
 	};
 }

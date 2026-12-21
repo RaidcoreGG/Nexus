@@ -82,9 +82,11 @@ namespace Raidcore::Engine
 
 		this->DeinitDirectoryUpdates();
 
+		/* Waits for a scan in progress, its deletes included; queued scans return once they see IsRunning is false. */
+		const std::lock_guard<std::mutex> scanLock(this->ScanMutex);
+
 		std::vector<IAddon*> addons;
 
-		/* Waits for a scan in progress; queued scans return once they see IsRunning is false. */
 		{
 			const std::lock_guard<std::mutex> lock(this->Mutex);
 			std::swap(addons, this->Addons);
@@ -92,33 +94,7 @@ namespace Raidcore::Engine
 
 		this->LogTrace("Shutdown. Clearing addons.");
 
-		for (IAddon* addon : addons)
-		{
-			addon->Destroy();
-		}
-
-		const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + LOADER_SHUTDOWN_TIMEOUT;
-
-		bool isComplete = true;
-
-		for (IAddon* addon : addons)
-		{
-			if (addon->WaitDestroyed(deadline))
-			{
-				delete addon;
-				continue;
-			}
-
-			isComplete = false;
-
-			this->LogCritical(
-				"Abandoned addon. Did not unload within %llds. (%s)",
-				static_cast<long long>(LOADER_SHUTDOWN_TIMEOUT.count()),
-				addon->GetLocation().filename().string().c_str()
-			);
-		}
-
-		return isComplete;
+		return this->RemoveAddons(addons, std::chrono::steady_clock::now() + LOADER_SHUTDOWN_TIMEOUT);
 	}
 
 	void CLoader::InitDirectoryUpdates()
@@ -176,25 +152,6 @@ namespace Raidcore::Engine
 		this->LogTrace("NotifyChanges()");
 
 		this->RequestScan();
-	}
-
-	void CLoader::Track(std::filesystem::path aPath)
-	{
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-
-		/* Ignore, if not valid. */
-		if (!this->IsValid(aPath))
-		{
-			this->LogInfo("Add(%s) failed. Not a valid path.", aPath.string().c_str());
-			return;
-		}
-
-		IAddon* addon = this->CreateAddon(aPath);
-
-		if (addon)
-		{
-			addon->Load();
-		}
 	}
 
 	void CLoader::LoadSafe(std::filesystem::path aPath)
@@ -591,6 +548,8 @@ namespace Raidcore::Engine
 	{
 		PROFILE_SCOPE("Loader");
 
+		const std::lock_guard<std::mutex> scanLock(this->ScanMutex);
+
 		std::unique_lock<std::mutex> lock(this->Mutex);
 
 		if (!this->IsRunning)
@@ -601,6 +560,7 @@ namespace Raidcore::Engine
 		this->LogTrace("Processing changes.");
 
 		std::vector<IAddon*> movedOrDeleted;
+		std::vector<IAddon*> created;
 		std::vector<std::filesystem::path> busy;
 
 		/* Recheck existing addons. */
@@ -629,20 +589,10 @@ namespace Raidcore::Engine
 				continue;
 			}
 
-			/* If the MD5 has changed, reload the addon, or inspect it so the change is not detected again. */
 			if (md5 != addon->GetMD5())
 			{
 				this->LogDebug("File changed: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
-				if (addon->IsLoaded())
-				{
-					addon->Unload();
-					addon->Load();
-				}
-				else
-				{
-					addon->Inspect();
-				}
-
+				addon->Inspect();
 				continue;
 			}
 		}
@@ -705,8 +655,7 @@ namespace Raidcore::Engine
 
 				if (!addon) { continue; }
 
-				this->LogDebug("New addon tracked. Loading: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
-				addon->Load();
+				created.push_back(addon);
 			}
 		}
 
@@ -744,21 +693,42 @@ namespace Raidcore::Engine
 			this->RequestRetryScan(retryDue);
 		}
 
-		this->DestroyAddons(removed);
+		for (IAddon* addon : created)
+		{
+			this->LogDebug("New addon tracked: %s", addon->GetLocation().empty() ? "(null)" : addon->GetLocation().string().c_str());
+			this->NotifyAddonCreated(addon);
+		}
+
+		this->RemoveAddons(removed);
 	}
 
-	void CLoader::DestroyAddons(const std::vector<IAddon*>& aAddons)
+	bool CLoader::RemoveAddons(const std::vector<IAddon*>& aAddons, std::optional<std::chrono::steady_clock::time_point> aDeadline)
 	{
-		/* Queued first, so the addons unload in parallel on their own queues; each delete then waits for its own. */
+		/* Queued first, so the addons unload in parallel on their own queues. */
 		for (IAddon* addon : aAddons)
 		{
 			addon->Destroy();
 		}
 
+		bool isComplete = true;
+
 		for (IAddon* addon : aAddons)
 		{
+			if (aDeadline && !addon->WaitDestroyed(*aDeadline))
+			{
+				isComplete = false;
+
+				this->LogCritical("Abandoned addon. Did not unload in time. (%s)", addon->GetLocation().filename().string().c_str());
+				continue;
+			}
+
+			this->NotifyAddonDestroying(addon);
+
+			/* Waits for its Destroy action, or runs it here if no worker started it. */
 			delete addon;
 		}
+
+		return isComplete;
 	}
 
 	bool CLoader::IsTracked(uint32_t aSignature, IAddon* aAddon) const

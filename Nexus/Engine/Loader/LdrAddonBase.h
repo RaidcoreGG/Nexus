@@ -92,14 +92,15 @@ namespace Raidcore::Engine
 
 		///----------------------------------------------------------------------------------------------------
 		/// Inspect:
-		/// 	Re-reads the file of an unloaded addon after it changed on disk, and loads it if wanted.
+		/// 	Re-reads the file after it changed on disk. Reloads a loaded addon, loads an unloaded one if
+		/// 	wanted. The factory queues the first inspect and load itself.
 		///----------------------------------------------------------------------------------------------------
 		virtual void Inspect() = 0;
 
 		///----------------------------------------------------------------------------------------------------
 		/// Destroy:
-		/// 	Queues unloading the addon for good; no other action runs afterwards.
-		/// 	The destructor waits for it, so queue it first to destroy several addons at once.
+		/// 	Queues unloading the addon for good; no other action runs afterwards. The loader queues it
+		/// 	before every delete, and the destructor waits for it.
 		///----------------------------------------------------------------------------------------------------
 		virtual void Destroy() = 0;
 

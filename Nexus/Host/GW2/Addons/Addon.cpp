@@ -104,9 +104,8 @@ namespace Raidcore::GW2
 	{
 		this->UpdateSchedule->Cancel();
 
-		this->Destroy();
-
-		/* Waits for a worker that is draining, otherwise drains here, so it never waits on a task that has not started. */
+		/* The loader queued Destroy before the delete. Waits for a worker that is draining, otherwise drains here,
+		   so it never waits on a task that has not started. */
 		CAddon::DrainActions(this->ActionQueue);
 
 		assert(this->ActionQueue->Owner == nullptr);
@@ -283,8 +282,10 @@ namespace Raidcore::GW2
 				this->LogTrace("CAddon::Create(): %s", this->Location.string().c_str());
 				this->EnumInterfaces();
 				this->CheckUpdate(/*scheduled=*/true);
-				this->NotifyAddonState(EAddonStateNotify::Created, this->GetSignature());
-				this->EventApi->Raise(0, EV_ADDON_CREATED);
+				this->NotifyAddonState(EAddonStateNotify::Inspected, this->GetSignature());
+
+				/* State is still None, so ShouldLoad applies the last load state. */
+				this->LoadInternal();
 				break;
 			}
 			case EAddonAction::Destroy:
@@ -293,8 +294,6 @@ namespace Raidcore::GW2
 				this->CancelLoadRetry();
 				this->LogTrace("CAddon::Destroy(): %s", this->Location.string().c_str());
 				this->UnloadInternal();
-				this->NotifyAddonState(EAddonStateNotify::Destroyed, this->GetSignature());
-				this->EventApi->Raise(0, EV_ADDON_DESTROYED);
 				break;
 			}
 			case EAddonAction::Inspect:
@@ -890,7 +889,15 @@ namespace Raidcore::GW2
 
 	void CAddon::InspectInternal()
 	{
-		if (this->IsLoaded()) { return; }
+		if (this->IsLoaded())
+		{
+			this->LogDebug("File changed while loaded. Reloading. (%s)", this->Location.string().c_str());
+			this->CancelLoadRetry();
+			this->LoadRetries = 0;
+			this->UnloadInternal();
+			this->LoadInternal();
+			return;
+		}
 
 		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
 
@@ -902,6 +909,7 @@ namespace Raidcore::GW2
 		this->MD5 = md5;
 		this->EnumInterfaces();
 		this->ClearLoadError();
+		this->NotifyAddonState(EAddonStateNotify::Inspected, this->GetSignature());
 
 		/* No config yet means it never got that far, a new config loads by default. */
 		if (!this->Config || this->Config->LastLoadState)

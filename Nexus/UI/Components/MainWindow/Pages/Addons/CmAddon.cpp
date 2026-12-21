@@ -27,38 +27,38 @@ namespace Raidcore::UI
 
 	void CAddonContextMenu::RenderContent()
 	{
-		if (this->Data->Addon)
+		if (this->Addon)
 		{
-			if (this->Data->Addon->SupportsLoading())
+			if (this->Addon->SupportsLoading())
 			{
-				if (!this->Data->Addon->IsVersionDisabled())
+				if (!this->Addon->IsVersionDisabled())
 				{
-					GW2::Config_t* config = this->Data->Addon->GetConfig();
+					GW2::Config_t* config = this->Addon->GetConfig();
 
 					if (config && ImGui::Selectable(Lang::Addons::DisableUntilUpdate.Text()))
 					{
-						config->DisableVersion = this->Data->Addon->GetMD5().string();
+						config->DisableVersion = this->Addon->GetMD5().string();
 						this->ConfigMgr->SaveConfigs();
-						this->Data->Addon->Unload();
+						this->Addon->Unload();
 					}
 				}
 
-				if (this->Data->Addon->IsUpdateAvailable())
+				if (this->Addon->IsUpdateAvailable())
 				{
 					if (ImGui::Selectable(Lang::Addons::Update.Text()))
 					{
-						this->Data->Addon->Update();
+						this->Addon->Update();
 					}
 				}
 				else
 				{
-					if (this->Data->Addon->IsCheckingForUpdates())
+					if (this->Addon->IsCheckingForUpdates())
 					{
 						ImGui::Selectable(Lang::Addons::CheckingForUpdates.Text(), false, ImGuiSelectableFlags_Disabled);
 					}
 					else if (ImGui::Selectable(Lang::Addons::CheckForUpdates.Text()))
 					{
-						this->Data->Addon->CheckUpdate();
+						this->Addon->CheckUpdate();
 					}
 				}
 
@@ -67,14 +67,22 @@ namespace Raidcore::UI
 
 			if (ImGui::Selectable(Lang::Addons::Uninstall.Text()))
 			{
-				this->Uninstall->Open(this->Data->GetName(), this->Data->Addon->GetLocation(), this->OnUninstallResult);
+				this->Uninstall->Open(this->Addon->GetName(), this->Addon->GetLocation(), this->OnUninstallResult);
 			}
 		}
 	}
 
 	void CAddonContextMenu::SetContent(AddonListing_t& aAddonData)
 	{
-		this->Data = &aAddonData;
+		this->Addon = aAddonData.Addon;
 		this->OpenContextMenu();
+	}
+
+	void CAddonContextMenu::ReleaseAddon(const Engine::IAddon* aAddon)
+	{
+		if (this->Addon == aAddon)
+		{
+			this->Addon = nullptr;
+		}
 	}
 }

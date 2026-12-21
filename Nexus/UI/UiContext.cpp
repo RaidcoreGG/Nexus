@@ -88,6 +88,7 @@ namespace Raidcore::UI
 		this->LoadFonts();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_UI);
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_UI);
+		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Attach(Engine::LOADER_PRIO_UI);
 		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_UI);
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Attach();
@@ -98,6 +99,7 @@ namespace Raidcore::UI
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Detach();
 		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Detach();
 
@@ -178,6 +180,12 @@ namespace Raidcore::UI
 			PROFILE_SCOPE("Render/PostRender/" + Raidcore::Engine::Diagnostics::GetModuleName(callback));
 			GuardRender("PostRender callback", callback, this->GetLogChannel().c_str());
 		}
+	}
+
+	void CUiContext::OnAddonDestroying(Engine::IAddon* aAddon)
+	{
+		/* OnPresentNotify holds it for the whole UI pass. */
+		const std::lock_guard<std::mutex> lock = this->RenderMgr.Lock();
 	}
 
 	void CUiContext::OnSwapChainNotify()

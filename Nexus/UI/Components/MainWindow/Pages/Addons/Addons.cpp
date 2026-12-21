@@ -61,6 +61,7 @@ namespace Raidcore::UI
 		this->Title     = aPage == EAddonsPage::Library ? Lang::Nav::Library : Lang::Nav::Addons;
 		this->IconGlyph = aPage == EAddonsPage::Library ? ICON_FA_BOX_OPEN : ICON_FA_PUZZLE_PIECE;
 
+		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Attach(Engine::LOADER_PRIO_ADDONS_PAGE);
 		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach(GW2::ADDONSTATE_PRIO_ADDONSWINDOW);
 		this->INotifyHandler<GW2::ILibraryUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<Engine::Input::IInputBindUpdateNotifyHandler>::Attach();
@@ -73,6 +74,7 @@ namespace Raidcore::UI
 		this->INotifyHandler<Engine::Input::IInputBindUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::ILibraryUpdateNotifyHandler>::Detach();
 		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Detach();
 	}
 
 	void CAddonsPage::OnLibraryUpdateNotify()
@@ -102,19 +104,47 @@ namespace Raidcore::UI
 				this->AddonData.OptionsRender = nullptr;
 			}
 		}
+	}
+
+	void CAddonsPage::OnAddonCreated(Engine::IAddon* aAddon)
+	{
+		this->IsStale = true;
+	}
+
+	void CAddonsPage::OnAddonDestroying(Engine::IAddon* aAddon)
+	{
+		{
+			const std::lock_guard<std::mutex> listingLock(this->ListingMutex);
+
+			std::erase_if(this->Addons, [aAddon](const AddonListing_t& aListing)
+			{
+				return aListing.Addon == aAddon;
+			});
+
+			this->AddonContextMenu.ReleaseAddon(aAddon);
+
+			const std::lock_guard<std::mutex> lock(this->Mutex);
+
+			if (this->HasContent && this->AddonData.Addon == aAddon)
+			{
+				this->AddonData  = {};
+				this->ContentID.clear();
+				this->ContentSig = 0;
+				this->HasContent = false;
+			}
+		}
+
+		this->IsStale = true;
 
 		/* Destroying drops the queued check, it would never finish. */
-		if (aState == GW2::EAddonStateNotify::Destroyed)
+		const std::lock_guard<std::mutex> lock(this->UpdateCheckMutex);
+
+		auto it = this->UpdateCheckPending.find(aAddon->GetSignature());
+
+		if (it != this->UpdateCheckPending.end())
 		{
-			const std::lock_guard<std::mutex> lock(this->UpdateCheckMutex);
-
-			auto it = this->UpdateCheckPending.find(aSignature);
-
-			if (it != this->UpdateCheckPending.end())
-			{
-				this->UpdateCheckPending.erase(it);
-				this->FinishUpdateCheck();
-			}
+			this->UpdateCheckPending.erase(it);
+			this->FinishUpdateCheck();
 		}
 	}
 
@@ -312,6 +342,8 @@ namespace Raidcore::UI
 
 	void CAddonsPage::Render()
 	{
+		const std::lock_guard<std::mutex> listingLock(this->ListingMutex);
+
 		if (this->IsStale.exchange(false))
 		{
 			this->PopulateAddons();

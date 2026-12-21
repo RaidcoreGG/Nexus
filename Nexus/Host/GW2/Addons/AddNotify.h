@@ -26,8 +26,7 @@ namespace Raidcore::GW2
 	///----------------------------------------------------------------------------------------------------
 	enum class EAddonStateNotify
 	{
-		Created,
-		Destroyed,
+		Inspected, /* The interfaces were read: after the addon was created, or its file changed while unloaded. */
 		Loaded,
 		Unloaded,
 		VolatileDisabled /* The load was canceled, the game was updated since the addon last loaded. */

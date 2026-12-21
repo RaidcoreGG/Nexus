@@ -22,6 +22,7 @@
 #include "Host/GW2/Addons/AddNotify.h"
 #include "Host/GW2/Addons/Library/LibNotify.h"
 #include "Engine/Inputs/InputBinds/IbNotify.h"
+#include "Engine/Loader/LdrNotify.h"
 #include "UI/Services/Alerts/AlertNotify.h"
 #include "UI/Services/Localization/LoclNotify.h"
 #include "AddonListing.h"
@@ -121,6 +122,7 @@ namespace Raidcore::UI
 
 	class CAddonsPage
 		: public UI::IPage
+		, public Engine::ILoaderNotifyHandler
 		, public GW2::IAddonStateNotifyHandler
 		, public GW2::ILibraryUpdateNotifyHandler
 		, public Engine::Input::IInputBindUpdateNotifyHandler
@@ -140,6 +142,10 @@ namespace Raidcore::UI
 			UI::CFontManager*  aFontManager
 		);
 		~CAddonsPage();
+
+		void OnAddonCreated(Engine::IAddon* aAddon) override;
+
+		void OnAddonDestroying(Engine::IAddon* aAddon) override;
 
 		void OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature) override;
 
@@ -171,6 +177,9 @@ namespace Raidcore::UI
 		CAddonContextMenu           AddonContextMenu{ this->ConfigMgr, this->Modals.Uninstall, [this](UI::EModalResult aResult) { this->OnUninstallResult(aResult); } };
 
 		std::string                 SearchTerm;
+
+		/* Held by Render for the whole page, so OnAddonDestroying never drops an addon the page is using. */
+		std::mutex                  ListingMutex;
 		std::vector<AddonListing_t> Addons;
 		uint32_t                    AddonsAmtUnfiltered;
 
@@ -189,7 +198,7 @@ namespace Raidcore::UI
 		bool                        HasContent = false;
 		AddonListing_t              AddonData = {};
 
-		/* By value: AddonData.Addon dangles once its addon is destroyed, and state notifies come from addon threads. */
+		/* By value: state notifies come from addon threads. */
 		std::string                 ContentID;
 		uint32_t                    ContentSig = 0;
 

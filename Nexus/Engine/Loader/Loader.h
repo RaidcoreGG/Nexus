@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -22,6 +23,7 @@
 #include "Core/Logging/LogChannel.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "LdrAddonBase.h"
+#include "LdrNotify.h"
 
 namespace Raidcore::Engine
 {
@@ -54,7 +56,9 @@ namespace Raidcore::Engine
 	///----------------------------------------------------------------------------------------------------
 	/// CLoader Class
 	///----------------------------------------------------------------------------------------------------
-	class CLoader : public Core::ILogChannel
+	class CLoader
+		: public Core::ILogChannel
+		, public ILoaderNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -89,12 +93,6 @@ namespace Raidcore::Engine
 		/// 	Notifies that something in the addon directory changed. Queues a scan.
 		///----------------------------------------------------------------------------------------------------
 		void NotifyChanges();
-
-		///----------------------------------------------------------------------------------------------------
-		/// Track:
-		/// 	Adds a specific path for addon tracking.
-		///----------------------------------------------------------------------------------------------------
-		void Track(std::filesystem::path aPath);
 
 		///----------------------------------------------------------------------------------------------------
 		/// Load:
@@ -165,6 +163,9 @@ namespace Raidcore::Engine
 		std::atomic<bool>                                IsScanQueued   = false;
 
 		std::mutex                                       ScheduleMutex;
+
+		/* Held for a whole scan, notifications and deletes included, so Shutdown never deletes an addon under it. */
+		std::mutex                                       ScanMutex;
 		std::shared_ptr<Clockwork::ScheduledTask>        ScanSchedule;
 		std::shared_ptr<Clockwork::ScheduledTask>        RetrySchedule;
 
@@ -246,11 +247,12 @@ namespace Raidcore::Engine
 		void ProcessChanges();
 
 		///----------------------------------------------------------------------------------------------------
-		/// DestroyAddons:
-		/// 	Destroys and deletes addons no longer in Addons. Call without holding Mutex: an addon's running
-		/// 	action may call back into the loader.
+		/// RemoveAddons:
+		/// 	The one way addons are deleted. Destroys addons already taken out of Addons, then raises
+		/// 	OnAddonDestroying and deletes each. With a deadline, an addon still unloading then is logged
+		/// 	and leaked, and false is returned. Call without holding Mutex: a running action may call back.
 		///----------------------------------------------------------------------------------------------------
-		void DestroyAddons(const std::vector<IAddon*>& aAddons);
+		bool RemoveAddons(const std::vector<IAddon*>& aAddons, std::optional<std::chrono::steady_clock::time_point> aDeadline = std::nullopt);
 
 		///----------------------------------------------------------------------------------------------------
 		/// IsTracked:
