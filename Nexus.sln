@@ -11,6 +11,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Core", "Core\Core.vcxproj",
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Services", "Services\Services.vcxproj", "{1CD7AF28-5916-440D-B5F5-E4D28644CF6F}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Engine", "Engine\Engine.vcxproj", "{03AA7795-49DD-455C-BF15-DD8F390E3FA5}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Build", "Build\Build.vcxproj", "{4B1CEABA-6790-4DB5-953A-CEC78178F8A0}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ImGui", "thirdparty\imgui\ImGui.vcxproj", "{FF246C54-E77D-42DA-8908-F49A42A63619}"
@@ -45,6 +47,10 @@ Global
 		{FF246C54-E77D-42DA-8908-F49A42A63619}.Debug|x64.Build.0 = Debug|x64
 		{FF246C54-E77D-42DA-8908-F49A42A63619}.Release|x64.ActiveCfg = Release|x64
 		{FF246C54-E77D-42DA-8908-F49A42A63619}.Release|x64.Build.0 = Release|x64
+		{03AA7795-49DD-455C-BF15-DD8F390E3FA5}.Debug|x64.ActiveCfg = Debug|x64
+		{03AA7795-49DD-455C-BF15-DD8F390E3FA5}.Debug|x64.Build.0 = Debug|x64
+		{03AA7795-49DD-455C-BF15-DD8F390E3FA5}.Release|x64.ActiveCfg = Release|x64
+		{03AA7795-49DD-455C-BF15-DD8F390E3FA5}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
