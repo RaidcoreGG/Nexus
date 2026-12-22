@@ -13,9 +13,12 @@
 
 #include "imgui/FontAwesome/IconsFontAwesome7.h"
 #include "imgui/imgui_extensions.h"
+#include "imgui/imgui_internal.h"
 
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/LogConst.h"
+
+#include "UI/Controls/CtlSideNav.h"
 
 namespace Raidcore::UI
 {
@@ -140,41 +143,45 @@ namespace Raidcore::UI
 		std::vector<std::string> activeChannels;
 
 		static int amtShown = 0;
-		static float widthChannels = 50.f;
+		static float widthChannels = 0.f;
 
-		float calcChWidth = .0f;
+		float navWidth    = ImGui::GetFontSize() * 12.f;
+		float calcChWidth = 0.f;
 
 		ImGui::Separator();
-		{
-			ImGui::BeginChild("Channels", ImVec2(widthChannels, 0.0f), false, ImGuiWindowFlags_NoBackground);
 
-			ImGui::TextUnformatted(Lang::Log::Channels.Text());
+		if (ImGui::BeginChild("Channels", ImVec2((std::max)(navWidth, widthChannels), 0.f), false, ImGuiWindowFlags_NoBackground))
+		{
+			SideNavHeader(Lang::Log::Channels.Text());
 
 			const std::lock_guard<std::mutex> lock(Mutex);
-			for (LogChannel_t& ch : this->Channels)
+			for (size_t i = 0; i < this->Channels.size(); i++)
 			{
+				LogChannel_t& ch = this->Channels[i];
+
 				calcChWidth = (std::max)(calcChWidth, ImGui::CalcTextSize(ch.Name.c_str()).x);
-				float opacity = 0.8f;
+
 				if (ch.IsSelected)
 				{
-					opacity = 1.0f;
 					activeChannels.push_back(ch.Name);
 				}
-				ImGui::PushStyleVar(ImGuiStyleVar_Alpha, opacity);
-				if (ImGui::Button(ch.Name.c_str(), ImVec2(widthChannels, 0.0f)))
+
+				ImGui::PushID(static_cast<int>(i));
+				if (SideNavItem(nullptr, ch.Name.c_str(), ch.IsSelected))
 				{
 					ch.IsSelected = !ch.IsSelected;
 				}
-				ImGui::PopStyleVar();
+				ImGui::PopID();
 			}
-			ImGui::TextDisabled("%d / %d", amtShown, LogEntries.size());
 
-			ImGui::EndChild();
+			SideNavHeader((std::to_string(amtShown) + " / " + std::to_string(this->LogEntries.size())).c_str());
 		}
+		ImGui::EndChild();
 
-		widthChannels = calcChWidth;
-		widthChannels += ImGui::GetStyle().FramePadding.x * 2;
+		widthChannels = calcChWidth + style.FramePadding.x * 4.f + style.ScrollbarSize;
 
+		ImGui::SameLine();
+		ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 		ImGui::SameLine();
 
 		amtShown = 0;
