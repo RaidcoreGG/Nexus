@@ -54,7 +54,8 @@ namespace Raidcore::GW2
 		CheckUpdate,
 		CheckUpdateScheduled,
 		CheckAndUpdate,
-		Update
+		Update,
+		UpdateRequested
 	};
 
 	///----------------------------------------------------------------------------------------------------

@@ -187,6 +187,21 @@ namespace Raidcore::Engine
 		return nullptr;
 	}
 
+	IAddon* CLoader::GetRunning(uint32_t aSignature) const
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		for (IAddon* addon : this->Addons)
+		{
+			if (addon->Module && addon->GetSignature() == aSignature)
+			{
+				return addon;
+			}
+		}
+
+		return nullptr;
+	}
+
 	bool CLoader::IsTrackedSafe(uint32_t aSignature, IAddon* aAddon) const
 	{
 		std::lock_guard<std::mutex> lock(this->Mutex);

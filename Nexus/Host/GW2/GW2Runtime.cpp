@@ -239,6 +239,7 @@ namespace Raidcore::GW2
 				aResolver.Get<Engine::Graphics::RenderContext_t>(),
 				aResolver.Get<Engine::CDataLinkApi>(),
 				aResolver.Get<Engine::CEventApi>(),
+				aResolver.Get<Engine::CLoader>(),
 				aResolver.Get<Engine::Input::CInputBindApi>(),
 				aResolver.Get<Engine::Input::CRawInputApi>(),
 				aResolver.Get<Engine::Graphics::CTextureLoader>(),

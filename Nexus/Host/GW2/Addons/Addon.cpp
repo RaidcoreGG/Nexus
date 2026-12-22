@@ -210,6 +210,16 @@ namespace Raidcore::GW2
 		this->QueueAction(EAddonAction::Update);
 	}
 
+	void CAddon::RequestUpdate(std::string aUpdateURL)
+	{
+		{
+			const std::lock_guard<std::mutex> lock(this->ActionQueue->Mutex);
+			this->RequestedUpdateURL = std::move(aUpdateURL);
+		}
+
+		this->QueueAction(EAddonAction::UpdateRequested);
+	}
+
 	void CAddon::QueueAction(EAddonAction aAction)
 	{
 		CAddon::QueueAction(this->ActionQueue, aAction);
@@ -358,6 +368,11 @@ namespace Raidcore::GW2
 				{
 					this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Updated);
 				}
+				break;
+			}
+			case EAddonAction::UpdateRequested:
+			{
+				this->UpdateRequestedInternal();
 				break;
 			}
 		}
@@ -866,7 +881,8 @@ namespace Raidcore::GW2
 		return this->IsUpdateCheckQueued
 			|| running == EAddonAction::CheckUpdate
 			|| running == EAddonAction::CheckUpdateScheduled
-			|| running == EAddonAction::CheckAndUpdate;
+			|| running == EAddonAction::CheckAndUpdate
+			|| running == EAddonAction::UpdateRequested;
 	}
 
 	bool CAddon::IsVersionDisabled() const
@@ -1506,6 +1522,58 @@ namespace Raidcore::GW2
 		}
 	}
 
+	void CAddon::UpdateRequestedInternal()
+	{
+		std::string url;
+
+		{
+			const std::lock_guard<std::mutex> lock(this->ActionQueue->Mutex);
+			std::swap(url, this->RequestedUpdateURL);
+		}
+
+		/* Several requests can be queued, the first action takes the latest URL. */
+		if (url.empty()) { return; }
+
+		if (!this->NexusAddonDefV1 || !this->Config || this->IsUninstalled()) { return; }
+
+		if (this->NexusAddonDefV1->Provider != EUpdateProvider::Self)
+		{
+			this->LogWarning(
+				"Ignored update request. Provider is %s, not Self. (%s)",
+				ToString(this->NexusAddonDefV1->Provider),
+				this->Location.string().c_str()
+			);
+			return;
+		}
+
+		if (Core::Url::GetHost(url).empty())
+		{
+			this->LogWarning("Ignored update request. Invalid URL \"%s\". (%s)", url.c_str(), this->Location.string().c_str());
+			return;
+		}
+
+		bool isKnown = this->IsUpdateAvailable();
+
+		this->UpdateLocal.clear();
+		this->UpdateRemote = url;
+		this->UpdateRemoteSHA256.clear();
+		this->UpdateRemoteSize = 0;
+		this->Flags |= EAddonFlags::UpdateAvailable;
+
+		this->LogInfo(
+			"Update requested by \"%s\".\n\tLocal: %s\n\tRemote: %s",
+			this->Location.string().c_str(),
+			this->NexusAddonDefV1->Version.string().c_str(),
+			url.c_str()
+		);
+
+		/* An addon may request on every check of its own, notify only once. */
+		if (!isKnown || this->ShouldUpdate())
+		{
+			this->OnUpdateChecked();
+		}
+	}
+
 	void CAddon::UpdateBeforeFirstLoad()
 	{
 		if (!this->HasInterface(EAddonInterfaces::Nexus) || !this->NexusAddonDefV1) { return; }
@@ -1950,6 +2018,31 @@ namespace Raidcore::GW2
 			catch (...) {}
 
 			return false;
+		}
+
+		/* Nexus did not verify that a self requested update is an addon, or newer. */
+		if (this->NexusAddonDefV1->Provider == EUpdateProvider::Self)
+		{
+			if (Core::Windows::ReadExports(tmpDownload).Architecture != Core::Windows::ARCH_CURRENT)
+			{
+				this->LogWarning(
+					"Update failed: Download of \"%s\" is not a DLL for this architecture. (%s)",
+					this->UpdateRemote.c_str(),
+					this->Location.string().c_str()
+				);
+				std::filesystem::remove(tmpDownload, ec);
+				return false;
+			}
+
+			/* Compared to the file on disk: a state-locked addon keeps requesting the update it already got. */
+			if (Core::Crypt::MD5FromFile(tmpDownload) == Core::Crypt::MD5FromFile(this->Location))
+			{
+				this->LogDebug("Requested update is already installed. (%s)", this->Location.string().c_str());
+				this->UpdateRemote.clear();
+				this->Flags &= ~EAddonFlags::UpdateAvailable;
+				std::filesystem::remove(tmpDownload, ec);
+				return false;
+			}
 		}
 
 		this->UpdateLocal = tmpDownload;

@@ -25,6 +25,7 @@ namespace Raidcore::Engine
 {
 	class CDataLinkApi;
 	class CEventApi;
+	class CLoader;
 	class CPaths;
 }
 
@@ -77,6 +78,7 @@ namespace Raidcore::GW2::API
 			Engine::Graphics::RenderContext_t*  aRenderContext,
 			Engine::CDataLinkApi*               aDataLinkApi,
 			Engine::CEventApi*                  aEventApi,
+			Engine::CLoader*                    aLoader,
 			Engine::Input::CInputBindApi*       aInputBindApi,
 			Engine::Input::CRawInputApi*        aRawInputApi,
 			Engine::Graphics::CTextureLoader*   aTextureLoader,
@@ -92,6 +94,7 @@ namespace Raidcore::GW2::API
 		Engine::Graphics::RenderContext_t*  RenderContext;
 		Engine::CDataLinkApi*               DataLinkApi;
 		Engine::CEventApi*                  EventApi;
+		Engine::CLoader*                    Loader;
 		Engine::Input::CInputBindApi*       InputBindApi;
 		Engine::Input::CRawInputApi*        RawInputApi;
 		Engine::Graphics::CTextureLoader*   TextureLoader;
@@ -407,7 +410,8 @@ namespace Raidcore::GW2::API
 	{
 		///----------------------------------------------------------------------------------------------------
 		/// RequestUpdate:
-		/// 	Addon API wrapper to self update.
+		/// 	Addon API wrapper to self update. Only for addons with the Self provider, which check for updates
+		/// 	themselves. Nexus downloads the DLL from the URL and applies it according to the update mode.
 		///----------------------------------------------------------------------------------------------------
 		void RequestUpdate(signed int aSignature, const char* aUpdateURL);
 	}

@@ -25,8 +25,10 @@
 #include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
+#include "Engine/Loader/Loader.h"
 #include "Core/Basics/Str.h"
 #include "Core/Logging/LogApi.h"
+#include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "UI/Services/Fonts/FontManager.h"
@@ -63,6 +65,7 @@ namespace Raidcore::GW2::API
 		Engine::Graphics::RenderContext_t*  aRenderContext,
 		Engine::CDataLinkApi*               aDataLinkApi,
 		Engine::CEventApi*                  aEventApi,
+		Engine::CLoader*                    aLoader,
 		Engine::Input::CInputBindApi*       aInputBindApi,
 		Engine::Input::CRawInputApi*        aRawInputApi,
 		Engine::Graphics::CTextureLoader*   aTextureLoader,
@@ -75,6 +78,7 @@ namespace Raidcore::GW2::API
 		, RenderContext(aRenderContext)
 		, DataLinkApi(aDataLinkApi)
 		, EventApi(aEventApi)
+		, Loader(aLoader)
 		, InputBindApi(aInputBindApi)
 		, RawInputApi(aRawInputApi)
 		, TextureLoader(aTextureLoader)
@@ -531,41 +535,19 @@ namespace Raidcore::GW2::API
 	{
 		void RequestUpdate(signed int aSignature, const char* aUpdateURL)
 		{
-			// FIXME: self updating
-			/*assert(s_Updater);
-			assert(s_Loader);
+			assert(s_Api);
 
-			if (!aSignature) { return; }
-			if (!aUpdateURL) { return; }
+			if (!aSignature || !aUpdateURL) { return; }
 
-			const std::lock_guard<std::mutex> lock(s_Loader->Mutex);
+			CAddon* addon = dynamic_cast<CAddon*>(s_Api->Loader->GetRunning(static_cast<uint32_t>(aSignature)));
 
-			Addon_t* addon = s_Loader->FindAddonBySig(aSignature);
-
-			if (!addon) { return; }
-			if (!addon->Definitions) { return; }
-			if (addon->Definitions->Provider != EUpdateProvider::Self)
+			if (!addon)
 			{
-				LogWarning(CH_UPDATER, "Update requested for %s but provider is not EUpdateProvider::Self. Cancelling.", addon->Definitions->Name);
+				Core::LogWarning("Addon", "Ignored update request. No loaded addon with signature 0x%08X.", aSignature);
 				return;
 			}
 
-			std::filesystem::path path = addon->Path;
-
-			AddonInfo_t addonInfo
-			{
-				addon->Definitions->Signature,
-				addon->Definitions->Name,
-				addon->Definitions->Version,
-				addon->Definitions->Provider,
-				aUpdateURL,
-				addon->MD5
-			};
-
-			std::thread([path, addonInfo]()
-			{
-				s_Updater->UpdateAddon(path, addonInfo);
-			}).detach();*/
+			addon->RequestUpdate(aUpdateURL);
 		}
 	}
 

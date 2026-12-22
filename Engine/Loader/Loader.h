@@ -119,6 +119,13 @@ namespace Raidcore::Engine
 		IAddon* GetOwner(void* aAddress) const;
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetRunning:
+		/// 	Returns the addon with the signature whose module is loaded, or nullptr. Unlike IsLoaded, this
+		/// 	includes an addon that is still in its load routine.
+		///----------------------------------------------------------------------------------------------------
+		IAddon* GetRunning(uint32_t aSignature) const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// IsTrackedSafe:
 		/// 	Returns true, if the provided signature is an already tracked addon.
 		/// 	[optional] aAddon: Do not compare against the provided addon.

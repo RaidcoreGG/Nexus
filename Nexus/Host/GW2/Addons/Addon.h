@@ -180,6 +180,13 @@ namespace Raidcore::GW2
 		void Update();
 
 		///----------------------------------------------------------------------------------------------------
+		/// RequestUpdate:
+		/// 	Queues the update an addon with the Self provider found for itself. The update mode decides whether
+		/// 	it is applied, like for an update found by a scheduled check.
+		///----------------------------------------------------------------------------------------------------
+		void RequestUpdate(std::string aUpdateURL);
+
+		///----------------------------------------------------------------------------------------------------
 		/// HasInterface:
 		/// 	Returns true if the current module supports the passed interface.
 		///----------------------------------------------------------------------------------------------------
@@ -311,6 +318,7 @@ namespace Raidcore::GW2
 
 		/* Guarded by ActionQueue->Mutex. */
 		std::shared_ptr<Clockwork::ScheduledTask> LoadRetrySchedule;
+		std::string              RequestedUpdateURL;
 
 		long long                LastCheckedTimestamp = 0;
 		std::filesystem::path    UpdateLocal;
@@ -405,6 +413,13 @@ namespace Raidcore::GW2
 		/// 	Applies the update mode to a found update: updates, or notifies in Notify mode.
 		///----------------------------------------------------------------------------------------------------
 		void OnUpdateChecked();
+
+		///----------------------------------------------------------------------------------------------------
+		/// UpdateRequestedInternal:
+		/// 	Makes the requested URL the available update and applies the update mode.
+		/// 	Ignored, unless the provider is Self.
+		///----------------------------------------------------------------------------------------------------
+		void UpdateRequestedInternal();
 
 		///----------------------------------------------------------------------------------------------------
 		/// UpdateBeforeFirstLoad:
