@@ -15,6 +15,7 @@
 #include "imgui/imgui_extensions.h"
 #include "imgui/imgui_internal.h"
 
+#include "Core/Basics/Str.h"
 #include "Core/Logging/LogApi.h"
 #include "Core/Logging/LogConst.h"
 
@@ -166,7 +167,7 @@ namespace Raidcore::UI
 					activeChannels.push_back(ch.Name);
 				}
 
-				ImGui::PushID(static_cast<int>(i));
+				ImGui::PushID(ch.Name.c_str());
 				if (SideNavItem(nullptr, ch.Name.c_str(), ch.IsSelected))
 				{
 					ch.IsSelected = !ch.IsSelected;
@@ -378,7 +379,11 @@ namespace Raidcore::UI
 
 		if (std::find_if(this->Channels.begin(), this->Channels.end(), [aLogEntry](LogChannel_t& channel){ return channel.Name == aLogEntry->Channel;}) == this->Channels.end())
 		{
-			this->Channels.push_back(LogChannel_t{false, aLogEntry->Channel });
+			auto it = std::upper_bound(this->Channels.begin(), this->Channels.end(), aLogEntry->Channel, [](const std::string& aName, const LogChannel_t& aChannel)
+			{
+				return Core::Str::ToLower(aName) < Core::Str::ToLower(aChannel.Name);
+			});
+			this->Channels.insert(it, LogChannel_t{ false, aLogEntry->Channel });
 		}
 
 		DisplayLogEntry_t* displayMsg = nullptr;
