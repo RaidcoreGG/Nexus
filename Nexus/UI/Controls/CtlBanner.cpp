@@ -19,7 +19,7 @@
 
 namespace Raidcore::UI
 {
-	std::string Banner(const char* aId, const char* aText, float aWidth, ImU32 aFrom, ImU32 aTo, ImU32 aTextColor, bool* aOutDismissed)
+	std::string Banner(const char* aId, const char* aText, float aWidth, ImU32 aFrom, ImU32 aTo, bool* aOutDismissed)
 	{
 		ImGuiStyle& style = ImGui::GetStyle();
 
@@ -37,7 +37,7 @@ namespace Raidcore::UI
 		drawList->ChannelsSetCurrent(1);
 
 		ImGui::SetCursorScreenPos(ImVec2(min.x + padding.x, min.y + padding.y));
-		std::string clicked = LinkTextWrapped(aText, textWidth, aTextColor, ImGui::GetColorU32(GetNexusColor(ENexusColor::TextOutline)));
+		std::string clicked = LinkTextWrapped(aText, textWidth, ImGui::GetColorU32(ImGuiCol_Text), ImGui::GetColorU32(GetNexusColor(ENexusColor::TextOutline)));
 
 		float  height = (std::max)(ImGui::GetItemRectSize().y, closeSize) + padding.y * 2.f;
 		ImVec2 max    = ImVec2(min.x + aWidth, min.y + height);

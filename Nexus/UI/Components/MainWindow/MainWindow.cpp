@@ -359,7 +359,7 @@ namespace Raidcore::UI
 		ImVec2 start  = ImGui::GetCursorPos();
 		float  height = 0.f;
 
-		auto render = [&](const char* aId, const char* aText, ImU32 aFrom, ImU32 aTo, ImU32 aTextColor, bool* aOutDismissed)
+		auto render = [&](const char* aId, const char* aText, ImU32 aFrom, ImU32 aTo, bool* aOutDismissed)
 		{
 			if (height > 0.f)
 			{
@@ -367,7 +367,7 @@ namespace Raidcore::UI
 			}
 
 			ImGui::SetCursorPos(ImVec2(start.x, start.y + height));
-			std::string url = Banner(aId, aText, aWidth, aFrom, aTo, aTextColor, aOutDismissed);
+			std::string url = Banner(aId, aText, aWidth, aFrom, aTo, aOutDismissed);
 			height += ImGui::GetItemRectSize().y;
 
 			return url;
@@ -376,14 +376,14 @@ namespace Raidcore::UI
 		if (cfgmgr->IsReadOnly())
 		{
 			ImU32 warning = ImGui::GetColorU32(GetNexusColor(ENexusColor::Warning));
-			render("StateNotPersisted", Lang::Addons::StateNotPersisted.Text(), warning, warning, ImGui::GetColorU32(ImGuiCol_Text), nullptr);
+			render("StateNotPersisted", Lang::Addons::StateNotPersisted.Text(), warning, warning, nullptr);
 		}
 
-		auto toColor = [](uint32_t aRGBA, ImGuiCol aFallback)
+		auto toColor = [](uint32_t aRGBA)
 		{
 			return aRGBA
 				? ImGui::ColorConvertFloat4ToU32(PaletteColor(aRGBA >> 8, (aRGBA & 0xFF) / 255.f))
-				: ImGui::GetColorU32(aFallback);
+				: ImGui::GetColorU32(ImGuiCol_Button);
 		};
 
 		for (const GW2::SystemMessage_t& msg : msgs)
@@ -398,9 +398,8 @@ namespace Raidcore::UI
 			std::string url = render(
 				key.c_str(),
 				msg.Text.c_str(),
-				toColor(msg.GradientFrom, ImGuiCol_Button),
-				toColor(msg.GradientTo ? msg.GradientTo : msg.GradientFrom, ImGuiCol_Button),
-				toColor(msg.TextColor, ImGuiCol_Text),
+				toColor(msg.GradientFrom),
+				toColor(msg.GradientTo ? msg.GradientTo : msg.GradientFrom),
 				msg.IsDismissible ? &isDismissed : nullptr
 			);
 

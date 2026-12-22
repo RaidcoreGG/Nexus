@@ -38,7 +38,6 @@ namespace Raidcore::GW2
 		std::string Text;
 		uint32_t    GradientFrom;
 		uint32_t    GradientTo;
-		uint32_t    TextColor;
 		bool        IsDismissible;
 	};
 

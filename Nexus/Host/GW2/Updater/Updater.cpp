@@ -57,11 +57,6 @@ namespace Raidcore::GW2
 			msg.GradientTo   = ParseHexColor(gradient.back());
 		}
 
-		if (aMessage.contains("text_color"))
-		{
-			msg.TextColor = ParseHexColor(aMessage["text_color"]);
-		}
-
 		msg.IsDismissible = aMessage.contains("dismissible") && aMessage["dismissible"].is_boolean() && aMessage["dismissible"].get<bool>();
 
 		return msg;
