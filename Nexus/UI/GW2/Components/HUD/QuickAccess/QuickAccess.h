@@ -34,7 +34,7 @@
 
 namespace Raidcore::UI
 {
-	constexpr const char* QA_MENU                    = "!Nexus";
+	constexpr const char* QA_MENU                    = "Nexus";
 	constexpr const char* ICON_NEXUS                 = "ICON_NEXUS";
 	constexpr const char* ICON_NEXUS_HOVER           = "ICON_NEXUS_HOVER";
 	constexpr const char* ICON_NEXUS_HALLOWEEN       = "ICON_NEXUS_HALLOWEEN";
@@ -46,6 +46,23 @@ namespace Raidcore::UI
 	constexpr const char* QAKEY_GENERIC              = "Generic";
 
 	class CMainWindow;
+
+	///----------------------------------------------------------------------------------------------------
+	/// ShortcutOrder_t Struct
+	/// 	Orders shortcuts by identifier, the Nexus menu first.
+	///----------------------------------------------------------------------------------------------------
+	struct ShortcutOrder_t
+	{
+		bool operator()(const std::string& aLeft, const std::string& aRight) const
+		{
+			bool isLeftMenu  = aLeft == QA_MENU;
+			bool isRightMenu = aRight == QA_MENU;
+
+			if (isLeftMenu != isRightMenu) { return isLeftMenu; }
+
+			return aLeft < aRight;
+		}
+	};
 
 	///----------------------------------------------------------------------------------------------------
 	/// CQuickAccess Class
@@ -159,7 +176,7 @@ namespace Raidcore::UI
 
 		mutable std::mutex                    Mutex              {};
 		std::atomic<bool>                     IsStale            { true };
-		std::map<std::string, CShortcutIcon*> Registry           {};
+		std::map<std::string, CShortcutIcon*, ShortcutOrder_t> Registry{};
 		std::map<std::string, ContextItem_t>  OrphanedCallbacks  {};
 		std::map<std::string, std::vector<std::string>> OrphanedNotifications{};
 

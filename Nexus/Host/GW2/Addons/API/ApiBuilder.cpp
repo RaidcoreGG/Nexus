@@ -664,22 +664,28 @@ namespace Raidcore::GW2::API
 
 	namespace UIRoot::QuickAccess
 	{
+		/* The identifier of the Nexus shortcut on older versions, which addons still use. */
+		static const char* ResolveShortcutID(const char* aIdentifier)
+		{
+			return aIdentifier && strcmp(aIdentifier, "0_QA_MENU") == 0 ? UI::QA_MENU : aIdentifier;
+		}
+
 		void AddShortcut(const char* aIdentifier, const char* aTextureIdentifier, const char* aTextureHoverIdentifier, const char* aInputBindIdentifier, const char* aTooltipText)
 		{
 			assert(s_Api);
-			s_Api->QuickAccess->AddShortcut(aIdentifier, aTextureIdentifier, aTextureHoverIdentifier, aInputBindIdentifier, aTooltipText);
+			s_Api->QuickAccess->AddShortcut(ResolveShortcutID(aIdentifier), aTextureIdentifier, aTextureHoverIdentifier, aInputBindIdentifier, aTooltipText);
 		}
 
 		void RemoveShortcut(const char* aIdentifier)
 		{
 			assert(s_Api);
-			s_Api->QuickAccess->RemoveShortcut(aIdentifier);
+			s_Api->QuickAccess->RemoveShortcut(ResolveShortcutID(aIdentifier));
 		}
 
 		void PushNotification(const char* aIdentifier)
 		{
 			assert(s_Api);
-			s_Api->QuickAccess->PushNotification(aIdentifier, "Generic");
+			s_Api->QuickAccess->PushNotification(ResolveShortcutID(aIdentifier), "Generic");
 		}
 
 		void SetNotificationShortcut(const char* aIdentifier, bool aState)
@@ -688,11 +694,11 @@ namespace Raidcore::GW2::API
 
 			if (aState)
 			{
-				s_Api->QuickAccess->PushNotification(aIdentifier, "Generic");
+				s_Api->QuickAccess->PushNotification(ResolveShortcutID(aIdentifier), "Generic");
 			}
 			else
 			{
-				s_Api->QuickAccess->PopNotification(aIdentifier, "Generic");
+				s_Api->QuickAccess->PopNotification(ResolveShortcutID(aIdentifier), "Generic");
 			}
 		}
 
@@ -705,7 +711,7 @@ namespace Raidcore::GW2::API
 		void AddContextItem2(const char* aIdentifier, const char* aTargetShortcutIdentifier, UI::GUI_RENDER aShortcutRenderCallback)
 		{
 			assert(s_Api);
-			s_Api->QuickAccess->AddContextItem(aIdentifier, aTargetShortcutIdentifier, aShortcutRenderCallback);
+			s_Api->QuickAccess->AddContextItem(aIdentifier, aTargetShortcutIdentifier ? ResolveShortcutID(aTargetShortcutIdentifier) : UI::QA_MENU, aShortcutRenderCallback);
 		}
 
 		void RemoveContextItem(const char* aIdentifier)
