@@ -17,7 +17,8 @@
 
 namespace Raidcore::GW2
 {
-	CAddonDispatcher::CAddonDispatcher(Engine::Graphics::RenderContext_t* aRenderContext, const UI::CUiContext* aUiContext) : Core::ILogChannel("AddonDispatcher")
+	CAddonDispatcher::CAddonDispatcher(Engine::Graphics::RenderContext_t* aRenderContext, const UI::CUiContext* aUiContext)
+		: Core::ILogChannel("Addon")
 	{
 		assert(aRenderContext);
 		assert(aUiContext);
