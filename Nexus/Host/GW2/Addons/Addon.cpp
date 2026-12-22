@@ -284,6 +284,8 @@ namespace Raidcore::GW2
 				this->CheckUpdate(/*scheduled=*/true);
 				this->NotifyAddonState(EAddonStateNotify::Inspected, this->GetSignature());
 
+				this->UpdateBeforeFirstLoad();
+
 				/* State is still None, so ShouldLoad applies the last load state. */
 				this->LoadInternal();
 				break;
@@ -892,8 +894,13 @@ namespace Raidcore::GW2
 
 	void CAddon::InspectInternal()
 	{
+		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
+
 		if (this->IsLoaded())
 		{
+			/* A scan during the update before the first load saw the new file before LoadInternal stored its MD5. */
+			if (md5 == this->GetMD5()) { return; }
+
 			this->LogDebug("File changed while loaded. Reloading. (%s)", this->Location.string().c_str());
 			this->CancelLoadRetry();
 			this->LoadRetries = 0;
@@ -901,8 +908,6 @@ namespace Raidcore::GW2
 			this->LoadInternal();
 			return;
 		}
-
-		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
 
 		/* Unreadable again: the next scan sees the change and inspects it again. Equal: already inspected. */
 		if (md5.empty() || (md5 == this->GetMD5() && this->HasReadInterfaces)) { return; }
@@ -1168,6 +1173,15 @@ namespace Raidcore::GW2
 				ecnd.message().c_str(),
 				lasterror
 			);
+		}
+
+		/* The module can pin itself. While it stays mapped, loading the path returns the old module even if the file was replaced. */
+		HMODULE mapped = nullptr;
+
+		if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, this->Location.c_str(), &mapped))
+		{
+			this->Flags |= EAddonFlags::FileLocked;
+			this->LogDebug("Module is still mapped after reading the addon definition. (%s)", this->Location.string().c_str());
 		}
 
 		return found;
@@ -1489,6 +1503,38 @@ namespace Raidcore::GW2
 		else if (this->Config->UpdateMode == EUpdateMode::Notify)
 		{
 			this->NotifyAddonUpdateAvailable(this->GetName());
+		}
+	}
+
+	void CAddon::UpdateBeforeFirstLoad()
+	{
+		if (!this->HasInterface(EAddonInterfaces::Nexus) || !this->NexusAddonDefV1) { return; }
+
+		if (!this->NexusAddonDefV1->HasMinimumRequirements()) { return; }
+
+		if (this->IsFileLocked())
+		{
+			this->LogDebug("Not updating before the first load. Module is still mapped. (%s)", this->Location.string().c_str());
+			return;
+		}
+
+		if (this->IsDuplicate()) { return; }
+
+		if (!this->Config)
+		{
+			this->Config = this->ConfigMgr->RegisterConfig(this->NexusAddonDefV1->Signature);
+		}
+
+		if (!this->Config || !this->Config->LastLoadState || !this->ShouldUpdate()) { return; }
+
+		this->CheckUpdateInternal(/*scheduled=*/true);
+
+		Engine::MD5_t md5 = Core::Crypt::MD5FromFile(this->Location);
+
+		/* Block the replaced version, otherwise ShouldLoad blocks the update of a volatile addon after a game update. */
+		if (!md5.empty() && md5 != this->GetMD5() && this->Config->DisableVersion.empty())
+		{
+			this->Config->DisableVersion = this->GetMD5().string();
 		}
 	}
 

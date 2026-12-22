@@ -407,6 +407,13 @@ namespace Raidcore::GW2
 		void OnUpdateChecked();
 
 		///----------------------------------------------------------------------------------------------------
+		/// UpdateBeforeFirstLoad:
+		/// 	Checks for an update and applies it, if the addon is about to load, updates automatically and its
+		/// 	module is not mapped anymore.
+		///----------------------------------------------------------------------------------------------------
+		void UpdateBeforeFirstLoad();
+
+		///----------------------------------------------------------------------------------------------------
 		/// CheckUpdateViaGitHub:
 		/// 	Updates via GitHub. Returns false, if the releases could not be fetched.
 		///----------------------------------------------------------------------------------------------------
@@ -452,7 +459,7 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// ReadAddonDef:
-		/// 	Loads the module to copy its Nexus addon definition.
+		/// 	Loads the module to copy its Nexus addon definition. Sets FileLocked if it stays mapped afterwards.
 		/// 	Returns false if the module could not be loaded or does not provide GetAddonDef.
 		/// 	aIsTransient: Set to true if loading failed for a reason that may pass (e.g. an antivirus scan).
 		///----------------------------------------------------------------------------------------------------
