@@ -12,7 +12,7 @@
 
 namespace Raidcore::Engine
 {
-	constexpr const char* CH_COMPONENTS = "Components";
+	constexpr const char* CH_COMPONENTS = "Engine";
 
 	CComponentRegistry::~CComponentRegistry()
 	{
