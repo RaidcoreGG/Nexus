@@ -27,6 +27,7 @@
     <ClCompile Include="Loader\LdrAddonBase.cpp" />
     <ClCompile Include="Loader\Loader.cpp" />
     <ClCompile Include="Networking\HttpClientPool.cpp" />
+    <ClCompile Include="Notifier\Notifier.cpp" />
     <ClCompile Include="Runtime\ComponentRegistry.cpp" />
     <ClCompile Include="Runtime\Paths.cpp" />
     <ClCompile Include="Runtime\Runtime.cpp" />

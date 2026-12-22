@@ -13,6 +13,7 @@
 #include "Services/Async/Clockwork/Clockwork.h"
 
 #include "Host/GW2/GW2Runtime.h"
+#include "Engine/Inputs/InputBinds/IbApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 #include "GbConst.h"
 
@@ -32,7 +33,8 @@ namespace Raidcore::GW2
 		this->Load(this->ConfigPath);
 
 		/* After the input binds, so they never see game only messages as regular input. */
-		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_GAMEBINDS);
+		/* Restores game only messages, which the UI and the input binds must not see. */
+		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach<Engine::NotifyAfter<Engine::Input::CInputBindApi>>();
 		this->INotifyHandler<IGameBindChangedNotifyHandler>::Attach();
 	}
 

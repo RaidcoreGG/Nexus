@@ -78,7 +78,7 @@ namespace Raidcore::UI
 		this->IsFestiveDisabled = this->MainWindow->DisableFestiveFlair.Get();
 		this->UpdateMenuIcon(this->IsFestiveDisabled);
 
-		this->Attach(GW2::ADDONSTATE_PRIO_QUICKACCESS);
+		this->Attach();
 	}
 
 	CQuickAccess::~CQuickAccess()

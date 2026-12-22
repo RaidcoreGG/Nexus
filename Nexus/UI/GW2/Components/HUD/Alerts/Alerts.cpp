@@ -68,7 +68,7 @@ namespace Raidcore::UI
 		this->RenderContext = aRenderContext;
 		this->NexusLink = (GW2::NexusLinkData_t*)aDataLink->GetResource("DL_NEXUS_LINK");
 
-		this->Engine::INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach(GW2::ADDONSTATE_PRIO_ALERTS);
+		this->Engine::INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach();
 		this->Engine::INotifyHandler<GW2::IUpdateNotifyHandler>::Attach();
 		this->Engine::INotifyHandler<UI::IAlertNotifyHandler>::Attach();
 	}

@@ -14,6 +14,8 @@
 #include "Host/GW2/Addons/API/NexusLink.h"
 #include "HkConst.h"
 #include "Hooks.h"
+#include "UI/Services/Scaling/Scaling.h"
+#include "UI/UiContext.h"
 
 namespace Raidcore::GW2::Hooks
 {
@@ -27,7 +29,8 @@ namespace Raidcore::GW2::Hooks
 		this->DataLink      = aDataLink;
 		this->EventApi      = aEventApi;
 
-		this->Attach(Engine::Graphics::RENDER_PRIO_WINDOW);
+		/* Addons read the scaling on EV_WINDOW_RESIZED; the UI renders to the window and device stored here. */
+		this->Attach<Engine::NotifyAfter<UI::CScaling>, Engine::NotifyBefore<UI::CUiContext>>();
 	}
 
 	CGameWindow::~CGameWindow()

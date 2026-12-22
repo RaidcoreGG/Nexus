@@ -8,19 +8,12 @@
 
 #pragma once
 
-#include <cstdint>
 #include <windows.h>
 
 #include "Engine/Notifier/Notifier.h"
 
 namespace Raidcore::Engine::Input
 {
-	constexpr int32_t WNDPROC_PRIO_ADDONS     = 0;
-	constexpr int32_t WNDPROC_PRIO_UI         = 300;
-	constexpr int32_t WNDPROC_PRIO_INPUTBINDS = 400;
-	constexpr int32_t WNDPROC_PRIO_GAMEBINDS  = 500;
-	constexpr int32_t WNDPROC_PRIO_MOUSEFIX   = 600;
-
 	///----------------------------------------------------------------------------------------------------
 	/// IWndProcNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------

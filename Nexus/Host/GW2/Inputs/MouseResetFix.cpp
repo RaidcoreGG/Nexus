@@ -8,12 +8,14 @@
 
 #include "MouseResetFix.h"
 
+#include "Host/GW2/Inputs/GameBinds/GbApi.h"
+
 namespace Raidcore::GW2
 {
 	CMouseResetFix::CMouseResetFix()
 	{
 		/* After the game binds, so game only messages arrive in the normal range. */
-		this->Attach(Engine::Input::WNDPROC_PRIO_MOUSEFIX);
+		this->Attach<Engine::NotifyAfter<CGameBindsApi>>();
 	}
 
 	CMouseResetFix::~CMouseResetFix()

@@ -19,6 +19,7 @@
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "Services/Preferences/PrefContext.h"
 #include "Engine/Diagnostics/Profiler.h"
+#include "Engine/Notifier/Notifier.h"
 
 namespace Raidcore::Engine
 {
@@ -94,6 +95,7 @@ namespace Raidcore::Engine
 
 		/* Before attaching, so every component is subscribed before the game can raise a notification. */
 		this->Registry.Create();
+		LogNotifyOrder();
 
 		this->RegisterAddonTypes(this->Registry.Get<CLoader>());
 

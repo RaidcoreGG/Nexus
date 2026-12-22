@@ -52,8 +52,8 @@ namespace Raidcore::Engine::Graphics
 			this->ProcessCreation(aToken);
 		}};
 
-		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Attach(Engine::ADVANCE_PRIO_TEXTURES);
-		this->INotifyHandler<IWindowNotifyHandler>::Attach(WINDOW_PRIO_TEXTURES);
+		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Attach();
+		this->INotifyHandler<IWindowNotifyHandler>::Attach();
 	}
 
 	CTextureLoader::~CTextureLoader()

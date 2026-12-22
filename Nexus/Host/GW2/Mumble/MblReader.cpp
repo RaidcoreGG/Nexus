@@ -76,7 +76,7 @@ namespace Raidcore::GW2
 
 		if (!this->IsDisabled())
 		{
-			this->Attach(Engine::ADVANCE_PRIO_MUMBLE);
+			this->Attach();
 		}
 	}
 

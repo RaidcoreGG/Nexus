@@ -49,7 +49,7 @@ namespace Raidcore::UI
 		this->DataLink    = aDataLink;
 		this->FontManager = aFontManager;
 
-		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_UI);
+		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
 	}
 

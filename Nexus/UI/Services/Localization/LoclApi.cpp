@@ -13,6 +13,7 @@
 #include <windows.h>
 
 #include "Core/Platform/Common/Path.h"
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "Resources/Resources.h"
 #include "Core/Logging/LogApi.h"
 
@@ -92,7 +93,8 @@ namespace Raidcore::UI
 		s_Localization = this;
 
 		this->INotifyHandler<IGameLanguageNotifyHandler>::Attach();
-		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Attach(Engine::ADVANCE_PRIO_LOCALIZATION);
+		/* Texts and fonts that texture callbacks register are picked up in the same frame. */
+		this->INotifyHandler<Engine::IAdvanceNotifyHandler>::Attach<Engine::NotifyAfter<Engine::Graphics::CTextureLoader>>();
 	}
 
 	CLocalization::~CLocalization()

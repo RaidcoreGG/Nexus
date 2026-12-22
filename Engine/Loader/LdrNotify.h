@@ -8,17 +8,11 @@
 
 #pragma once
 
-#include <cstdint>
-
 #include "Engine/Notifier/Notifier.h"
 #include "LdrAddonBase.h"
 
 namespace Raidcore::Engine
 {
-	/* Holders of addons across frames drop them before the UI waits for the frame in progress. */
-	constexpr int32_t LOADER_PRIO_ADDONS_PAGE = 0;
-	constexpr int32_t LOADER_PRIO_UI          = 100;
-
 	///----------------------------------------------------------------------------------------------------
 	/// ILoaderNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------

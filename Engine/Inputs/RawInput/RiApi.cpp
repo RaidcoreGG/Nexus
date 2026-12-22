@@ -19,7 +19,7 @@ namespace Raidcore::Engine::Input
 
 	CRawInputApi::CRawInputApi() : Engine::IRefCleaner("RawInputApi")
 	{
-		this->Attach(WNDPROC_PRIO_ADDONS);
+		this->Attach();
 	}
 
 	CRawInputApi::~CRawInputApi()

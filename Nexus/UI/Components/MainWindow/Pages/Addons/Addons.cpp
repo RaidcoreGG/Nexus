@@ -34,6 +34,7 @@
 #include "UI/Controls/CtlPalette.h"
 #include "UI/Controls/CtlSetting.h"
 #include "UI/Controls/CtlSideNav.h"
+#include "UI/UiContext.h"
 
 namespace Raidcore::UI
 {
@@ -63,8 +64,9 @@ namespace Raidcore::UI
 		this->Title     = aPage == EAddonsPage::Library ? Lang::Nav::Library : Lang::Nav::Addons;
 		this->IconGlyph = aPage == EAddonsPage::Library ? ICON_FA_BOX_OPEN : ICON_FA_PUZZLE_PIECE;
 
-		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Attach(Engine::LOADER_PRIO_ADDONS_PAGE);
-		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach(GW2::ADDONSTATE_PRIO_ADDONSWINDOW);
+		/* Drops the addon before the UI waits for the frame in progress. */
+		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Attach<Engine::NotifyBefore<UI::CUiContext>>();
+		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach();
 		this->INotifyHandler<GW2::ILibraryUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<Engine::Input::IInputBindUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Attach();

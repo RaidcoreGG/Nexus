@@ -10,6 +10,8 @@
 
 #include <cassert>
 
+#include "Engine/Graphics/Textures/TxLoader.h"
+#include "Host/GW2/Hooks/HkGameWindow.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 #include "UI/UiContext.h"
 
@@ -23,8 +25,8 @@ namespace Raidcore::GW2
 		this->RenderContext = aRenderContext;
 		this->UiContext     = aUiContext;
 
-		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_ADDONS);
-		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_ADDONS);
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach<Engine::NotifyAfter<UI::CUiContext>, Engine::NotifyBefore<Engine::Graphics::CTextureLoader>>();
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach<Engine::NotifyAfter<Hooks::CGameWindow, UI::CUiContext>>();
 	}
 
 	CAddonDispatcher::~CAddonDispatcher()

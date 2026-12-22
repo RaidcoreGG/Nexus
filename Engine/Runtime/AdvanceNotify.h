@@ -8,18 +8,10 @@
 
 #pragma once
 
-#include <cstdint>
-
 #include "Engine/Notifier/Notifier.h"
 
 namespace Raidcore::Engine
 {
-	constexpr int32_t ADVANCE_PRIO_MUMBLE       = -200;
-	constexpr int32_t ADVANCE_PRIO_NEXUSLINK    = -100;
-	constexpr int32_t ADVANCE_PRIO_TEXTURES     = 0;
-	constexpr int32_t ADVANCE_PRIO_LOCALIZATION = 100;
-	constexpr int32_t ADVANCE_PRIO_FONTS        = 200;
-
 	///----------------------------------------------------------------------------------------------------
 	/// IAdvanceNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------

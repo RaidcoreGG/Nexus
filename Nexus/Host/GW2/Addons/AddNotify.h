@@ -16,11 +16,6 @@
 
 namespace Raidcore::GW2
 {
-	constexpr int32_t ADDONSTATE_PRIO_MAINWINDOW   = 0;
-	constexpr int32_t ADDONSTATE_PRIO_ADDONSWINDOW = 100;
-	constexpr int32_t ADDONSTATE_PRIO_QUICKACCESS  = 200;
-	constexpr int32_t ADDONSTATE_PRIO_ALERTS       = 300;
-
 	///----------------------------------------------------------------------------------------------------
 	/// EAddonStateNotify Enumeration
 	///----------------------------------------------------------------------------------------------------

@@ -111,7 +111,7 @@ namespace Raidcore::UI
 
 		s_MainWindow = this;
 
-		this->Attach(GW2::ADDONSTATE_PRIO_MAINWINDOW);
+		this->Attach();
 	}
 
 	CMainWindow::~CMainWindow()

@@ -8,17 +8,12 @@
 
 #pragma once
 
-#include <cstdint>
-
 #include "Host/GW2/Mumble/Link/Mumble.h"
 
 #include "Engine/Notifier/Notifier.h"
 
 namespace Raidcore::GW2
 {
-	constexpr int32_t MUMBLEIDENTITY_PRIO_SCALING = 0;
-	constexpr int32_t MUMBLEIDENTITY_PRIO_UI      = 100;
-
 	///----------------------------------------------------------------------------------------------------
 	/// IMumbleIdentityNotifyHandler Interface
 	///----------------------------------------------------------------------------------------------------

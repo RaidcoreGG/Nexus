@@ -10,6 +10,7 @@
 
 #include <cassert>
 
+#include "Engine/Graphics/Textures/TxLoader.h"
 #include "Host/GW2/Mumble/MblExtensions.h"
 
 namespace Raidcore::GW2
@@ -24,7 +25,8 @@ namespace Raidcore::GW2
 
 		if (!aMumbleReader->IsDisabled())
 		{
-			this->Attach(Engine::ADVANCE_PRIO_NEXUSLINK);
+			/* Texture callbacks are addon code, which reads both links. */
+			this->Attach<Engine::NotifyAfter<CMumbleReader>, Engine::NotifyBefore<Engine::Graphics::CTextureLoader>>();
 		}
 	}
 

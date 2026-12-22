@@ -22,7 +22,7 @@ namespace Raidcore::UI
 
 		this->Publish();
 
-		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach(GW2::MUMBLEIDENTITY_PRIO_SCALING);
+		this->INotifyHandler<GW2::IMumbleIdentityNotifyHandler>::Attach();
 		this->INotifyHandler<UI::IScalingUpdateNotifyHandler>::Attach();
 	}
 

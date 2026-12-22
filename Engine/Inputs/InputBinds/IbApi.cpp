@@ -23,6 +23,7 @@ using json = nlohmann::json;
 #include "Core/Platform/Windows/Exe/ExeGuard.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 
+#include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 
 namespace Raidcore::Engine::Input
@@ -32,7 +33,7 @@ namespace Raidcore::Engine::Input
 		this->ConfigPath = aConfigPath;
 
 		this->Load();
-		this->Attach(WNDPROC_PRIO_INPUTBINDS);
+		this->Attach<NotifyAfter<CRawInputApi>>();
 	}
 
 	CInputBindApi::~CInputBindApi()

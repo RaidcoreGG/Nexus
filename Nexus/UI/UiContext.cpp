@@ -26,6 +26,7 @@
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
 #include "UI/Services/Render/RenderGuard.h"
+#include "Engine/Inputs/RawInput/RiApi.h"
 #include "Engine/Inputs/RawInput/RiMessage.h"
 #include "Engine/Loader/Loader.h"
 #include "Resources/Resources.h"
@@ -86,10 +87,10 @@ namespace Raidcore::UI
 
 		this->Style.ApplyStyle();
 		this->LoadFonts();
-		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach(Engine::Input::WNDPROC_PRIO_UI);
-		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach(Engine::Graphics::RENDER_PRIO_UI);
-		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Attach(Engine::LOADER_PRIO_UI);
-		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach(Engine::Graphics::WINDOW_PRIO_UI);
+		this->INotifyHandler<Engine::Input::IWndProcNotifyHandler>::Attach<Engine::NotifyAfter<Engine::Input::CRawInputApi>, Engine::NotifyBefore<Engine::Input::CInputBindApi>>();
+		this->INotifyHandler<Engine::Graphics::IRenderNotifyHandler>::Attach();
+		this->INotifyHandler<Engine::ILoaderNotifyHandler>::Attach();
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach<Engine::NotifyAfter<CScaling>>();
 		this->INotifyHandler<UI::IFontUpdateNotifyHandler>::Attach();
 		this->INotifyHandler<UI::ILanguageUpdateNotifyHandler>::Attach();
 	}

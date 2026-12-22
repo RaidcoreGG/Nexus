@@ -20,6 +20,7 @@
 
 #include "FontGlyphs.h"
 #include "Resources/Resources.h"
+#include "UI/Services/Localization/LoclApi.h"
 #include "Engine/Diagnostics/Profiler.h"
 #include "Engine/Diagnostics/ProfileNames.h"
 #include "Core/Platform/Windows/Exe/ExeGuard.h"
@@ -38,7 +39,7 @@ namespace Raidcore::UI
 
 		this->SetTexts({});
 
-		this->Attach(Engine::ADVANCE_PRIO_FONTS);
+		this->Attach<Engine::NotifyAfter<CLocalization>>();
 	}
 
 	FontAtlas_t::~FontAtlas_t()
