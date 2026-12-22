@@ -87,6 +87,7 @@
     <ClCompile Include="UI\Components\MainWindow\Pages\Addons\AddonsLibraryFilters.cpp" />
     <ClCompile Include="UI\Components\MainWindow\Pages\Addons\AddonsList.cpp" />
     <ClCompile Include="UI\Components\MainWindow\Pages\Addons\AddonsPopulate.cpp" />
+    <ClCompile Include="UI\Components\MainWindow\Pages\Addons\AddonsProfiler.cpp" />
     <ClCompile Include="UI\Components\MainWindow\Pages\Addons\AddonsToolbar.cpp" />
     <ClCompile Include="UI\Components\MainWindow\Pages\Addons\CmAddon.cpp" />
     <ClCompile Include="UI\Components\Modals\InstallConfirmationModal.cpp" />

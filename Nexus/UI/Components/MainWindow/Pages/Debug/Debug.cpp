@@ -22,9 +22,6 @@
 
 namespace Raidcore::UI
 {
-	/* Stats change every frame; refreshed at this rate, so the values stay readable. */
-	constexpr std::chrono::milliseconds DEBUG_STATS_INTERVAL{ 250 };
-
 	CDebugPage::CDebugPage(Engine::Diagnostics::CProfiler* aProfiler, Engine::CLoader* aLoader)
 	{
 		this->Profiler = aProfiler;
@@ -108,7 +105,6 @@ namespace Raidcore::UI
 		const uint32_t         renderThread  = this->Frame ? this->Frame->ThreadId : 0;
 		const double           frames        = this->Frame ? static_cast<double>(this->Frame->Calls) : 0.0;
 		const double           seconds       = (std::max)(this->WindowSeconds, 1e-3);
-		const double           bucketSeconds = std::chrono::duration<double>(PROFILER_BUCKET).count();
 
 		for (const MarkerStats_t& stats : this->Stats)
 		{
@@ -176,16 +172,7 @@ namespace Raidcore::UI
 				costIt = this->Owners.end() - 1;
 			}
 
-			if (isRender) { costIt->RenderMs += value; }
-
-			costIt->MsPerSecond    += stats.SelfTotalMs / seconds;
-			costIt->CpuMsPerSecond += stats.SelfCpuTotalMs / seconds;
-			costIt->MaxMs        = (std::max)(costIt->MaxMs, stats.MaxMs);
-
-			for (size_t i = 0; i < PROFILER_BUCKETS; i++)
-			{
-				costIt->Series[i] += static_cast<float>(stats.SelfTotalSeries[i] / bucketSeconds);
-			}
+			AddCost(*costIt, stats, this->Frame, this->WindowSeconds);
 		}
 
 		for (ThreadCost_t& thread : this->Threads)

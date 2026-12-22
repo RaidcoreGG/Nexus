@@ -223,6 +223,15 @@ namespace Raidcore::UI
 			}
 		}
 
+		if (this->Profiler && this->Profiler->IsEnabled() && ImGui::BeginIconTabItem(ICON_FA_GAUGE_HIGH, "Profiler"))
+		{
+			ImGui::PushID(listing.GetUniqueID().c_str());
+			this->RenderProfilerTab(addon);
+			ImGui::PopID();
+
+			ImGui::EndTabItem();
+		}
+
 		ImGui::EndTabBar();
 	}
 

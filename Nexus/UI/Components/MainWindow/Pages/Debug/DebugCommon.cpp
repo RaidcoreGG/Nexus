@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <vector>
 
 namespace Raidcore::UI
 {
@@ -162,5 +163,123 @@ namespace Raidcore::UI
 		}
 
 		ImGui::Dummy(ImVec2(width, height));
+	}
+
+	void AddCost(OwnerCost_t& aCost, const Engine::Diagnostics::MarkerStats_t& aStats, const Engine::Diagnostics::MarkerStats_t* aFrame, double aWindowSeconds)
+	{
+		using namespace Engine::Diagnostics;
+
+		const double seconds       = (std::max)(aWindowSeconds, 1e-3);
+		const double bucketSeconds = std::chrono::duration<double>(PROFILER_BUCKET).count();
+
+		if (aFrame && aFrame->Calls > 0 && aStats.ThreadId == aFrame->ThreadId)
+		{
+			aCost.RenderMs += aStats.SelfTotalMs / static_cast<double>(aFrame->Calls);
+		}
+
+		aCost.MsPerSecond    += aStats.SelfTotalMs / seconds;
+		aCost.CpuMsPerSecond += aStats.SelfCpuTotalMs / seconds;
+		aCost.MaxMs           = (std::max)(aCost.MaxMs, aStats.MaxMs);
+
+		for (size_t i = 0; i < PROFILER_BUCKETS; i++)
+		{
+			aCost.Series[i] += static_cast<float>(aStats.SelfTotalSeries[i] / bucketSeconds);
+		}
+	}
+
+	void RenderMarkerDetail(const Engine::Diagnostics::MarkerStats_t& aStats, double aWindowSeconds, bool aHasCpuTime)
+	{
+		using namespace Engine::Diagnostics;
+
+		const float lineHeight = ImGui::GetTextLineHeightWithSpacing();
+
+		ImGui::Separator();
+		ImGui::TextUnformatted(aStats.Path.c_str());
+		TextHint(
+			"%llu calls in %.0f s (%.1f per second), on %s",
+			static_cast<unsigned long long>(aStats.Calls),
+			aWindowSeconds,
+			aWindowSeconds > 0 ? aStats.Calls / aWindowSeconds : 0.0,
+			FormatThread(aStats.Thread, aStats.ThreadId, aStats.ThreadCount).c_str()
+		);
+		TextHint(
+			"Average %s, 95 %% within %s, slowest %s, last %s.",
+			FormatDuration(aStats.AvgMs).c_str(),
+			FormatDuration(aStats.P95Ms).c_str(),
+			FormatDuration(aStats.MaxMs).c_str(),
+			FormatDuration(aStats.LastMs).c_str()
+		);
+
+		if (aHasCpuTime && aStats.Type == EMarkerType::Scope && aStats.TotalMs > 0)
+		{
+			TextHint(
+				"Running %s per call, %.0f %% of its time; the rest it waited.",
+				FormatDuration(aStats.CpuAvgMs).c_str(),
+				(std::min)(aStats.CpuTotalMs / aStats.TotalMs, 1.0) * 100.0
+			);
+		}
+
+		RenderSeries("##Detail", aStats, lineHeight * 4.0f);
+
+		/* Only the bins between the fastest and the slowest call. */
+		size_t first = PROFILER_BINS;
+		size_t last  = 0;
+
+		for (size_t bin = 0; bin < PROFILER_BINS; bin++)
+		{
+			if (aStats.Histogram[bin] == 0) { continue; }
+
+			first = (std::min)(first, bin);
+			last  = bin;
+		}
+
+		if (first > last)
+		{
+			ImGui::TextDisabled("No calls in the window.");
+			return;
+		}
+
+		std::vector<float> counts;
+
+		for (size_t bin = first; bin <= last; bin++)
+		{
+			counts.push_back(static_cast<float>(aStats.Histogram[bin]));
+		}
+
+		const std::string overlay = "calls by time, " + FormatDuration(GetBinLowerMs(first)) + " - " + FormatDuration(GetBinUpperMs(last));
+
+		ImGui::PlotHistogram(
+			"##Histogram",
+			counts.data(),
+			static_cast<int>(counts.size()),
+			0,
+			overlay.c_str(),
+			0.0f,
+			FLT_MAX,
+			ImVec2(ImGui::GetContentRegionAvail().x, lineHeight * 4.0f)
+		);
+
+		/* The plot's own tooltip only knows the bar's index. */
+		if (ImGui::IsItemHovered())
+		{
+			const ImVec2 min   = ImGui::GetItemRectMin();
+			const ImVec2 max   = ImGui::GetItemRectMax();
+			const float  inner = max.x - min.x - ImGui::GetStyle().FramePadding.x * 2.0f;
+			const float  x     = ImGui::GetIO().MousePos.x - min.x - ImGui::GetStyle().FramePadding.x;
+
+			if (inner > 0 && x >= 0 && x < inner)
+			{
+				const size_t bin = first + (std::min)(static_cast<size_t>(x / inner * counts.size()), counts.size() - 1);
+
+				ImGui::BeginTooltip();
+				ImGui::Text(
+					"%s - %s: %u calls",
+					FormatDuration(GetBinLowerMs(bin)).c_str(),
+					FormatDuration(GetBinUpperMs(bin)).c_str(),
+					aStats.Histogram[bin]
+				);
+				ImGui::EndTooltip();
+			}
+		}
 	}
 }

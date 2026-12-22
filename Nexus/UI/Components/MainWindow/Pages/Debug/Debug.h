@@ -8,7 +8,6 @@
 
 #pragma once
 
-#include <array>
 #include <chrono>
 #include <string>
 #include <string_view>
@@ -17,6 +16,7 @@
 #include "Engine/Diagnostics/Profiler.h"
 #include "UI/Controls/CtlPage.h"
 #include "UI/Controls/CtlPagedView.h"
+#include "DebugCommon.h"
 
 struct ImGuiTableColumnSortSpecs;
 
@@ -90,20 +90,6 @@ namespace Raidcore::UI
 			std::vector<OwnerShare_t>                   Owners;
 		};
 
-		///----------------------------------------------------------------------------------------------------
-		/// OwnerCost_t Struct
-		/// 	One owner's time over every thread.
-		///----------------------------------------------------------------------------------------------------
-		struct OwnerCost_t
-		{
-			std::string                                         Owner;
-			double                                              RenderMs    = 0; /* Per frame. */
-			double                                              MsPerSecond = 0;
-			double                                              CpuMsPerSecond = 0;
-			double                                              MaxMs       = 0; /* Slowest call. */
-			std::array<float, Engine::Diagnostics::PROFILER_BUCKETS> Series{};   /* Milliseconds per second. */
-		};
-
 		Engine::Diagnostics::CProfiler*                 Profiler = nullptr;
 		Engine::CLoader*                                Loader   = nullptr;
 		CPagedView                                      Pages{};
@@ -163,12 +149,6 @@ namespace Raidcore::UI
 		/// 	Renders the interval markers: the time between their calls and their rate.
 		///----------------------------------------------------------------------------------------------------
 		void RenderIntervals(float aValueWidth);
-
-		///----------------------------------------------------------------------------------------------------
-		/// RenderDetail:
-		/// 	Renders the calls of aStats over the window and how their times are distributed.
-		///----------------------------------------------------------------------------------------------------
-		void RenderDetail(const Engine::Diagnostics::MarkerStats_t& aStats) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// FindStats:

@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <array>
+#include <chrono>
 #include <span>
 #include <string>
 
@@ -25,6 +27,23 @@ namespace Raidcore::UI
 
 	/* Owner of the render thread's time outside every marker. */
 	constexpr const char* DEBUG_GAME_OWNER = "Game";
+
+	/* Stats change every frame; refreshed at this rate, so the values stay readable. */
+	constexpr std::chrono::milliseconds DEBUG_STATS_INTERVAL{ 250 };
+
+	///----------------------------------------------------------------------------------------------------
+	/// OwnerCost_t Struct
+	/// 	One owner's time over every thread.
+	///----------------------------------------------------------------------------------------------------
+	struct OwnerCost_t
+	{
+		std::string                                              Owner;
+		double                                                   RenderMs       = 0; /* Per frame. */
+		double                                                   MsPerSecond    = 0;
+		double                                                   CpuMsPerSecond = 0;
+		double                                                   MaxMs          = 0; /* Slowest call. */
+		std::array<float, Engine::Diagnostics::PROFILER_BUCKETS> Series{};           /* Milliseconds per second. */
+	};
 
 	///----------------------------------------------------------------------------------------------------
 	/// FormatDuration:
@@ -80,4 +99,16 @@ namespace Raidcore::UI
 	/// 	Renders a bar of aValue starting at aOffset, scaled so aTotal fills the available width.
 	///----------------------------------------------------------------------------------------------------
 	void RenderBar(double aOffset, double aValue, double aTotal, ImU32 aColor);
+
+	///----------------------------------------------------------------------------------------------------
+	/// AddCost:
+	/// 	Adds the self time of aStats to aCost. aFrame is the frame marker, nullptr without one.
+	///----------------------------------------------------------------------------------------------------
+	void AddCost(OwnerCost_t& aCost, const Engine::Diagnostics::MarkerStats_t& aStats, const Engine::Diagnostics::MarkerStats_t* aFrame, double aWindowSeconds);
+
+	///----------------------------------------------------------------------------------------------------
+	/// RenderMarkerDetail:
+	/// 	Renders the calls of aStats over the window and how their times are distributed.
+	///----------------------------------------------------------------------------------------------------
+	void RenderMarkerDetail(const Engine::Diagnostics::MarkerStats_t& aStats, double aWindowSeconds, bool aHasCpuTime);
 }

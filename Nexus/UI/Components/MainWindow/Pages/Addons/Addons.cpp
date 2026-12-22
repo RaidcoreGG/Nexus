@@ -46,7 +46,8 @@ namespace Raidcore::UI
 		const AddonsModals_t& aModals,
 		UI::CLocalization* aLanguage,
 		UI::CRenderMgr*     aRenderMgr,
-		UI::CFontManager*  aFontManager
+		UI::CFontManager*  aFontManager,
+		Engine::Diagnostics::CProfiler* aProfiler
 	)
 		: Page(aPage)
 		, Loader(aLoader)
@@ -57,6 +58,7 @@ namespace Raidcore::UI
 		, Language(aLanguage)
 		, RenderMgr(aRenderMgr)
 		, FontManager(aFontManager)
+		, Profiler(aProfiler)
 	{
 		this->Title     = aPage == EAddonsPage::Library ? Lang::Nav::Library : Lang::Nav::Addons;
 		this->IconGlyph = aPage == EAddonsPage::Library ? ICON_FA_BOX_OPEN : ICON_FA_PUZZLE_PIECE;

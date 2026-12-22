@@ -9,6 +9,8 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -23,6 +25,7 @@
 #include "Host/GW2/Addons/Library/LibNotify.h"
 #include "Engine/Inputs/InputBinds/IbNotify.h"
 #include "Engine/Loader/LdrNotify.h"
+#include "Engine/Diagnostics/Profiler.h"
 #include "UI/Services/Alerts/AlertNotify.h"
 #include "UI/Services/Localization/LoclNotify.h"
 #include "AddonListing.h"
@@ -140,7 +143,8 @@ namespace Raidcore::UI
 			const AddonsModals_t& aModals,
 			UI::CLocalization* aLanguage,
 			UI::CRenderMgr*     aRenderMgr,
-			UI::CFontManager*  aFontManager
+			UI::CFontManager*  aFontManager,
+			Engine::Diagnostics::CProfiler* aProfiler
 		);
 		~CAddonsPage();
 
@@ -170,6 +174,7 @@ namespace Raidcore::UI
 		UI::CLocalization*          Language       = nullptr;
 		UI::CRenderMgr*              RenderMgr = nullptr;
 		UI::CFontManager*           FontManager    = nullptr;
+		Engine::Diagnostics::CProfiler* Profiler   = nullptr;
 
 		std::string                 SearchBuffer = std::string(400, '\0');
 		ImVec2                      FilterBarSize  = ImVec2(0, 1); /* Height measured each frame; 0 would fill the page. */
@@ -202,6 +207,14 @@ namespace Raidcore::UI
 		/* By value: state notifies come from addon threads. */
 		std::string                 ContentID;
 		uint32_t                    ContentSig = 0;
+
+		/* The markers of one addon for the profiler tab. */
+		std::vector<Engine::Diagnostics::MarkerStats_t> ProfilerStats;
+		std::unique_ptr<Engine::Diagnostics::MarkerStats_t> ProfilerFrame; /* The game frame, nullptr before the first one. */
+		std::chrono::steady_clock::time_point ProfilerTime{};
+		std::string                 ProfilerFile; /* File name of the addon ProfilerStats belongs to. */
+		std::string                 ProfilerSelectedPath;
+		uint32_t                    ProfilerSelectedThread = 0;
 
 		/* The "Check for Updates" run of all addons. Finished by addon threads. */
 		std::mutex                       UpdateCheckMutex;
@@ -246,7 +259,8 @@ namespace Raidcore::UI
 		///----------------------------------------------------------------------------------------------------
 		/// RenderDetails:
 		/// 	Renders the page of the selected installed addon: header with actions, badges and links, then
-		/// 	tabs for general info and management, the addon's own settings and its keybinds.
+		/// 	tabs for general info and management, the addon's own settings, its keybinds and, while
+		/// 	profiling, its times.
 		///----------------------------------------------------------------------------------------------------
 		void RenderDetails();
 
@@ -280,6 +294,18 @@ namespace Raidcore::UI
 		/// 	(update mode, pre-releases, disable until update, uninstall).
 		///----------------------------------------------------------------------------------------------------
 		void RenderGeneralTab(AddonListing_t& aListing);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RenderProfilerTab:
+		/// 	Renders the time of the addon and of each of its markers. Developer tool, not translated.
+		///----------------------------------------------------------------------------------------------------
+		void RenderProfilerTab(GW2::CAddon* aAddon);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RefreshProfiler:
+		/// 	Takes new statistics of the markers of aFile at a readable rate.
+		///----------------------------------------------------------------------------------------------------
+		void RefreshProfiler(const std::string& aFile);
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderLibraryFilters:
