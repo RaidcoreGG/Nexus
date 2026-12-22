@@ -46,16 +46,6 @@ namespace Raidcore::UI
 			AddonListing_t addonlisting{};
 			addonlisting.Addon = dynamic_cast<GW2::CAddon*>(addon);
 
-			for (UI::GUI_RENDER renderCb : this->RenderMgr->GetRenderCallbacks(ERenderType::OptionsRender))
-			{
-				Engine::IAddon* owner = loader->GetOwner(renderCb);
-				if (addon == owner)
-				{
-					addonlisting.OptionsRender = renderCb;
-					break;
-				}
-			}
-
 			this->Addons.push_back(addonlisting);
 
 			if (this->HasContent && this->ContentID == addonlisting.GetUniqueID())

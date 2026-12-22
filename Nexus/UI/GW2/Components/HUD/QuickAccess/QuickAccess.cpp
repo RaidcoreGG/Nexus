@@ -8,6 +8,9 @@
 
 #include "QuickAccess.h"
 
+#include <algorithm>
+#include <utility>
+
 #include "imgui/ImAnimate/ImAnimate.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "imgui/imgui_internal.h"
@@ -283,6 +286,18 @@ namespace Raidcore::UI
 
 			shortcut->SetSuppression(isSuppressed);
 
+			auto notifIt = this->OrphanedNotifications.find(aIdentifier);
+
+			if (notifIt != this->OrphanedNotifications.end())
+			{
+				for (const std::string& key : notifIt->second)
+				{
+					shortcut->PushNotifcationSafe(key);
+				}
+
+				this->OrphanedNotifications.erase(notifIt);
+			}
+
 			this->Registry.emplace(aIdentifier, shortcut);
 		}
 
@@ -301,7 +316,7 @@ namespace Raidcore::UI
 
 		if (it != this->Registry.end())
 		{
-			for (auto& [identifier, ctxitem] : it->second->GetContextMenuItems())
+			for (auto& [identifier, ctxitem] : it->second->TakeContextMenuItems())
 			{
 				auto orphanIt = this->OrphanedCallbacks.find(identifier);
 
@@ -309,6 +324,13 @@ namespace Raidcore::UI
 				{
 					this->OrphanedCallbacks.emplace(identifier, ctxitem);
 				}
+			}
+
+			std::vector<std::string> notifications = it->second->TakeNotificationKeys();
+
+			if (!notifications.empty())
+			{
+				this->OrphanedNotifications.emplace(aIdentifier, std::move(notifications));
 			}
 
 			delete it->second;
@@ -345,6 +367,15 @@ namespace Raidcore::UI
 		if (it != this->Registry.end())
 		{
 			it->second->PopNotifcationSafe(aNotificationKey);
+			return;
+		}
+
+		auto orphanIt = this->OrphanedNotifications.find(aIdentifier);
+
+		if (orphanIt != this->OrphanedNotifications.end())
+		{
+			std::vector<std::string>& keys = orphanIt->second;
+			keys.erase(std::remove(keys.begin(), keys.end(), aNotificationKey), keys.end());
 		}
 	}
 
@@ -410,16 +441,19 @@ namespace Raidcore::UI
 		this->IsStale = true;
 	}
 
-	std::map<std::string, CShortcutIcon*> CQuickAccess::GetRegistry() const
+	std::vector<std::string> CQuickAccess::GetShortcutIdentifiers() const
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
-		return this->Registry;
-	}
 
-	std::map<std::string, ContextItem_t> CQuickAccess::GetOrphanage() const
-	{
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-		return this->OrphanedCallbacks;
+		std::vector<std::string> identifiers;
+		identifiers.reserve(this->Registry.size());
+
+		for (const auto& [identifier, shortcut] : this->Registry)
+		{
+			identifiers.push_back(identifier);
+		}
+
+		return identifiers;
 	}
 
 	uint32_t CQuickAccess::CleanupRefs(void* aStartAddress, void* aEndAddress)

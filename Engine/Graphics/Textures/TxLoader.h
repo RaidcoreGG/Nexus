@@ -145,12 +145,6 @@ namespace Raidcore::Engine::Graphics
 		void Load(const char* aIdentifier, std::span<const uint8_t> aData, TEXTURES_RECEIVECALLBACK aCallback, bool aIsShadowing = false);
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetRegistry:
-		/// 	Returns a copy of the registry.
-		///----------------------------------------------------------------------------------------------------
-		std::map<std::string, Texture_t*> GetRegistry() const;
-
-		///----------------------------------------------------------------------------------------------------
 		/// GetQueuedTextures:
 		/// 	Returns a copy of all currently queued textures.
 		///----------------------------------------------------------------------------------------------------

@@ -206,11 +206,13 @@ namespace Raidcore::UI
 		/* Only tabs with content. Settings and binds exist only while the addon is loaded. */
 		if (addon->IsLoaded())
 		{
+			UI::GUI_RENDER optionsRender = this->FindOptionsRender(addon);
+
 			/* Not inside the addon's id, the ids of its own options must stay as they are. */
-			if (this->AddonData.OptionsRender && ImGui::BeginIconTabItem(ICON_FA_SLIDERS, Lang::Library::TabSettings.Text()))
+			if (optionsRender && ImGui::BeginIconTabItem(ICON_FA_SLIDERS, Lang::Library::TabSettings.Text()))
 			{
-				PROFILE_SCOPE("Render/OptionsRender/" + Raidcore::Engine::Diagnostics::GetModuleName(this->AddonData.OptionsRender));
-				GuardRender("OptionsRender callback", this->AddonData.OptionsRender, CH_ADDON);
+				PROFILE_SCOPE("Render/OptionsRender/" + Raidcore::Engine::Diagnostics::GetModuleName(optionsRender));
+				GuardRender("OptionsRender callback", optionsRender, CH_ADDON);
 				ImGui::EndTabItem();
 			}
 

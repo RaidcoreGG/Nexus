@@ -9,6 +9,7 @@
 #include "QaShortcut.h"
 
 #include <assert.h>
+#include <utility>
 
 #include "imgui/imgui.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
@@ -249,16 +250,16 @@ namespace Raidcore::UI
 		this->IsSuppressed = aSuppress;
 	}
 
-	std::vector<std::string> CShortcutIcon::GetNotificationKeys() const
+	std::map<std::string, ContextItem_t> CShortcutIcon::TakeContextMenuItems()
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
-		return this->Notifications;
+		return std::exchange(this->ContextItems, {});
 	}
 
-	std::map<std::string, ContextItem_t> CShortcutIcon::GetContextMenuItems() const
+	std::vector<std::string> CShortcutIcon::TakeNotificationKeys()
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
-		return this->ContextItems;
+		return std::exchange(this->Notifications, {});
 	}
 
 	uint32_t CShortcutIcon::CleanupRefs(void* aStartAddress, void* aEndAddress)

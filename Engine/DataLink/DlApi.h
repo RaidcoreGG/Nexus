@@ -50,14 +50,8 @@ namespace Raidcore::Engine
 			bool        aIsPublic       = false
 		);
 
-		///----------------------------------------------------------------------------------------------------
-		/// GetRegistry:
-		/// 	Returns a copy of the registry.
-		///----------------------------------------------------------------------------------------------------
-		std::unordered_map<std::string, LinkedResource_t> GetRegistry() const;
-
 		private:
-		mutable std::mutex                                Mutex;
+		std::mutex                                        Mutex;
 		std::unordered_map<std::string, LinkedResource_t> Registry;
 	};
 }

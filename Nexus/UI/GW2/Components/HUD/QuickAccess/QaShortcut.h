@@ -120,16 +120,16 @@ namespace Raidcore::UI
 		void SetSuppression(bool aSuppress);
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetNotificationKeys:
-		/// 	Returns a copy of the notification keys.
+		/// TakeContextMenuItems:
+		/// 	Moves the context menu items out, leaving none.
 		///----------------------------------------------------------------------------------------------------
-		std::vector<std::string> GetNotificationKeys() const;
+		std::map<std::string, ContextItem_t> TakeContextMenuItems();
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetContextMenuItems:
-		/// 	Returns a copy of the context menu items.
+		/// TakeNotificationKeys:
+		/// 	Moves the notification keys out, leaving none.
 		///----------------------------------------------------------------------------------------------------
-		std::map<std::string, ContextItem_t> GetContextMenuItems() const;
+		std::vector<std::string> TakeNotificationKeys();
 
 		///----------------------------------------------------------------------------------------------------
 		/// CleanupRefs:

@@ -30,6 +30,7 @@
 #include "UI/Components/Modals/InstallConfirmationModal.h"
 #include "UI/Controls/CtlModal.h"
 #include "UI/Controls/CtlPage.h"
+#include "UI/Services/Render/RenderMgr.h"
 
 namespace Raidcore::UI
 {
@@ -328,6 +329,13 @@ namespace Raidcore::UI
 		void OnUninstallResult(UI::EModalResult aResult);
 
 		void RenderInputBindsTable(const std::unordered_map<std::string, UI::InputBindPacked_t>& aInputBinds);
+
+		///----------------------------------------------------------------------------------------------------
+		/// FindOptionsRender:
+		/// 	Returns the options callback of the addon. Only during the UI pass, which holds the render
+		/// 	manager lock, so the callback cannot be removed before it is drawn.
+		///----------------------------------------------------------------------------------------------------
+		UI::GUI_RENDER FindOptionsRender(const Engine::IAddon* aAddon) const;
 
 		void PopulateAddons();
 

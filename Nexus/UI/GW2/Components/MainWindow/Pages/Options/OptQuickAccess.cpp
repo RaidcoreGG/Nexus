@@ -145,7 +145,7 @@ namespace Raidcore::UI
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::BeginCombo("##QASuppressSelector", Lang::Options::QaSelectIconToHide.Text()))
 		{
-			for (auto& [id, shortcut] : qactx->GetRegistry())
+			for (const std::string& id : qactx->GetShortcutIdentifiers())
 			{
 				if (ImGui::Selectable(id.c_str()) && std::find(suppressedIcons.begin(), suppressedIcons.end(), id) == suppressedIcons.end())
 				{

@@ -14,7 +14,6 @@
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "UI/Services/Binds/BindsMgr.h"
-#include "UI/Services/Render/RenderMgr.h"
 #include "Core/Basics/Str.h"
 
 namespace Raidcore::UI
@@ -28,7 +27,6 @@ namespace Raidcore::UI
 		bool                                               IsInstalling;
 
 		std::unordered_map<std::string, UI::InputBindPacked_t> InputBinds;
-		UI::GUI_RENDER                                         OptionsRender;
 
 		/* Unix timestamp: the library's last update if listed, else when the file last changed. 0 if unknown. */
 		long long                                              LastUpdated = 0;

@@ -65,16 +65,10 @@ namespace Raidcore::Engine
 		///----------------------------------------------------------------------------------------------------
 		uint32_t CleanupRefs(void* aStartAddress, void* aEndAddress) override;
 
-		///----------------------------------------------------------------------------------------------------
-		/// GetRegistry:
-		/// 	Returns a copy of the registry.
-		///----------------------------------------------------------------------------------------------------
-		std::unordered_map<std::string, EventData_t> GetRegistry() const;
-
 		private:
 		Engine::CLoader*                                     Loader = nullptr;
 
-		mutable std::recursive_mutex                 Mutex;
+		std::recursive_mutex                         Mutex;
 		std::unordered_map<std::string, EventData_t> Registry;
 	};
 }

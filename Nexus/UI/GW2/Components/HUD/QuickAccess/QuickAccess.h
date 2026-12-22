@@ -120,16 +120,10 @@ namespace Raidcore::UI
 		void RemoveContextItem(const char* aIdentifier);
 
 		///----------------------------------------------------------------------------------------------------
-		/// GetRegistry:
-		/// 	Returns a copy of the registry.
+		/// GetShortcutIdentifiers:
+		/// 	Returns the identifiers of the shortcuts.
 		///----------------------------------------------------------------------------------------------------
-		std::map<std::string, CShortcutIcon*> GetRegistry() const;
-
-		///----------------------------------------------------------------------------------------------------
-		/// GetOrphanage:
-		/// 	Returns a copy of the orphaned callbacks.
-		///----------------------------------------------------------------------------------------------------
-		std::map<std::string, ContextItem_t> GetOrphanage() const;
+		std::vector<std::string> GetShortcutIdentifiers() const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// CleanupRefs:
@@ -167,6 +161,7 @@ namespace Raidcore::UI
 		std::atomic<bool>                     IsStale            { true };
 		std::map<std::string, CShortcutIcon*> Registry           {};
 		std::map<std::string, ContextItem_t>  OrphanedCallbacks  {};
+		std::map<std::string, std::vector<std::string>> OrphanedNotifications{};
 
 		float                                 Opacity            { 0.5f };
 

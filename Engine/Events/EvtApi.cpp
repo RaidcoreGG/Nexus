@@ -170,11 +170,4 @@ namespace Raidcore::Engine
 
 		return refCounter;
 	}
-
-	std::unordered_map<std::string, EventData_t> CEventApi::GetRegistry() const
-	{
-		const std::lock_guard<std::recursive_mutex> lock(this->Mutex);
-
-		return this->Registry;
-	}
 }

@@ -319,13 +319,6 @@ namespace Raidcore::Engine::Graphics
 		});
 	}
 
-	std::map<std::string, Texture_t*> CTextureLoader::GetRegistry() const
-	{
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-
-		return this->Registry;
-	}
-
 	std::map<std::string, QueuedTexture_t> CTextureLoader::GetQueuedTextures() const
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);

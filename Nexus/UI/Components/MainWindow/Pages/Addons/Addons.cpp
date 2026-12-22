@@ -95,15 +95,6 @@ namespace Raidcore::UI
 	void CAddonsPage::OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature)
 	{
 		this->IsStale = true;
-
-		{
-			const std::lock_guard<std::mutex> lock(this->Mutex);
-
-			if (this->HasContent && this->ContentSig == aSignature)
-			{
-				this->AddonData.OptionsRender = nullptr;
-			}
-		}
 	}
 
 	void CAddonsPage::OnAddonCreated(Engine::IAddon* aAddon)
@@ -220,6 +211,19 @@ namespace Raidcore::UI
 		{
 			this->NotifyAlert(EAlertType::Info, Lang::Addons::UpdatedCount, " " + std::to_string(this->UpdateCheckUpdated));
 		}
+	}
+
+	UI::GUI_RENDER CAddonsPage::FindOptionsRender(const Engine::IAddon* aAddon) const
+	{
+		for (UI::GUI_RENDER renderCb : this->RenderMgr->GetRenderCallbacks(ERenderType::OptionsRender))
+		{
+			if (this->Loader->GetOwner(renderCb) == aAddon)
+			{
+				return renderCb;
+			}
+		}
+
+		return nullptr;
 	}
 
 	void CAddonsPage::SetContent(AddonListing_t& aAddonData)
