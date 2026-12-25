@@ -24,6 +24,7 @@
 #include "Host/GW2/Addons/Addon.h"
 #include "Host/GW2/Addons/Config/CfgManager.h"
 #include "Host/GW2/Addons/Library/LibManager.h"
+#include "Host/GW2/ArcDPS/ArcApi.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Localization/LoclApi.h"
 #include "UI/Services/Localization/LoclText.h"
@@ -42,6 +43,7 @@ namespace Raidcore::UI
 		EAddonsPage        aPage,
 		Engine::CLoader*   aLoader,
 		GW2::CLibraryMgr*  aLibrary,
+		GW2::ArcDPS::CArcApi* aArcApi,
 		GW2::CConfigMgr*   aConfigMgr,
 		UI::CBindsMgr*      aBinds,
 		const AddonsModals_t& aModals,
@@ -53,6 +55,7 @@ namespace Raidcore::UI
 		: Page(aPage)
 		, Loader(aLoader)
 		, Library(aLibrary)
+		, ArcApi(aArcApi)
 		, ConfigMgr(aConfigMgr)
 		, Binds(aBinds)
 		, Modals(aModals)
@@ -300,6 +303,12 @@ namespace Raidcore::UI
 			return dep;
 		};
 
+		/* ArcDPS may run without being one of our addons. */
+		auto isInstalled = [&](uint32_t aSignature)
+		{
+			return loader->IsTrackedSafe(aSignature) || (aSignature == GW2::ArcDPS::SIGNATURE && this->ArcApi->IsReady());
+		};
+
 		/* Required dependencies of required dependencies are needed as well. */
 		std::vector<const GW2::LibraryAddon_t*> pending = { &aLibraryDef };
 
@@ -308,11 +317,16 @@ namespace Raidcore::UI
 			const GW2::LibraryAddon_t* current = pending.back();
 			pending.pop_back();
 
+			if (current->Parent != 0 && !isInstalled(current->Parent) && seen.insert(current->Parent).second)
+			{
+				required.push_back(makeDependency(current->Parent));
+			}
+
 			for (const GW2::LibraryDependency_t& dep : current->Dependencies)
 			{
 				if (!dep.IsRequired) { continue; }
 				if (!seen.insert(dep.Signature).second) { continue; }
-				if (loader->IsTrackedSafe(dep.Signature)) { continue; }
+				if (isInstalled(dep.Signature)) { continue; }
 
 				required.push_back(makeDependency(dep.Signature));
 
@@ -328,7 +342,7 @@ namespace Raidcore::UI
 		{
 			if (dep.IsRequired) { continue; }
 			if (!seen.insert(dep.Signature).second) { continue; }
-			if (loader->IsTrackedSafe(dep.Signature)) { continue; }
+			if (isInstalled(dep.Signature)) { continue; }
 
 			InstallDependency_t optionalDep = makeDependency(dep.Signature);
 

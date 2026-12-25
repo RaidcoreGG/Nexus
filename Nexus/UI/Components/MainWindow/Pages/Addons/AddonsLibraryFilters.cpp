@@ -59,7 +59,7 @@ namespace Raidcore::UI
 		return isClicked;
 	}
 
-	void CAddonsPage::RenderLibraryFilters()
+	bool CAddonsPage::RenderLibraryCategories()
 	{
 		bool isChanged = false;
 
@@ -122,6 +122,29 @@ namespace Raidcore::UI
 			ImGui::PopStyleColor();
 		}
 
+		return isChanged;
+	}
+
+	void CAddonsPage::RenderLibraryFilters()
+	{
+		const char* sources[] = { Lang::Nav::Addons.Text(), "ArcDPS" };
+
+		int source = this->IsShowingExtensions ? 1 : 0;
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (Segmented("Source", sources, IM_ARRAYSIZE(sources), &source))
+		{
+			this->IsShowingExtensions = source == 1;
+			this->IsStale = true;
+		}
+
+		ImGui::Spacing();
+
+		/* Extensions have no categories. */
+		if (!this->IsShowingExtensions && this->RenderLibraryCategories())
+		{
+			this->IsStale = true;
+		}
+
 		/* Classifications, like the website: any, hide or only. */
 		SectionHeader(Lang::Library::Classification.Text());
 
@@ -154,11 +177,6 @@ namespace Raidcore::UI
 			}
 
 			ImGui::Spacing();
-		}
-
-		if (isChanged)
-		{
-			this->IsStale = true;
 		}
 	}
 }

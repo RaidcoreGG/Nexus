@@ -30,6 +30,7 @@ namespace Raidcore::Services
 		std::string Error;
 		std::string Content;
 		std::string ETag;
+		long long   LastModified = 0; /* Unix timestamp, 0 if unknown. */
 		//std::unordered_map<std::string, std::string> Headers;
 
 		///----------------------------------------------------------------------------------------------------

@@ -54,7 +54,10 @@ namespace Raidcore::UI
 			}
 		}
 
-		std::vector<GW2::LibraryAddon_t> library = libMgr->GetLibrary();
+		std::vector<GW2::LibraryAddon_t> library    = libMgr->GetLibrary();
+		std::vector<GW2::LibraryAddon_t> extensions = libMgr->GetExtensions(GW2::ArcDPS::SIGNATURE);
+
+		library.insert(library.end(), std::make_move_iterator(extensions.begin()), std::make_move_iterator(extensions.end()));
 
 		this->HasLibrary = !library.empty();
 		this->LibraryEntries.clear();
@@ -91,9 +94,11 @@ namespace Raidcore::UI
 		const EAddonsPage tab = this->Page;
 
 		/* Drop the other page's entries, so the count only sees this page. */
-		std::erase_if(this->Addons, [tab](const AddonListing_t& aListing)
+		std::erase_if(this->Addons, [this, tab](const AddonListing_t& aListing)
 		{
-			return tab == EAddonsPage::Installed ? !aListing.Addon : (aListing.Addon || !aListing.HasLibDef);
+			return tab == EAddonsPage::Installed
+				? !aListing.Addon
+				: (aListing.Addon || !aListing.HasLibDef || aListing.LibraryDef.IsArcDpsExtension() != this->IsShowingExtensions);
 		});
 
 		this->AddonsAmtUnfiltered = static_cast<uint32_t>(this->Addons.size());
@@ -176,7 +181,7 @@ namespace Raidcore::UI
 			}
 			else
 			{
-				if (!this->CategoryExcluded.empty())
+				if (!this->IsShowingExtensions && !this->CategoryExcluded.empty())
 				{
 					matchesFilter = std::any_of(it->LibraryDef.Tags.begin(), it->LibraryDef.Tags.end(), [this](const std::string& aTag)
 					{

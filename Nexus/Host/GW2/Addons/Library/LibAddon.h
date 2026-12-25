@@ -54,6 +54,7 @@ namespace Raidcore::GW2
 		std::string FileName    = "";
 		int64_t     Size        = 0;
 		std::string SHA256      = "";      /* Lowercase hex, empty if unknown. */
+		long long   PublishedAt = 0;       /* Unix timestamp, 0 if unknown. */
 
 		LibraryRelease_t() = default;
 		LibraryRelease_t(const json& aJson);

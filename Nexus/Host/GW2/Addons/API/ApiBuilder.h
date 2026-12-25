@@ -46,11 +46,6 @@ namespace Raidcore::GW2
 	class CGameUi;
 }
 
-namespace Raidcore::GW2::ArcDPS
-{
-	class CArcApi;
-}
-
 namespace Raidcore::UI
 {
 	class CAlerts;
@@ -83,7 +78,6 @@ namespace Raidcore::GW2::API
 			Engine::Input::CRawInputApi*        aRawInputApi,
 			Engine::Graphics::CTextureLoader*   aTextureLoader,
 			GW2::CGameBindsApi*                 aGameBindsApi,
-			GW2::ArcDPS::CArcApi*               aArcApi,
 			UI::CUiContext*                     aUiContext,
 			GW2::CGameUi*                       aGameUi
 		);
@@ -99,7 +93,6 @@ namespace Raidcore::GW2::API
 		Engine::Input::CRawInputApi*        RawInputApi;
 		Engine::Graphics::CTextureLoader*   TextureLoader;
 		GW2::CGameBindsApi*                 GameBindsApi;
-		GW2::ArcDPS::CArcApi*               ArcApi;
 		UI::CUiContext*                     UiContext;
 		UI::CFontManager*                   FontManager;
 		UI::CLocalization*                  Localization;

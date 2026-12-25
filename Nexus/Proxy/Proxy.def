@@ -23,3 +23,10 @@ CreateDXGIFactory1
 CreateDXGIFactory2
 DXGIGetDebugInterface1
 DXGIDeclareAdapterRemovalSupport
+
+; ArcDPS extension
+get_init_addr
+get_release_addr
+
+; ArcDPS Unofficial Extras subscriber
+arcdps_unofficial_extras_subscriber_init

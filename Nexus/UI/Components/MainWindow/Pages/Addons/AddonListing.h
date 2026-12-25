@@ -52,6 +52,12 @@ namespace Raidcore::UI
 			throw "Unreachable code.";
 		}
 
+		/* An extension has no update source of its own, only its library entry. */
+		inline bool CanUpdate() const
+		{
+			return this->Addon && this->Addon->SupportsUpdates() && (this->HasLibDef || !this->Addon->IsArcExtension());
+		}
+
 		inline uint32_t GetSig() const
 		{
 			if (this->Addon)

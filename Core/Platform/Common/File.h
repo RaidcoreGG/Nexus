@@ -88,4 +88,16 @@ namespace Raidcore::Core
 	/// 	False while a download, copy or linker still writes it, or while it is locked (e.g. an antivirus scan).
 	///----------------------------------------------------------------------------------------------------
 	bool CanRead(const std::filesystem::path& aPath);
+
+	///----------------------------------------------------------------------------------------------------
+	/// GetLastWriteTime:
+	/// 	Returns the unix timestamp of the last write to the file, 0 on failure.
+	///----------------------------------------------------------------------------------------------------
+	long long GetLastWriteTime(const std::filesystem::path& aPath);
+
+	///----------------------------------------------------------------------------------------------------
+	/// SetLastWriteTime:
+	/// 	Sets the last write time of the file to the unix timestamp. Works on a DLL that is loaded.
+	///----------------------------------------------------------------------------------------------------
+	bool SetLastWriteTime(const std::filesystem::path& aPath, long long aTimestamp);
 }

@@ -20,6 +20,7 @@
 #include "Engine/Runtime/Paths.h"
 #include "Core/Logging/LogChannel.h"
 #include "Services/Networking/HttpClient.h"
+#include "Host/GW2/Addons/Config/CfgManager.h"
 #include "LibAddon.h"
 #include "LibNotify.h"
 
@@ -38,7 +39,7 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients);
+		CLibraryMgr(Engine::CLoader* aLoader, CConfigMgr* aConfigMgr, const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -95,6 +96,7 @@ namespace Raidcore::GW2
 
 		private:
 		Engine::CLoader*                                        Loader      = nullptr;
+		CConfigMgr*                                             ConfigMgr   = nullptr;
 		const Engine::CPaths*                                   Paths       = nullptr;
 		Engine::CHttpClientPool*                                HttpClients = nullptr;
 

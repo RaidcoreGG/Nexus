@@ -65,6 +65,14 @@ namespace Raidcore::GW2
 		}
 	}
 
+	template<ArcDPS::EReplay Replay>
+	void CEventRouter::OnReplayRequest(void* aEventData)
+	{
+		if (!s_EventRouter) { return; }
+
+		s_EventRouter->NotifyReplayRequest(Replay);
+	}
+
 	CEventRouter::CEventRouter(Engine::CEventApi* aEventApi) : Core::ILogChannel("EventRouter")
 	{
 		assert(aEventApi);
@@ -75,10 +83,20 @@ namespace Raidcore::GW2
 
 		this->EventApi->Subscribe(EV_UE_KB_CH,       CEventRouter::OnUEKeybindChanged);
 		this->EventApi->Subscribe(EV_UE_LANGUAGE_CH, CEventRouter::OnUELanguageChanged);
+
+		this->EventApi->Subscribe(EV_REQUEST_ACCOUNT_NAME,  CEventRouter::OnReplayRequest<ArcDPS::EReplay::AccountName>);
+		this->EventApi->Subscribe(EV_REPLAY_SELF_JOIN,      CEventRouter::OnReplayRequest<ArcDPS::EReplay::Self>);
+		this->EventApi->Subscribe(EV_REPLAY_SQUAD_JOIN,     CEventRouter::OnReplayRequest<ArcDPS::EReplay::Squad>);
+		this->EventApi->Subscribe(EV_REPLAY_TARGET_CHANGED, CEventRouter::OnReplayRequest<ArcDPS::EReplay::Target>);
 	}
 
 	CEventRouter::~CEventRouter()
 	{
+		this->EventApi->Unsubscribe(EV_REPLAY_TARGET_CHANGED, CEventRouter::OnReplayRequest<ArcDPS::EReplay::Target>);
+		this->EventApi->Unsubscribe(EV_REPLAY_SQUAD_JOIN,     CEventRouter::OnReplayRequest<ArcDPS::EReplay::Squad>);
+		this->EventApi->Unsubscribe(EV_REPLAY_SELF_JOIN,      CEventRouter::OnReplayRequest<ArcDPS::EReplay::Self>);
+		this->EventApi->Unsubscribe(EV_REQUEST_ACCOUNT_NAME,  CEventRouter::OnReplayRequest<ArcDPS::EReplay::AccountName>);
+
 		this->EventApi->Unsubscribe(EV_UE_LANGUAGE_CH, CEventRouter::OnUELanguageChanged);
 		this->EventApi->Unsubscribe(EV_UE_KB_CH,       CEventRouter::OnUEKeybindChanged);
 

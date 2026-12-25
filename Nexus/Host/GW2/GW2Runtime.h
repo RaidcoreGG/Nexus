@@ -16,6 +16,7 @@
 #include "Host/GW2/Addons/Config/CfgManager.h"
 #include "Host/GW2/Addons/Library/LibManager.h"
 #include "Host/GW2/ArcDPS/ArcApi.h"
+#include "Host/GW2/ArcDPS/ArcBridge.h"
 #include "Host/GW2/Build/BuildInfo.h"
 #include "Host/GW2/Events/EvtRouter.h"
 #include "Host/GW2/Hooks/HkGameWindow.h"

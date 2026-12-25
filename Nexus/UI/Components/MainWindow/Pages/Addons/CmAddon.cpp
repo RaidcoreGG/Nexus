@@ -43,7 +43,11 @@ namespace Raidcore::UI
 					}
 				}
 
-				if (this->Addon->IsUpdateAvailable())
+				if (!this->CanUpdate)
+				{
+					/* NOP */
+				}
+				else if (this->Addon->IsUpdateAvailable())
 				{
 					if (ImGui::Selectable(Lang::Addons::Update.Text()))
 					{
@@ -74,7 +78,8 @@ namespace Raidcore::UI
 
 	void CAddonContextMenu::SetContent(AddonListing_t& aAddonData)
 	{
-		this->Addon = aAddonData.Addon;
+		this->Addon     = aAddonData.Addon;
+		this->CanUpdate = aAddonData.CanUpdate();
 		this->OpenContextMenu();
 	}
 

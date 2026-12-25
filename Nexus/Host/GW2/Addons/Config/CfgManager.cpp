@@ -31,6 +31,7 @@ namespace Raidcore::GW2
 	constexpr const char* K_DISABLEVERSION = "DisableVersion";
 	constexpr const char* K_LASTGAMEBUILD  = "LastGameBuild";
 	constexpr const char* K_NAME           = "Name";
+	constexpr const char* K_FILENAME       = "FileName";
 
 	CConfigMgr::CConfigMgr(std::filesystem::path aConfigPath, std::vector<uint32_t> aWhitelist) : Core::ILogChannel("Config")
 	{
@@ -79,6 +80,11 @@ namespace Raidcore::GW2
 					{ K_NAME,           cfg->LastName         }
 				};
 
+				if (!cfg->FileName.empty())
+				{
+					cfgJSON[K_FILENAME] = cfg->FileName;
+				}
+
 				cfgPack.push_back(cfgJSON);
 			}
 		}
@@ -116,6 +122,39 @@ namespace Raidcore::GW2
 		this->SaveConfigs();
 
 		return config;
+	}
+
+	Config_t* CConfigMgr::FindByFileName(const std::string& aFileName, uint32_t& aOutSignature)
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		for (auto& [sig, cfg] : this->Configs)
+		{
+			if (!cfg->FileName.empty() && _stricmp(cfg->FileName.c_str(), aFileName.c_str()) == 0)
+			{
+				aOutSignature = sig;
+				return cfg;
+			}
+		}
+
+		return nullptr;
+	}
+
+	void CConfigMgr::SetFileName(uint32_t aSignature, const std::string& aFileName)
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		for (auto& [sig, cfg] : this->Configs)
+		{
+			if (sig == aSignature)
+			{
+				cfg->FileName = aFileName;
+			}
+			else if (_stricmp(cfg->FileName.c_str(), aFileName.c_str()) == 0)
+			{
+				cfg->FileName.clear();
+			}
+		}
 	}
 
 	void CConfigMgr::DeleteConfig(uint32_t aSignature)
@@ -210,6 +249,7 @@ namespace Raidcore::GW2
 				config->DisableVersion   = cfgJSON.value(K_DISABLEVERSION, ""   );
 				config->LastGameBuild    = cfgJSON.value(K_LASTGAMEBUILD,  0    );
 				config->LastName         = cfgJSON.value(K_NAME,           ""   );
+				config->FileName         = cfgJSON.value(K_FILENAME,       ""   );
 
 				/* If -ggaddons sig list, compare against that. */
 				if (this->ReadOnly)

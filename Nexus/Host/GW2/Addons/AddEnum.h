@@ -55,7 +55,8 @@ namespace Raidcore::GW2
 		CheckUpdateScheduled,
 		CheckAndUpdate,
 		Update,
-		UpdateRequested
+		UpdateRequested,
+		ArcUnloaded /* ArcDPS was unloaded, an extension waits for it to load again. */
 	};
 
 	///----------------------------------------------------------------------------------------------------

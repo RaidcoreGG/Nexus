@@ -119,7 +119,7 @@ namespace Raidcore::UI
 		ImGui::BeginGroup();
 		this->RenderPrimaryAction(listing, btnWidth);
 
-		if (addon->SupportsUpdates())
+		if (listing.CanUpdate())
 		{
 			bool isChecking = addon->IsCheckingForUpdates();
 			bool isBusy     = isChecking || addon->GetRunningAction() == GW2::EAddonAction::Update;
@@ -279,7 +279,7 @@ namespace Raidcore::UI
 			ImGui::TextDisabled("%s", addon->GetLocation().filename().string().c_str());
 		}
 		/* Its settings and keybinds tabs only appear once it is loaded. */
-		else if (addon->SupportsLoading() && !addon->IsLoaded() && loadError.empty())
+		else if (addon->HasInterface(GW2::EAddonInterfaces::Nexus) && !addon->IsLoaded() && loadError.empty())
 		{
 			ImGui::TextDisabled("%s", Lang::Addons::LoadToConfigure.Text());
 		}
@@ -325,38 +325,41 @@ namespace Raidcore::UI
 		/* Manage */
 		SectionHeader(Lang::Library::SectionManage.Text());
 
-		const char* updateMode = "(null)";
-
-		switch (config->UpdateMode)
+		if (aListing.CanUpdate())
 		{
-			case GW2::EUpdateMode::Background: { updateMode = Lang::Addons::UpdateModeBackground.Text(); break; }
-			case GW2::EUpdateMode::Notify:     { updateMode = Lang::Addons::UpdateModeNotify.Text();     break; }
-			case GW2::EUpdateMode::Automatic:  { updateMode = Lang::Addons::UpdateModeAutomatic.Text();  break; }
-			default: break;
-		}
+			const char* updateMode = "(null)";
 
-		BeginSetting(Lang::Library::UpdateMode.Text());
-		if (ImGui::BeginCombo("##UpdateModeSelector", updateMode))
-		{
-			static const std::pair<GW2::EUpdateMode, const UI::CText*> s_Modes[] =
+			switch (config->UpdateMode)
 			{
-				{ GW2::EUpdateMode::Background, &Lang::Addons::UpdateModeBackground },
-				{ GW2::EUpdateMode::Notify,     &Lang::Addons::UpdateModeNotify     },
-				{ GW2::EUpdateMode::Automatic,  &Lang::Addons::UpdateModeAutomatic  }
-			};
-
-			for (const auto& [mode, label] : s_Modes)
-			{
-				if (ImGui::Selectable(label->Text(), config->UpdateMode == mode))
-				{
-					config->UpdateMode = mode;
-					cfgmgr->SaveConfigs();
-				}
+				case GW2::EUpdateMode::Background: { updateMode = Lang::Addons::UpdateModeBackground.Text(); break; }
+				case GW2::EUpdateMode::Notify:     { updateMode = Lang::Addons::UpdateModeNotify.Text();     break; }
+				case GW2::EUpdateMode::Automatic:  { updateMode = Lang::Addons::UpdateModeAutomatic.Text();  break; }
+				default: break;
 			}
 
-			ImGui::EndCombo();
+			BeginSetting(Lang::Library::UpdateMode.Text());
+			if (ImGui::BeginCombo("##UpdateModeSelector", updateMode))
+			{
+				static const std::pair<GW2::EUpdateMode, const UI::CText*> s_Modes[] =
+				{
+					{ GW2::EUpdateMode::Background, &Lang::Addons::UpdateModeBackground },
+					{ GW2::EUpdateMode::Notify,     &Lang::Addons::UpdateModeNotify     },
+					{ GW2::EUpdateMode::Automatic,  &Lang::Addons::UpdateModeAutomatic  }
+				};
+
+				for (const auto& [mode, label] : s_Modes)
+				{
+					if (ImGui::Selectable(label->Text(), config->UpdateMode == mode))
+					{
+						config->UpdateMode = mode;
+						cfgmgr->SaveConfigs();
+					}
+				}
+
+				ImGui::EndCombo();
+			}
+			EndSetting();
 		}
-		EndSetting();
 
 		if (addon->SupportsPreReleases())
 		{

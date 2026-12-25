@@ -29,7 +29,6 @@
 #include "Core/Basics/Str.h"
 #include "Core/Logging/LogApi.h"
 #include "Host/GW2/Addons/Addon.h"
-#include "Host/GW2/ArcDPS/ArcApi.h"
 #include "Host/GW2/Inputs/GameBinds/GbApi.h"
 #include "UI/Services/Fonts/FontManager.h"
 #include "UI/Services/Localization/LoclApi.h"
@@ -70,7 +69,6 @@ namespace Raidcore::GW2::API
 		Engine::Input::CRawInputApi*        aRawInputApi,
 		Engine::Graphics::CTextureLoader*   aTextureLoader,
 		GW2::CGameBindsApi*                 aGameBindsApi,
-		GW2::ArcDPS::CArcApi*               aArcApi,
 		UI::CUiContext*                     aUiContext,
 		GW2::CGameUi*                       aGameUi
 	)
@@ -83,7 +81,6 @@ namespace Raidcore::GW2::API
 		, RawInputApi(aRawInputApi)
 		, TextureLoader(aTextureLoader)
 		, GameBindsApi(aGameBindsApi)
-		, ArcApi(aArcApi)
 		, UiContext(aUiContext)
 		, FontManager(aUiContext->GetFontManager())
 		, Localization(aUiContext->GetLocalization())
@@ -121,19 +118,6 @@ namespace Raidcore::GW2::API
 		{
 			assert(s_Api);
 			s_Api->EventApi->Subscribe(aIdentifier, aConsumeEventCallback);
-
-			// FIXME: Dirty hack to detect ArcDPS below. Do this cleaner later.
-			if (s_Api->ArcApi->IsInitialized())
-			{
-				return;
-			}
-
-			if (!(strcmp("EV_ARCDPS_COMBATEVENT_LOCAL_RAW", aIdentifier) == 0 || strcmp("EV_ARCDPS_COMBATEVENT_SQUAD_RAW", aIdentifier) == 0))
-			{
-				return;
-			}
-
-			s_Api->ArcApi->TryDetect();
 		}
 
 		void Unsubscribe(const char* aIdentifier, Engine::EVENT_CONSUME aConsumeEventCallback)

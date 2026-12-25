@@ -58,6 +58,12 @@ namespace Raidcore::Services
 		HttpResponse_t Get(std::string aEndpoint, std::string aParameters = "", int32_t aOverrideCacheLifetime = -1);
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetHeaders:
+		/// 	Fetches the status, ETag and Last-Modified of a remote resource without its content. Never cached.
+		///----------------------------------------------------------------------------------------------------
+		HttpResponse_t GetHeaders(std::string aEndpoint, std::string aParameters = "");
+
+		///----------------------------------------------------------------------------------------------------
 		/// Download:
 		/// 	Downloads a remote resource to disk.
 		///----------------------------------------------------------------------------------------------------
@@ -98,7 +104,8 @@ namespace Raidcore::Services
 
 		///----------------------------------------------------------------------------------------------------
 		/// Perform:
-		/// 	Sends a GET request and streams the body to aOnData, which returns false to abort.
+		/// 	Sends a request and streams the body to aOnData, which returns false to abort.
+		/// 	Without aOnData the body is not read.
 		/// 	Follows redirects, also to other hosts. HTTPS to HTTP redirects are refused.
 		/// 	Sets StatusCode and, on a transport error, Error of aResponse. Returns false on a transport error.
 		/// 	aContentLength is -1 if the response has no Content-Length header.
@@ -109,7 +116,8 @@ namespace Raidcore::Services
 			const std::function<bool(const char*, size_t)>& aOnData,
 			HttpResponse_t&                                  aResponse,
 			int64_t&                                         aContentLength,
-			const std::string&                               aIfNoneMatch = ""
+			const std::string&                               aIfNoneMatch = "",
+			const wchar_t*                                   aMethod      = L"GET"
 		);
 
 		///----------------------------------------------------------------------------------------------------

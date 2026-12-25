@@ -32,9 +32,9 @@ namespace Raidcore::GW2
 			return this->GameBuild;
 		}
 
-		Services::CHttpClient* client = this->HttpClients->Get("http://assetcdn.101.arenanetworks.com", /*disablecache=*/ true);
+		Services::CHttpClient* client = this->HttpClients->Get("https://api.guildwars2.com", /*disablecache=*/ true);
 
-		Services::HttpResponse_t result = client->Get("/latest64/101");
+		Services::HttpResponse_t result = client->Get("/v2/build");
 
 		if (!result.Success())
 		{
@@ -48,8 +48,8 @@ namespace Raidcore::GW2
 
 		try
 		{
-			this->GameBuild = std::stoi(result.Content);
-			Core::LogDebug("GW2 BuildInfo", "%d \n%s", this->GameBuild, result.Content.c_str());
+			this->GameBuild = result.ContentJSON().at("id").get<uint32_t>();
+			Core::LogDebug("GW2 BuildInfo", "%u", this->GameBuild);
 		}
 		catch (...)
 		{

@@ -25,6 +25,11 @@ namespace Raidcore::Engine
 		return this->MD5;
 	}
 
+	HMODULE IAddon::GetModule() const
+	{
+		return this->Module;
+	}
+
 	bool IAddon::IsLoaded() const
 	{
 		switch (this->State)

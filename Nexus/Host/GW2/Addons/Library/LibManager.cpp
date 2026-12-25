@@ -11,6 +11,7 @@
 #include <algorithm>
 
 #include "Core/Platform/Common/Crypt.h"
+#include "Core/Platform/Common/File.h"
 #include "Core/Platform/Common/Path.h"
 #include "Host/GW2/Addons/AddEnum.h"
 #include "Core/Basics/Str.h"
@@ -19,9 +20,10 @@
 
 namespace Raidcore::GW2
 {
-	CLibraryMgr::CLibraryMgr(Engine::CLoader* aLoader, const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients) : Core::ILogChannel("Library")
+	CLibraryMgr::CLibraryMgr(Engine::CLoader* aLoader, CConfigMgr* aConfigMgr, const Engine::CPaths* aPaths, Engine::CHttpClientPool* aHttpClients) : Core::ILogChannel("Library")
 	{
 		this->Loader      = aLoader;
+		this->ConfigMgr   = aConfigMgr;
 		this->Paths       = aPaths;
 		this->HttpClients = aHttpClients;
 	}
@@ -142,7 +144,7 @@ namespace Raidcore::GW2
 				if (this->Loader->IsTrackedSafe(sig)) { continue; }
 
 				auto it = std::find_if(this->Addons.begin(), this->Addons.end(), [sig](const LibraryAddon_t& aAddon) {
-					return aAddon.Signature == sig && !aAddon.IsArcDpsExtension();
+					return aAddon.Signature == sig;
 				});
 
 				if (it == this->Addons.end())
@@ -291,6 +293,27 @@ namespace Raidcore::GW2
 		if (!release.SHA256.empty() && Core::Crypt::ToHex(Core::Crypt::SHA256FromFile(tmpPath)) != release.SHA256)
 		{
 			return discard("SHA-256 does not match the library release.");
+		}
+
+		/* Later checks by date compare against the remote's date, not the time of the download. */
+		long long remoteDate = release.PublishedAt != 0 ? release.PublishedAt : result.LastModified;
+
+		if (remoteDate != 0)
+		{
+			Core::SetLastWriteTime(tmpPath, remoteDate);
+		}
+
+		/* An extension only tells its signature once ArcDPS loads it. Before the move, the loader may see the file right away. */
+		if (aAddon.IsArcDpsExtension())
+		{
+			std::u8string installedName = targetPath.filename().u8string();
+
+			if (Config_t* config = this->ConfigMgr->RegisterConfig(aAddon.Signature))
+			{
+				this->ConfigMgr->SetFileName(aAddon.Signature, std::string(installedName.begin(), installedName.end()));
+				config->LastName = aAddon.Name;
+				this->ConfigMgr->SaveConfigs();
+			}
 		}
 
 		try

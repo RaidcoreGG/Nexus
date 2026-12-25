@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <queue>
 
 #include "AddConst.h"
@@ -28,6 +29,7 @@
 #include "Engine/Loader/Loader.h"
 #include "Engine/Networking/HttpClientPool.h"
 #include "Host/GW2/ArcDPS/ArcExtensionDef.h"
+#include "Host/GW2/ArcDPS/ArcNotify.h"
 #include "Core/Logging/LogChannel.h"
 #include "Services/Async/Clockwork/Clockwork.h"
 
@@ -37,6 +39,13 @@ namespace Raidcore::GW2
 	class CAddonDispatcher;
 	class CBuildInfo;
 	class CMumbleReader;
+	struct LibraryAddon_t;
+	struct LibraryRelease_t;
+
+	namespace ArcDPS
+	{
+		class CArcApi;
+	}
 
 	///----------------------------------------------------------------------------------------------------
 	/// AddonActionQueue_t Struct
@@ -57,7 +66,11 @@ namespace Raidcore::GW2
 	///----------------------------------------------------------------------------------------------------
 	/// CAddon Class
 	///----------------------------------------------------------------------------------------------------
-	class CAddon : public Core::ILogChannel, public virtual Engine::IAddon, public IAddonStateNotifier
+	class CAddon
+		: public Core::ILogChannel
+		, public virtual Engine::IAddon
+		, public IAddonStateNotifier
+		, public ArcDPS::IArcStateNotifyHandler
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
@@ -69,6 +82,7 @@ namespace Raidcore::GW2
 			Engine::CLoader*             aLoader,
 			Engine::CEventApi*           aEventApi,
 			Engine::CHttpClientPool*     aHttpClients,
+			ArcDPS::CArcApi*             aArcApi,
 			CConfigMgr*                  aConfigMgr,
 			CAddonDispatcher*            aDispatcher,
 			CMumbleReader*               aMumbleReader,
@@ -277,6 +291,12 @@ namespace Raidcore::GW2
 		bool SupportsUpdates() const;
 
 		///----------------------------------------------------------------------------------------------------
+		/// IsArcExtension:
+		/// 	Returns true, if the module is only an ArcDPS extension. With a Nexus interface it loads as Nexus addon.
+		///----------------------------------------------------------------------------------------------------
+		bool IsArcExtension() const;
+
+		///----------------------------------------------------------------------------------------------------
 		/// SupportsPreReleases:
 		/// 	Returns the true if the set provider supports pre-releases.
 		///----------------------------------------------------------------------------------------------------
@@ -288,11 +308,18 @@ namespace Raidcore::GW2
 		///----------------------------------------------------------------------------------------------------
 		std::string GetProjectPageURL() const;
 
+		///----------------------------------------------------------------------------------------------------
+		/// OnArcStateNotify:
+		/// 	Loads an extension that waited for ArcDPS, or unloads it with ArcDPS.
+		///----------------------------------------------------------------------------------------------------
+		void OnArcStateNotify(ArcDPS::EArcStateNotify aState) override;
+
 		private:
 		std::filesystem::path            TempDirectory;
 		Engine::CLoader*                 Loader               = nullptr;
 		Engine::CEventApi*               EventApi             = nullptr;
 		Engine::CHttpClientPool*         HttpClients          = nullptr;
+		ArcDPS::CArcApi*         ArcApi               = nullptr;
 		CConfigMgr*              ConfigMgr            = nullptr;
 		CMumbleReader*           MumbleReader         = nullptr;
 		CBuildInfo*              BuildInfo            = nullptr;
@@ -302,11 +329,15 @@ namespace Raidcore::GW2
 		std::atomic<EAddonAction> RunningAction       = EAddonAction::None;
 		std::atomic<bool>         IsUpdateCheckQueued = false;
 		std::atomic<ELoadError>   LoadError           = ELoadError::None;
+		std::atomic<bool>         IsWaitingForArc     = false; /* Loads once ArcDPS is ready. */
 
 		Config_t*                Config               = nullptr;
 
 		AddonDefV1_t*            NexusAddonDefV1      = {};
-		GW2::ArcDPS::ExtensionDef_t*       ArcExtensionDef      = {};
+
+		std::mutex                            ArcExtensionMutex;
+		std::optional<ArcDPS::ExtensionDef_t> ArcExtensionDef; /* Known once loaded, or from the config. */
+
 		/* AlAddonDef_t*            AlAddonDef           = {}; */
 
 		std::shared_ptr<AddonActionQueue_t>       ActionQueue;
@@ -325,6 +356,7 @@ namespace Raidcore::GW2
 		std::string              UpdateRemote;
 		std::string              UpdateRemoteSHA256;  /* Lowercase hex, verified after download if set. */
 		int64_t                  UpdateRemoteSize     = 0;
+		long long                UpdateRemoteDate     = 0;    /* Set if the update was found by its date. */
 
 		///----------------------------------------------------------------------------------------------------
 		/// QueueAction:
@@ -381,6 +413,38 @@ namespace Raidcore::GW2
 		/// 	Unloads the addon.
 		///----------------------------------------------------------------------------------------------------
 		void UnloadInternal();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RestoreArcExtension:
+		/// 	Gets the config and the last known definition of an extension by its file name.
+		///----------------------------------------------------------------------------------------------------
+		void RestoreArcExtension();
+
+		///----------------------------------------------------------------------------------------------------
+		/// ShouldLoadArcExtension:
+		/// 	Returns true, if ArcDPS is ready and the extension should load, or has to be removed from ArcDPS.
+		/// 	Otherwise waits for ArcDPS.
+		///----------------------------------------------------------------------------------------------------
+		bool ShouldLoadArcExtension();
+
+		///----------------------------------------------------------------------------------------------------
+		/// LoadArcExtension:
+		/// 	Passes the module to ArcDPS. Takes ownership of the reference on it.
+		///----------------------------------------------------------------------------------------------------
+		void LoadArcExtension(HMODULE aModule);
+
+		///----------------------------------------------------------------------------------------------------
+		/// UnloadArcExtension:
+		/// 	Removes the extension from ArcDPS and frees the module.
+		///----------------------------------------------------------------------------------------------------
+		void UnloadArcExtension();
+
+		///----------------------------------------------------------------------------------------------------
+		/// RemoveArcExtension:
+		/// 	Removes the extension from ArcDPS and drops the reference on the module.
+		/// 	Returns false, if it is still loaded.
+		///----------------------------------------------------------------------------------------------------
+		bool RemoveArcExtension(HMODULE aModule);
 
 		///----------------------------------------------------------------------------------------------------
 		/// UninstallInternal:
@@ -442,16 +506,36 @@ namespace Raidcore::GW2
 		bool CheckUpdateViaLibrary();
 
 		///----------------------------------------------------------------------------------------------------
-		/// CheckUpdateViaDirect:
-		/// 	Updates via direct download. Returns false, if the MD5 could not be fetched.
+		/// CheckArcExtensionUpdate:
+		/// 	Checks an ArcDPS extension by date against its library entry: the latest release, else the direct link.
+		/// 	Returns false, if it is not listed or the check failed.
 		///----------------------------------------------------------------------------------------------------
-		bool CheckUpdateViaDirect();
+		bool CheckArcExtensionUpdate();
+
+		///----------------------------------------------------------------------------------------------------
+		/// FetchLibraryEntry:
+		/// 	Fetches the library entry of the signature. Returns false, if it is not listed or the request failed.
+		///----------------------------------------------------------------------------------------------------
+		bool FetchLibraryEntry(LibraryAddon_t& aOut);
+
+		///----------------------------------------------------------------------------------------------------
+		/// CompareRemoteDate:
+		/// 	Marks the remote file as available update, if it is newer than the local file.
+		///----------------------------------------------------------------------------------------------------
+		void CompareRemoteDate(const LibraryRelease_t& aRemote);
+
+		///----------------------------------------------------------------------------------------------------
+		/// CheckUpdateViaDirect:
+		/// 	Checks the date of a direct link, or its MD5 file if the server sends no date.
+		/// 	Returns false, if neither could be fetched.
+		///----------------------------------------------------------------------------------------------------
+		bool CheckUpdateViaDirect(const std::string& aURL);
 
 		///----------------------------------------------------------------------------------------------------
 		/// UpdateInternal:
-		/// 	Updates the addon via remote or local.
+		/// 	Updates the addon via remote or local. Returns true if the file was replaced.
 		///----------------------------------------------------------------------------------------------------
-		void UpdateInternal();
+		bool UpdateInternal();
 
 		///----------------------------------------------------------------------------------------------------
 		/// ApplyLocalUpdate:

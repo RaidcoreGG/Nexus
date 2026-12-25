@@ -8,16 +8,31 @@
 
 #pragma once
 
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <mutex>
+#include <vector>
 #include <windows.h>
 
 #include "ArcEnum.h"
+#include "ArcEvents.h"
 #include "ArcExtensionDef.h"
+#include "ArcNotify.h"
+#include "Core/Logging/LogChannel.h"
+#include "Engine/Graphics/Renderer/RdrWindowNotify.h"
+#include "Engine/Loader/Loader.h"
 #include "Engine/Runtime/Paths.h"
+#include "Host/GW2/Addons/AddNotify.h"
+
+struct ImVec4;
 
 namespace Raidcore::GW2::ArcDPS
 {
+	/* How long ArcDPS has to find Nexus in the game directory, before Nexus adds itself. */
+	constexpr const std::chrono::seconds BRIDGE_REGISTER_DELAY = std::chrono::seconds(5);
+
 	///----------------------------------------------------------------------------------------------------
 	/// UiFlags_t Struct
 	///----------------------------------------------------------------------------------------------------
@@ -41,11 +56,27 @@ namespace Raidcore::GW2::ArcDPS
 		uint16_t _PAD;
 	};
 
+	///----------------------------------------------------------------------------------------------------
+	/// Colors_t Struct
+	/// 	Color arrays owned by ArcDPS, nullptr if it is not loaded.
+	///----------------------------------------------------------------------------------------------------
+	struct Colors_t
+	{
+		ImVec4* Core;
+		ImVec4* ProfessionBase;
+		ImVec4* ProfessionHighlight;
+		ImVec4* SubgroupBase;
+		ImVec4* SubgroupHighlight;
+	};
+
 	/* e0 */
 	typedef wchar_t*      (*PFN_GETARCDPSINIPATH)();
 
 	/* e3 */
 	typedef void          (*PFN_LOGFILE)         (char* aMessage);
+
+	/* e5 */
+	typedef void          (*PFN_GETCOLORS)       (Colors_t* aOutColors);
 
 	/* e6 */
 	typedef UiFlags_t     (*PFN_GETUIFLAGS)      ();
@@ -56,11 +87,17 @@ namespace Raidcore::GW2::ArcDPS
 	/* e8 */
 	typedef void          (*PFN_LOGWINDOW)       (char* aMessage);
 
+	/* e9 */
+	typedef void          (*PFN_ADDEVENT)        (CombatEvent_t* aEvent, uint32_t aSignature);
+
+	/* e10 */
+	typedef void          (*PFN_ADDCOMBATEVENT)  (CombatEvent_t* aEvent, uint32_t aSignature);
+
 	/* addextension2 */
 	typedef EAddExtResult (*PFN_ADDEXTENSION2)   (HMODULE aModule);
 
-	/*freeextension2 */
-	typedef HMODULE       (*PFN_FREEEXTENSION2)  (uint32_t aSignature);
+	/* removeextension2 */
+	typedef HMODULE       (*PFN_REMOVEEXTENSION2)(uint32_t aSignature);
 
 	typedef void          (*PFN_RECEIVEEXTENSION)(ExtensionDefRaw_t* aExtensionDef);
 
@@ -69,14 +106,19 @@ namespace Raidcore::GW2::ArcDPS
 
 	///----------------------------------------------------------------------------------------------------
 	/// CArcApi Class
+	/// 	Detects ArcDPS, whether the game, another proxy or Nexus loaded it, and calls its exports.
 	///----------------------------------------------------------------------------------------------------
 	class CArcApi
+		: public Core::ILogChannel
+		, public Engine::Graphics::IWindowNotifyHandler
+		, public GW2::IAddonStateNotifyHandler
+		, public IArcStateNotifier
 	{
 		public:
 		///----------------------------------------------------------------------------------------------------
 		/// ctor
 		///----------------------------------------------------------------------------------------------------
-		CArcApi(const Engine::CPaths* aPaths);
+		CArcApi(const Engine::CPaths* aPaths, const Engine::CLoader* aLoader);
 
 		///----------------------------------------------------------------------------------------------------
 		/// dtor
@@ -90,18 +132,10 @@ namespace Raidcore::GW2::ArcDPS
 		bool IsInitialized();
 
 		///----------------------------------------------------------------------------------------------------
-		/// Initialize:
-		/// 	Initializes the ArcDPS API with the provided module.
-		/// 	Throws if module not ArcDPS.
+		/// IsReady:
+		/// 	Returns true, if ArcDPS is loaded and had time to load extensions itself.
 		///----------------------------------------------------------------------------------------------------
-		void Initialize(HMODULE aArcdpsModule);
-
-		///----------------------------------------------------------------------------------------------------
-		/// TryDetect:
-		/// 	Attempts to detect if ArcDPS is loaded in the current process using known paths.
-		/// 	Returns true if ArcDPS is loaded and initializes the API.
-		///----------------------------------------------------------------------------------------------------
-		bool TryDetect();
+		bool IsReady() const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetArcIniPath:
@@ -122,6 +156,12 @@ namespace Raidcore::GW2::ArcDPS
 		void LogToWindow(char* aMessage);
 
 		///----------------------------------------------------------------------------------------------------
+		/// GetColors:
+		/// 	Returns the color arrays ArcDPS uses.
+		///----------------------------------------------------------------------------------------------------
+		ArcDPS::Colors_t GetColors();
+
+		///----------------------------------------------------------------------------------------------------
 		/// GetUIFlags:
 		/// 	Returns ArcDPS' current UI settings.
 		///----------------------------------------------------------------------------------------------------
@@ -134,28 +174,55 @@ namespace Raidcore::GW2::ArcDPS
 		ArcDPS::Modifiers_t GetModifiers();
 
 		///----------------------------------------------------------------------------------------------------
+		/// AddEvent:
+		/// 	Adds an event of the extension with the signature to ArcDPS' event processing.
+		///----------------------------------------------------------------------------------------------------
+		void AddEvent(ArcDPS::CombatEvent_t* aEvent, uint32_t aSignature);
+
+		///----------------------------------------------------------------------------------------------------
+		/// AddCombatEvent:
+		/// 	Same as AddEvent, but the skill of the event is added to the skill table of the log.
+		///----------------------------------------------------------------------------------------------------
+		void AddCombatEvent(ArcDPS::CombatEvent_t* aEvent, uint32_t aSignature);
+
+		///----------------------------------------------------------------------------------------------------
 		/// AddExtension:
-		/// 	Adds an extension to ArcDPS.
+		/// 	Adds an extension to ArcDPS. Success, if ArcDPS already loaded the same module.
+		/// 	Fills aOutExtension if the extension is loaded, whatever the result. Otherwise its signature is 0.
+		/// 	Runs the init function of the extension.
 		///----------------------------------------------------------------------------------------------------
-		ArcDPS::EAddExtResult AddExtension(HMODULE aModule);
+		ArcDPS::EAddExtResult AddExtension(HMODULE aModule, ArcDPS::ExtensionDef_t& aOutExtension);
 
 		///----------------------------------------------------------------------------------------------------
-		/// FreeExtension:
-		/// 	Adds an extension to ArcDPS.
+		/// RemoveExtension:
+		/// 	Removes an extension from ArcDPS, which drops its reference on the module.
+		/// 	Returns false, if the extension refused and is still loaded.
 		///----------------------------------------------------------------------------------------------------
-		void FreeExtension(uint32_t aSignature);
+		bool RemoveExtension(uint32_t aSignature);
 
 		///----------------------------------------------------------------------------------------------------
-		/// PollExtensions:
-		/// 	Updates the information which extensions are currently loaded.
+		/// GetExtensions:
+		/// 	Returns a copy of the extensions ArcDPS loaded, from any directory. Nexus itself is left out.
 		///----------------------------------------------------------------------------------------------------
-		void PollExtensions();
+		std::vector<ArcDPS::ExtensionDef_t> GetExtensions() const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// ReceiveExtension:
-		/// 	Extension receiver callback function for ListExtensions API call.
+		/// 	Extension receiver callback function for ListExtensions API call, see PollExtensions.
 		///----------------------------------------------------------------------------------------------------
 		void ReceiveExtension(ArcDPS::ExtensionDefRaw_t* aExtensionDef);
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnWindowNotify:
+		/// 	Detects an ArcDPS that was not loaded by Nexus, on the first window.
+		///----------------------------------------------------------------------------------------------------
+		void OnWindowNotify() override;
+
+		///----------------------------------------------------------------------------------------------------
+		/// OnAddonStateNotify:
+		/// 	Initializes when ArcDPS was loaded as a Nexus addon, releases it when it was unloaded.
+		///----------------------------------------------------------------------------------------------------
+		void OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature) override;
 
 		private:
 		struct FuncTable_t
@@ -163,17 +230,62 @@ namespace Raidcore::GW2::ArcDPS
 			ArcDPS::PFN_GETARCDPSINIPATH GetArcIniPath;
 			ArcDPS::PFN_LOGFILE          LogToFile;
 			ArcDPS::PFN_LOGWINDOW        LogToWindow;
+			ArcDPS::PFN_GETCOLORS        GetColors;
 			ArcDPS::PFN_GETUIFLAGS       GetUIFlags;
 			ArcDPS::PFN_GETMODIFIERS     GetModifiers;
+			ArcDPS::PFN_ADDEVENT         AddEvent;
+			ArcDPS::PFN_ADDCOMBATEVENT   AddCombatEvent;
 			ArcDPS::PFN_ADDEXTENSION2    AddExtension;
-			ArcDPS::PFN_FREEEXTENSION2   FreeExtension;
+			ArcDPS::PFN_REMOVEEXTENSION2 RemoveExtension;
 			ArcDPS::PFN_LISTEXTENSION    ListExtensions;
 		};
 
-		const Engine::CPaths* Paths = nullptr;
+		const Engine::CPaths*  Paths  = nullptr;
+		const Engine::CLoader* Loader = nullptr;
 
-		HMODULE     Module    = nullptr;
-		FuncTable_t Functions = {};
+		std::mutex        Mutex;                    /* Module is not released while extensions are added or removed. */
+		HMODULE           Module           = nullptr;
+		FuncTable_t       Functions        = {};
+		bool              IsNexusAddon     = false; /* Module was loaded by the loader.       */
+		bool              IsStartupChecked = false; /* Modules loaded by others were checked. */
+		std::atomic<bool> HasScanned       = false; /* ArcDPS had time to load extensions.    */
+
+		std::vector<ArcDPS::ExtensionDef_t> Polled; /* Filled by ReceiveExtension, guarded by Mutex. */
+
+		mutable std::mutex                  ExtensionsMutex;
+		std::vector<ArcDPS::ExtensionDef_t> Extensions;
+
+		///----------------------------------------------------------------------------------------------------
+		/// DetectExternal:
+		/// 	Checks the paths other loaders load ArcDPS from: game proxy, chainload and Addon Loader.
+		///----------------------------------------------------------------------------------------------------
+		void DetectExternal();
+
+		///----------------------------------------------------------------------------------------------------
+		/// Initialize:
+		/// 	Builds the function table, takes a reference on the module and queues RegisterBridge.
+		/// 	Returns false, if the module is not ArcDPS or misses functions.
+		///----------------------------------------------------------------------------------------------------
+		bool Initialize(HMODULE aArcdpsModule);
+
+		///----------------------------------------------------------------------------------------------------
+		/// RegisterBridge:
+		/// 	Adds Nexus as an extension to ArcDPS, unless ArcDPS found it in the game directory.
+		/// 	Notifies that ArcDPS is ready.
+		///----------------------------------------------------------------------------------------------------
+		void RegisterBridge();
+
+		///----------------------------------------------------------------------------------------------------
+		/// PollExtensions:
+		/// 	Updates which extensions are loaded and returns them. Mutex must be held.
+		///----------------------------------------------------------------------------------------------------
+		std::vector<ArcDPS::ExtensionDef_t> PollExtensions();
+
+		///----------------------------------------------------------------------------------------------------
+		/// Release:
+		/// 	Clears the function table, drops the reference on the module and notifies that ArcDPS is unloaded.
+		///----------------------------------------------------------------------------------------------------
+		void Release();
 
 		///----------------------------------------------------------------------------------------------------
 		/// BuildFunctionTable:

@@ -92,7 +92,8 @@ namespace Raidcore::GW2
 		ReadValue(aJson, "size",         this->Size);
 		ReadValue(aJson, "sha256",       this->SHA256);
 
-		this->SHA256 = Core::Str::ToLower(this->SHA256);
+		this->SHA256      = Core::Str::ToLower(this->SHA256);
+		this->PublishedAt = ReadTimestamp(aJson, "published_at");
 	}
 
 	LibraryAddon_t::LibraryAddon_t(const json& aJson)

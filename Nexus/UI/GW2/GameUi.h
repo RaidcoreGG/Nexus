@@ -31,6 +31,11 @@ namespace Raidcore::GW2
 	class CMouseResetFix;
 	class CUpdater;
 
+	namespace ArcDPS
+	{
+		class CArcApi;
+	}
+
 	///----------------------------------------------------------------------------------------------------
 	/// CGameUi Class
 	/// 	Adds the modals, the HUD and the main window of Guild Wars 2 to the UI context.
@@ -51,6 +56,7 @@ namespace Raidcore::GW2
 			Engine::CLoader*                   aLoader,
 			GW2::CConfigMgr*                   aConfigMgr,
 			GW2::CLibraryMgr*                  aLibrary,
+			GW2::ArcDPS::CArcApi*              aArcApi,
 			GW2::CGameBindsApi*                aGameBindsApi,
 			GW2::CMouseResetFix*               aMouseResetFix,
 			GW2::CUpdater*                     aSelfUpdater,

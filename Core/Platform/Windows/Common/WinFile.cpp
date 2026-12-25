@@ -119,4 +119,37 @@ namespace Raidcore::Core
 		CloseHandle(file);
 		return true;
 	}
+
+	/* A FILETIME counts 100ns steps since 1601. */
+	static constexpr long long FILETIME_PER_SECOND = 10000000LL;
+	static constexpr long long FILETIME_UNIX_EPOCH = 11644473600LL;
+
+	long long GetLastWriteTime(const std::filesystem::path& aPath)
+	{
+		WIN32_FILE_ATTRIBUTE_DATA data{};
+
+		if (!GetFileAttributesExW(aPath.c_str(), GetFileExInfoStandard, &data)) { return 0; }
+
+		ULARGE_INTEGER time{};
+		time.LowPart  = data.ftLastWriteTime.dwLowDateTime;
+		time.HighPart = data.ftLastWriteTime.dwHighDateTime;
+
+		return static_cast<long long>(time.QuadPart) / FILETIME_PER_SECOND - FILETIME_UNIX_EPOCH;
+	}
+
+	bool SetLastWriteTime(const std::filesystem::path& aPath, long long aTimestamp)
+	{
+		HANDLE file = CreateFileW(aPath.c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+		if (file == INVALID_HANDLE_VALUE) { return false; }
+
+		ULARGE_INTEGER time{};
+		time.QuadPart = static_cast<ULONGLONG>((aTimestamp + FILETIME_UNIX_EPOCH) * FILETIME_PER_SECOND);
+
+		FILETIME writeTime{ time.LowPart, time.HighPart };
+		BOOL     isSet = SetFileTime(file, nullptr, nullptr, &writeTime);
+
+		CloseHandle(file);
+		return isSet;
+	}
 }

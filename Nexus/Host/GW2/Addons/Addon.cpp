@@ -8,17 +8,20 @@
 
 #include "Addon.h"
 
+#include <algorithm>
 #include <assert.h>
 #include <chrono>
 #include <format>
 #include <psapi.h>
 #include <regex>
+#include <thread>
 #include <windows.h>
 
 #include "Host/GW2/Addons/AddProvider.h"
 #include "Host/GW2/Addons/API/ApiBuilder.h"
 #include "Host/GW2/Addons/Library/LibAddon.h"
 #include "Host/GW2/Addons/AddonDispatcher.h"
+#include "Host/GW2/ArcDPS/ArcApi.h"
 #include "Host/GW2/Mumble/MblReader.h"
 #include "Engine/Cleanup/RefCleanerContext.h"
 #include "Core/Platform/Common/Path.h"
@@ -47,6 +50,15 @@ namespace Raidcore::GW2
 	static constexpr std::chrono::seconds ADDON_LOAD_RETRY_DELAY    = std::chrono::seconds(1);
 	static constexpr uint32_t             ADDON_LOAD_RETRY_ATTEMPTS = 6;
 
+	/* ArcDPS starts no more callbacks of a removed extension, but does not wait for the running ones. */
+	static constexpr std::chrono::milliseconds ARC_CALLBACK_GRACE = std::chrono::milliseconds(250);
+
+	static std::string GetFileNameUTF8(const std::filesystem::path& aPath)
+	{
+		std::u8string name = aPath.filename().u8string();
+		return std::string(name.begin(), name.end());
+	}
+
 	static bool IsTransientLoadError(DWORD aError)
 	{
 		switch (aError)
@@ -70,6 +82,7 @@ namespace Raidcore::GW2
 		Engine::CLoader*             aLoader,
 		Engine::CEventApi*           aEventApi,
 		Engine::CHttpClientPool*     aHttpClients,
+		ArcDPS::CArcApi*             aArcApi,
 		CConfigMgr*                  aConfigMgr,
 		CAddonDispatcher*            aDispatcher,
 		CMumbleReader*               aMumbleReader,
@@ -83,6 +96,7 @@ namespace Raidcore::GW2
 		this->Loader = aLoader;
 		this->EventApi = aEventApi;
 		this->HttpClients = aHttpClients;
+		this->ArcApi = aArcApi;
 		this->ConfigMgr = aConfigMgr;
 		this->MumbleReader = aMumbleReader;
 		this->BuildInfo = aBuildInfo;
@@ -90,6 +104,9 @@ namespace Raidcore::GW2
 		this->ActionQueue = std::make_shared<AddonActionQueue_t>();
 		this->ActionQueue->Owner = this;
 		this->ActionQueue->Dispatcher = aDispatcher;
+
+		/* Before the first action, else an extension could miss that ArcDPS became ready. */
+		this->INotifyHandler<ArcDPS::IArcStateNotifyHandler>::Attach();
 
 		/* Does the initial enumerate addon interfaces and raises a create event. */
 		this->QueueAction(EAddonAction::Create);
@@ -102,6 +119,7 @@ namespace Raidcore::GW2
 
 	CAddon::~CAddon()
 	{
+		this->INotifyHandler<ArcDPS::IArcStateNotifyHandler>::Detach();
 		this->UpdateSchedule->Cancel();
 
 		/* The loader queued Destroy before the delete. Waits for a worker that is draining, otherwise drains here,
@@ -114,11 +132,6 @@ namespace Raidcore::GW2
 		{
 			delete this->NexusAddonDefV1;
 		}
-
-		if (this->ArcExtensionDef)
-		{
-			delete this->ArcExtensionDef;
-		}
 	}
 
 	uint32_t CAddon::GetSignature()
@@ -127,6 +140,8 @@ namespace Raidcore::GW2
 		{
 			return this->NexusAddonDefV1->Signature;
 		}
+
+		const std::lock_guard<std::mutex> lock(this->ArcExtensionMutex);
 
 		if (this->ArcExtensionDef)
 		{
@@ -291,6 +306,7 @@ namespace Raidcore::GW2
 			{
 				this->LogTrace("CAddon::Create(): %s", this->Location.string().c_str());
 				this->EnumInterfaces();
+				this->RestoreArcExtension();
 				this->CheckUpdate(/*scheduled=*/true);
 				this->NotifyAddonState(EAddonStateNotify::Inspected, this->GetSignature());
 
@@ -320,6 +336,7 @@ namespace Raidcore::GW2
 			}
 			case EAddonAction::Unload:
 			{
+				this->IsWaitingForArc = false;
 				this->CancelLoadRetry();
 				this->LoadRetries = 0;
 				this->UnloadInternal();
@@ -327,6 +344,7 @@ namespace Raidcore::GW2
 			}
 			case EAddonAction::Uninstall:
 			{
+				this->IsWaitingForArc = false;
 				this->CancelLoadRetry();
 				this->LoadRetries = 0;
 				this->UninstallInternal();
@@ -351,8 +369,7 @@ namespace Raidcore::GW2
 
 				if (this->IsUpdateAvailable())
 				{
-					this->UpdateInternal();
-					isUpdated = !this->IsUpdateAvailable();
+					isUpdated = this->UpdateInternal();
 				}
 
 				this->IsUpdateCheckQueued = false;
@@ -361,18 +378,27 @@ namespace Raidcore::GW2
 			}
 			case EAddonAction::Update:
 			{
-				this->UpdateInternal();
+				bool isUpdated = this->UpdateInternal();
 
 				/* UpdateInternal already notified, if it takes effect after restarting. */
-				if (!this->IsUpdateAvailable() && !(this->IsLoaded() && this->IsStateLocked()))
+				if (!this->IsUpdateAvailable() && !(isUpdated && this->IsLoaded() && this->IsStateLocked()))
 				{
-					this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Updated);
+					this->NotifyAddonUpdateChecked(this->GetName(), isUpdated ? EUpdateCheckResult::Updated : EUpdateCheckResult::UpToDate);
 				}
 				break;
 			}
 			case EAddonAction::UpdateRequested:
 			{
 				this->UpdateRequestedInternal();
+				break;
+			}
+			case EAddonAction::ArcUnloaded:
+			{
+				if (this->IsArcExtension() && this->IsLoaded())
+				{
+					this->UnloadInternal();
+					this->LoadInternal();
+				}
 				break;
 			}
 		}
@@ -455,7 +481,9 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		if (!this->HasInterface(EAddonInterfaces::Nexus))
+		bool isArcExtension = this->IsArcExtension();
+
+		if (!this->HasInterface(EAddonInterfaces::Nexus) && !isArcExtension)
 		{
 			this->LogDebug("Cannot load. No Nexus addon interface. (%s)", this->Location.string().c_str());
 
@@ -466,6 +494,8 @@ namespace Raidcore::GW2
 
 			return;
 		}
+
+		if (isArcExtension && !this->ShouldLoadArcExtension()) { return; }
 
 		HMODULE module = LoadLibraryA(this->Location.string().c_str());
 
@@ -489,6 +519,12 @@ namespace Raidcore::GW2
 				this->FailLoad(ELoadError::LibraryFailed);
 			}
 
+			return;
+		}
+
+		if (isArcExtension)
+		{
+			this->LoadArcExtension(module);
 			return;
 		}
 
@@ -682,6 +718,12 @@ namespace Raidcore::GW2
 			return;
 		}
 
+		if (this->IsArcExtension())
+		{
+			this->UnloadArcExtension();
+			return;
+		}
+
 		std::string strUnloadInfo;
 		bool        isUnloaded = true;
 
@@ -756,9 +798,13 @@ namespace Raidcore::GW2
 			return this->NexusAddonDefV1->GetName();
 		}
 
-		if (this->ArcExtensionDef)
 		{
-			return this->ArcExtensionDef->Name;
+			const std::lock_guard<std::mutex> lock(this->ArcExtensionMutex);
+
+			if (this->ArcExtensionDef && !this->ArcExtensionDef->Name.empty())
+			{
+				return this->ArcExtensionDef->Name;
+			}
 		}
 
 		if (!this->Location.empty())
@@ -795,6 +841,8 @@ namespace Raidcore::GW2
 		{
 			return this->NexusAddonDefV1->Version.string();
 		}
+
+		const std::lock_guard<std::mutex> lock(this->ArcExtensionMutex);
 
 		if (this->ArcExtensionDef)
 		{
@@ -900,12 +948,208 @@ namespace Raidcore::GW2
 
 	bool CAddon::SupportsLoading() const
 	{
-		return this->HasInterface(EAddonInterfaces::Nexus);
+		return this->HasInterface(EAddonInterfaces::Nexus) || this->IsArcExtension();
 	}
 
 	bool CAddon::SupportsUpdates() const
 	{
-		return this->HasInterface(EAddonInterfaces::Nexus);
+		return this->HasInterface(EAddonInterfaces::Nexus) || this->IsArcExtension();
+	}
+
+	void CAddon::OnArcStateNotify(ArcDPS::EArcStateNotify aState)
+	{
+		switch (aState)
+		{
+			case ArcDPS::EArcStateNotify::Ready:
+			{
+				if (this->IsWaitingForArc.exchange(false))
+				{
+					this->QueueAction(EAddonAction::Load);
+				}
+				break;
+			}
+			case ArcDPS::EArcStateNotify::Unloaded:
+			{
+				/* Judged by the action, a load may still be running. */
+				this->QueueAction(EAddonAction::ArcUnloaded);
+				break;
+			}
+		}
+	}
+
+	bool CAddon::IsArcExtension() const
+	{
+		return this->HasInterface(EAddonInterfaces::ArcDPS) && !this->HasInterface(EAddonInterfaces::Nexus);
+	}
+
+	void CAddon::RestoreArcExtension()
+	{
+		if (!this->IsArcExtension()) { return; }
+
+		uint32_t signature = 0;
+		Config_t* config = this->ConfigMgr->FindByFileName(GetFileNameUTF8(this->Location), signature);
+
+		if (!config) { return; }
+
+		this->Config = config;
+
+		const std::lock_guard<std::mutex> lock(this->ArcExtensionMutex);
+		this->ArcExtensionDef = ArcDPS::ExtensionDef_t{ .Signature = signature, .Name = config->LastName };
+	}
+
+	bool CAddon::ShouldLoadArcExtension()
+	{
+		/* Set before the check, ArcDPS may become ready in between. The state is kept, so the last load state still applies. */
+		this->IsWaitingForArc = true;
+
+		if (!this->ArcApi->IsReady())
+		{
+			this->LogInfo("Cannot load yet. Waiting for ArcDPS. (%s)", this->Location.string().c_str());
+			return false;
+		}
+
+		this->IsWaitingForArc = false;
+
+		/* A file that was never loaded has to load to tell its signature. */
+		if (!this->Config || this->ShouldLoad()) { return true; }
+
+		/* ArcDPS may have loaded it by itself, LoadArcExtension removes it again. */
+		HMODULE module = nullptr;
+
+		if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, this->Location.c_str(), &module)
+			&& std::ranges::contains(this->ArcApi->GetExtensions(), module, &ArcDPS::ExtensionDef_t::Module))
+		{
+			return true;
+		}
+
+		this->State = Engine::EAddonState::NotLoaded;
+		return false;
+	}
+
+	void CAddon::LoadArcExtension(HMODULE aModule)
+	{
+		ArcDPS::ExtensionDef_t extension{};
+		ArcDPS::EAddExtResult result = this->ArcApi->AddExtension(aModule, extension);
+
+		if (extension.Signature == 0)
+		{
+			FreeLibrary(aModule);
+
+			switch (result)
+			{
+				case ArcDPS::EAddExtResult::NotInitialized:
+				{
+					this->IsWaitingForArc = true;
+					return;
+				}
+				case ArcDPS::EAddExtResult::Duplicate:         { this->FailLoad(ELoadError::Duplicate);           break; }
+				case ArcDPS::EAddExtResult::LoadLibraryFailed: { this->FailLoad(ELoadError::LibraryFailed);       break; }
+				case ArcDPS::EAddExtResult::NoSlotsLeft:
+				case ArcDPS::EAddExtResult::Shutdown:          { this->State = Engine::EAddonState::NotLoaded;    break; }
+				default:                                       { this->FailLoad(ELoadError::MissingRequirements); break; }
+			}
+
+			this->LogWarning("Cannot load. ArcDPS did not accept the extension. Result: %d (%s)", static_cast<int32_t>(result), this->Location.string().c_str());
+			return;
+		}
+
+		{
+			const std::lock_guard<std::mutex> lock(this->ArcExtensionMutex);
+			this->ArcExtensionDef = extension;
+		}
+
+		this->Config = this->ConfigMgr->RegisterConfig(extension.Signature);
+		this->ConfigMgr->SetFileName(extension.Signature, GetFileNameUTF8(this->Location));
+		this->Config->LastName = extension.Name;
+
+		if (!this->ShouldLoad())
+		{
+			if (this->RemoveArcExtension(aModule))
+			{
+				this->State = Engine::EAddonState::NotLoaded;
+				this->ConfigMgr->SaveConfigs();
+				return;
+			}
+		}
+		else
+		{
+			this->Config->DisableVersion.clear();
+		}
+
+		this->Module = aModule;
+
+		MODULEINFO moduleInfo{};
+		GetModuleInformation(GetCurrentProcess(), this->Module, &moduleInfo, sizeof(moduleInfo));
+		this->ModuleSize = moduleInfo.SizeOfImage;
+
+		this->Config->LastGameBuild = this->BuildInfo->GetGameBuild();
+		this->State = Engine::EAddonState::Loaded;
+		this->LoadRetries = 0;
+		this->ConfigMgr->SaveConfigs();
+
+		this->NotifyAddonState(EAddonStateNotify::Loaded, extension.Signature);
+
+		if (result == ArcDPS::EAddExtResult::ImGuiVersionMismatch)
+		{
+			this->LogWarning("ArcDPS disabled the UI of the extension, it is built for a different ImGui version. (%s)", this->Location.string().c_str());
+		}
+
+		this->LogInfo(
+			"Loaded ArcDPS extension: %s\n"
+			"\tSignature: 0x%08X\n"
+			"\tAddress Space: %p - %p\n"
+			"\tBuild: %s",
+			this->Location.string().c_str(),
+			extension.Signature,
+			this->Module,
+			((PBYTE)this->Module) + this->ModuleSize,
+			extension.Build.c_str()
+		);
+	}
+
+	void CAddon::UnloadArcExtension()
+	{
+		uint32_t signature = this->GetSignature();
+
+		/* Still loaded while destroying means shutdown: ArcDPS releases its extensions itself and may already be doing so.
+		 * The module stays mapped. */
+		if (!this->IsDestroying())
+		{
+			if (!this->RemoveArcExtension(this->Module)) { return; }
+
+			this->NotifyAddonState(EAddonStateNotify::Unloaded, signature);
+		}
+
+		this->Module = nullptr;
+		this->ModuleSize = 0;
+		this->State = Engine::EAddonState::NotLoaded;
+
+		this->LogInfo("Unloaded ArcDPS extension: %s\n\tSignature: 0x%08X", this->Location.string().c_str(), signature);
+	}
+
+	bool CAddon::RemoveArcExtension(HMODULE aModule)
+	{
+		if (!this->ArcApi->RemoveExtension(this->GetSignature()))
+		{
+			this->Flags |= EAddonFlags::StateLocked;
+			this->Flags |= EAddonFlags::FileLocked;
+			this->LogWarning("Cannot unload. The extension does not support it. (%s)", this->Location.string().c_str());
+			return false;
+		}
+
+		std::this_thread::sleep_for(ARC_CALLBACK_GRACE);
+		FreeLibrary(aModule);
+
+		/* While it stays mapped, loading the path returns the old module even if the file was replaced. */
+		HMODULE mapped = nullptr;
+
+		if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, this->Location.c_str(), &mapped))
+		{
+			this->Flags |= EAddonFlags::FileLocked;
+			this->LogDebug("Module is still mapped after removing the extension. (%s)", this->Location.string().c_str());
+		}
+
+		return true;
 	}
 
 	void CAddon::InspectInternal()
@@ -920,7 +1164,16 @@ namespace Raidcore::GW2
 			this->LogDebug("File changed while loaded. Reloading. (%s)", this->Location.string().c_str());
 			this->CancelLoadRetry();
 			this->LoadRetries = 0;
+
+			bool wasLocked = this->IsStateLocked();
 			this->UnloadInternal();
+
+			/* An ArcDPS extension only tells that it cannot unload when it is asked to. */
+			if (this->IsLoaded() && !wasLocked && this->IsStateLocked())
+			{
+				this->NotifyAddonUpdatedRestart(this->GetName());
+			}
+
 			this->LoadInternal();
 			return;
 		}
@@ -1254,7 +1507,7 @@ namespace Raidcore::GW2
 		}
 
 		/* If first launch only. */
-		if ((this->NexusAddonDefV1->Flags & EAddonDefFlags::LaunchOnly) == EAddonDefFlags::LaunchOnly)
+		if (this->NexusAddonDefV1 && (this->NexusAddonDefV1->Flags & EAddonDefFlags::LaunchOnly) == EAddonDefFlags::LaunchOnly)
 		{
 			/* First launch means, state wasn't set yet. */
 			if (this->State != Engine::EAddonState::None)
@@ -1419,21 +1672,31 @@ namespace Raidcore::GW2
 			}
 		}
 
-		if (!this->NexusAddonDefV1)
+		bool isArcExtension = this->IsArcExtension();
+
+		/* No config: refused for its definition, or an extension that was never loaded. */
+		if (!this->Config || (isArcExtension ? this->GetSignature() == 0 : !this->NexusAddonDefV1))
 		{
-			this->LogWarning("Canceled update check. No Nexus addon interface. (%s)", this->Location.string().c_str());
+			if (!aIsScheduled)
+			{
+				this->LogWarning("Canceled update check. The addon is not identified. (%s)", this->Location.string().c_str());
+			}
+
 			return false;
 		}
 
 		this->UpdateRemoteSHA256.clear();
 		this->UpdateRemoteSize = 0;
-
-		/* The library is the source of truth for listed addons, the provider and update link are the fallback. */
-		bool isSelfUpdating = this->NexusAddonDefV1->Provider == EUpdateProvider::Self;
+		this->UpdateRemoteDate = 0;
 
 		bool isChecked = false;
 
-		if (!isSelfUpdating && this->CheckUpdateViaLibrary())
+		/* The library is the source of truth for listed addons, the provider and update link are the fallback. */
+		if (isArcExtension)
+		{
+			isChecked = this->CheckArcExtensionUpdate();
+		}
+		else if (this->NexusAddonDefV1->Provider != EUpdateProvider::Self && this->CheckUpdateViaLibrary())
 		{
 			isChecked = true;
 		}
@@ -1453,7 +1716,7 @@ namespace Raidcore::GW2
 				}
 				case EUpdateProvider::Direct:
 				{
-					isChecked = this->CheckUpdateViaDirect();
+					isChecked = this->CheckUpdateViaDirect(this->NexusAddonDefV1->GetUpdateLink());
 					break;
 				}
 				case EUpdateProvider::Self:
@@ -1490,14 +1753,18 @@ namespace Raidcore::GW2
 			return;
 		}
 
-		if (this->ShouldUpdate())
-		{
-			this->UpdateInternal();
-		}
+		bool isUpdated = this->ShouldUpdate() && this->UpdateInternal();
 
 		if (this->IsUpdateAvailable())
 		{
 			this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::Available);
+			return;
+		}
+
+		/* The remote file was newer, but identical. */
+		if (!isUpdated)
+		{
+			this->NotifyAddonUpdateChecked(this->GetName(), EUpdateCheckResult::UpToDate);
 			return;
 		}
 
@@ -1558,6 +1825,7 @@ namespace Raidcore::GW2
 		this->UpdateRemote = url;
 		this->UpdateRemoteSHA256.clear();
 		this->UpdateRemoteSize = 0;
+		this->UpdateRemoteDate = 0;
 		this->Flags |= EAddonFlags::UpdateAvailable;
 
 		this->LogInfo(
@@ -1576,9 +1844,19 @@ namespace Raidcore::GW2
 
 	void CAddon::UpdateBeforeFirstLoad()
 	{
-		if (!this->HasInterface(EAddonInterfaces::Nexus) || !this->NexusAddonDefV1) { return; }
+		HMODULE mapped = nullptr;
 
-		if (!this->NexusAddonDefV1->HasMinimumRequirements()) { return; }
+		if (this->IsArcExtension())
+		{
+			/* ArcDPS may have loaded it by itself. */
+			if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, this->Location.c_str(), &mapped)) { return; }
+		}
+		else
+		{
+			if (!this->HasInterface(EAddonInterfaces::Nexus) || !this->NexusAddonDefV1) { return; }
+
+			if (!this->NexusAddonDefV1->HasMinimumRequirements()) { return; }
+		}
 
 		if (this->IsFileLocked())
 		{
@@ -1588,7 +1866,7 @@ namespace Raidcore::GW2
 
 		if (this->IsDuplicate()) { return; }
 
-		if (!this->Config)
+		if (!this->Config && this->NexusAddonDefV1)
 		{
 			this->Config = this->ConfigMgr->RegisterConfig(this->NexusAddonDefV1->Signature);
 		}
@@ -1606,7 +1884,7 @@ namespace Raidcore::GW2
 		}
 	}
 
-	bool CAddon::CheckUpdateViaLibrary()
+	bool CAddon::FetchLibraryEntry(LibraryAddon_t& aOut)
 	{
 		Services::CHttpClient* client = this->HttpClients->Get("https://api.raidcore.gg");
 
@@ -1626,12 +1904,82 @@ namespace Raidcore::GW2
 			return false;
 		}
 
-		LibraryAddon_t listing(response.ContentJSON());
+		aOut = LibraryAddon_t(response.ContentJSON());
 
-		if (listing.Signature != static_cast<uint32_t>(this->GetSignature()))
+		return aOut.Signature == static_cast<uint32_t>(this->GetSignature());
+	}
+
+	void CAddon::CompareRemoteDate(const LibraryRelease_t& aRemote)
+	{
+		long long localDate = Core::GetLastWriteTime(this->Location);
+
+		bool isNewer = localDate != 0 && aRemote.PublishedAt > localDate;
+
+		if (isNewer && !aRemote.SHA256.empty() && Core::Crypt::ToHex(Core::Crypt::SHA256FromFile(this->Location)) == aRemote.SHA256)
 		{
+			/* Remembers that this file is the remote one. */
+			Core::SetLastWriteTime(this->Location, aRemote.PublishedAt);
+			isNewer = false;
+		}
+
+		if (!isNewer)
+		{
+			this->LogDebug(
+				"No update for \"%s\" by date.\n\tLocal: %lld\n\tRemote: %lld",
+				this->Location.string().c_str(),
+				localDate,
+				aRemote.PublishedAt
+			);
+			return;
+		}
+
+		this->UpdateRemote       = aRemote.DownloadURL;
+		this->UpdateRemoteSHA256 = aRemote.SHA256;
+		this->UpdateRemoteSize   = aRemote.Size;
+		this->UpdateRemoteDate   = aRemote.PublishedAt;
+		this->Flags |= EAddonFlags::UpdateAvailable;
+
+		this->LogInfo(
+			"Update available for \"%s\" by date.\n\tLocal: %lld\n\tRemote: %lld",
+			this->Location.string().c_str(),
+			localDate,
+			aRemote.PublishedAt
+		);
+	}
+
+	bool CAddon::CheckArcExtensionUpdate()
+	{
+		LibraryAddon_t listing{};
+
+		if (!this->FetchLibraryEntry(listing)) { return false; }
+
+		if (!listing.HasRelease)
+		{
+			/* A repository without a listed release has no file to check. */
+			if (Core::Url::GetHost(listing.DownloadURL).empty() || Core::Str::Contains(listing.DownloadURL, "https://github.com"))
+			{
+				return false;
+			}
+
+			return this->CheckUpdateViaDirect(listing.DownloadURL);
+		}
+
+		if (listing.LatestRelease.PublishedAt == 0)
+		{
+			this->LogDebug("Library lists no release date. (%s)", this->Location.string().c_str());
 			return false;
 		}
+
+		/* By date: the versions of extensions follow no common format. */
+		this->CompareRemoteDate(listing.LatestRelease);
+		return true;
+	}
+
+	bool CAddon::CheckUpdateViaLibrary()
+	{
+		LibraryAddon_t listing{};
+
+		if (!this->FetchLibraryEntry(listing)) { return false; }
 
 		if (!listing.HasRelease && !listing.HasPrerelease)
 		{
@@ -1785,24 +2133,36 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	bool CAddon::CheckUpdateViaDirect()
+	bool CAddon::CheckUpdateViaDirect(const std::string& aURL)
 	{
-		assert(!this->NexusAddonDefV1->GetUpdateLink().empty());
+		assert(!aURL.empty());
 
-		Services::CHttpClient* client = this->HttpClients->Get(this->NexusAddonDefV1->GetUpdateLink());
+		Services::CHttpClient* client = this->HttpClients->Get(aURL);
 
-		Services::HttpResponse_t response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5");
+		Services::HttpResponse_t response = client->GetHeaders(Core::Url::GetEndpoint(aURL));
+
+		if (response.Success() && response.LastModified != 0)
+		{
+			LibraryRelease_t remote{};
+			remote.DownloadURL = aURL;
+			remote.PublishedAt = response.LastModified;
+
+			this->CompareRemoteDate(remote);
+			return true;
+		}
+
+		response = client->Get(Core::Url::GetEndpoint(aURL) + ".md5");
 
 		if (!response.Success())
 		{
 			this->LogTrace(
 				"Update check failed: Couldn't get MD5 for \"%s\" from \"%s\".\n\tError: %s\nAttempting with .md5sum.",
 				this->Location.string().c_str(),
-				this->NexusAddonDefV1->GetUpdateLink().c_str(),
+				aURL.c_str(),
 				response.Error.c_str()
 			);
 
-			response = client->Get(Core::Url::GetEndpoint(this->NexusAddonDefV1->GetUpdateLink()) + ".md5sum");
+			response = client->Get(Core::Url::GetEndpoint(aURL) + ".md5sum");
 		}
 
 		if (!response.Success())
@@ -1810,7 +2170,7 @@ namespace Raidcore::GW2
 			this->LogWarning(
 				"Update check failed: Couldn't get MD5 for \"%s\" from \"%s\".\n\tError: %s",
 				this->Location.string().c_str(),
-				this->NexusAddonDefV1->GetUpdateLink().c_str(),
+				aURL.c_str(),
 				response.Error.c_str()
 			);
 
@@ -1842,7 +2202,7 @@ namespace Raidcore::GW2
 
 		if (md5 != this->GetMD5())
 		{
-			this->UpdateRemote = this->NexusAddonDefV1->UpdateLink;
+			this->UpdateRemote = aURL;
 			this->Flags |= EAddonFlags::UpdateAvailable;
 
 			this->LogInfo(
@@ -1864,14 +2224,14 @@ namespace Raidcore::GW2
 		return true;
 	}
 
-	void CAddon::UpdateInternal()
+	bool CAddon::UpdateInternal()
 	{
 		this->LogTrace("CAddon::UpdateInternal(%s)", this->Location.string().c_str());
 
 		if (!this->IsUpdateAvailable())
 		{
 			this->LogDebug("Can't update. No update available. (%s)", this->Location.string().c_str());
-			return;
+			return false;
 		}
 
 		assert(!this->UpdateLocal.empty() || !this->UpdateRemote.empty());
@@ -1881,14 +2241,14 @@ namespace Raidcore::GW2
 		{
 			if (!this->ApplyLocalUpdate())
 			{
-				return;
+				return false;
 			}
 		}
 		else if (!this->UpdateRemote.empty())
 		{
 			if (!this->DownloadUpdate())
 			{
-				return;
+				return false;
 			}
 		}
 
@@ -1905,6 +2265,8 @@ namespace Raidcore::GW2
 		{
 			this->NotifyAddonUpdatedRestart(this->GetName());
 		}
+
+		return true;
 	}
 
 	bool CAddon::ApplyLocalUpdate()
@@ -1986,10 +2348,8 @@ namespace Raidcore::GW2
 			return false;
 		}
 
-		std::string expectedSHA256 = this->UpdateRemoteSHA256;
-		int64_t expectedSize = this->UpdateRemoteSize;
-		this->UpdateRemoteSHA256.clear();
-		this->UpdateRemoteSize = 0;
+		const std::string& expectedSHA256 = this->UpdateRemoteSHA256;
+		const int64_t      expectedSize   = this->UpdateRemoteSize;
 
 		std::error_code ec;
 		uintmax_t actualSize = expectedSize > 0 ? std::filesystem::file_size(tmpDownload, ec) : 0;
@@ -2020,8 +2380,8 @@ namespace Raidcore::GW2
 			return false;
 		}
 
-		/* Nexus did not verify that a self requested update is an addon, or newer. */
-		if (this->NexusAddonDefV1->Provider == EUpdateProvider::Self)
+		/* Neither a self requested update nor a newer date tells that the file is an addon, or different. */
+		if (this->UpdateRemoteDate != 0 || (this->NexusAddonDefV1 && this->NexusAddonDefV1->Provider == EUpdateProvider::Self))
 		{
 			if (Core::Windows::ReadExports(tmpDownload).Architecture != Core::Windows::ARCH_CURRENT)
 			{
@@ -2037,7 +2397,13 @@ namespace Raidcore::GW2
 			/* Compared to the file on disk: a state-locked addon keeps requesting the update it already got. */
 			if (Core::Crypt::MD5FromFile(tmpDownload) == Core::Crypt::MD5FromFile(this->Location))
 			{
-				this->LogDebug("Requested update is already installed. (%s)", this->Location.string().c_str());
+				this->LogDebug("Update is already installed. (%s)", this->Location.string().c_str());
+
+				if (this->UpdateRemoteDate != 0)
+				{
+					Core::SetLastWriteTime(this->Location, this->UpdateRemoteDate);
+				}
+
 				this->UpdateRemote.clear();
 				this->Flags &= ~EAddonFlags::UpdateAvailable;
 				std::filesystem::remove(tmpDownload, ec);
@@ -2045,8 +2411,15 @@ namespace Raidcore::GW2
 			}
 		}
 
+		if (this->UpdateRemoteDate != 0)
+		{
+			Core::SetLastWriteTime(tmpDownload, this->UpdateRemoteDate);
+		}
+
 		this->UpdateLocal = tmpDownload;
 		this->UpdateRemote.clear();
+		this->UpdateRemoteSHA256.clear();
+		this->UpdateRemoteSize = 0;
 
 		if (!this->ApplyLocalUpdate())
 		{

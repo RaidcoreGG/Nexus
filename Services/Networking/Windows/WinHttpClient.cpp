@@ -334,6 +334,41 @@ namespace Raidcore::Services
 		return result;
 	}
 
+	HttpResponse_t CHttpClient::GetHeaders(std::string aEndpoint, std::string aParameters)
+	{
+		std::string query = Core::Url::GetQuery(aEndpoint, aParameters);
+
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		HttpResponse_t result{};
+
+		if (this->IsStopped)
+		{
+			result.Error = HTTP_STOPPED_ERROR;
+			return result;
+		}
+
+		int64_t contentLength = -1;
+
+		result.Time = Core::Time::GetTimestamp();
+		bool success = this->Perform(query, nullptr, result, contentLength, "", L"HEAD");
+
+		/* Some hosts refuse HEAD, e.g. links that are signed for GET only. */
+		if (success && result.StatusCode >= 400 && result.StatusCode != 404)
+		{
+			result = HttpResponse_t{};
+			result.Time = Core::Time::GetTimestamp();
+			success = this->Perform(query, nullptr, result, contentLength);
+		}
+
+		if (success && result.StatusCode >= 400)
+		{
+			result.Error = GetStatusError(result.StatusCode, "");
+		}
+
+		return result;
+	}
+
 	HttpResponse_t CHttpClient::Download(std::filesystem::path aOutPath, std::string aEndpoint, std::string aParameters)
 	{
 		std::string query = Core::Url::GetQuery(aEndpoint, aParameters);
@@ -422,7 +457,8 @@ namespace Raidcore::Services
 		const std::function<bool(const char*, size_t)>& aOnData,
 		HttpResponse_t&                                  aResponse,
 		int64_t&                                         aContentLength,
-		const std::string&                               aIfNoneMatch
+		const std::string&                               aIfNoneMatch,
+		const wchar_t*                                   aMethod
 	)
 	{
 		aContentLength = -1;
@@ -458,7 +494,7 @@ namespace Raidcore::Services
 		{
 			HINTERNET request = ::WinHttpOpenRequest(
 				redirectConnection.Handle ? redirectConnection.Handle : this->Connection,
-				L"GET",
+				aMethod,
 				Core::Str::ToWString(path).c_str(),
 				nullptr,
 				WINHTTP_NO_REFERER,
@@ -645,6 +681,18 @@ namespace Raidcore::Services
 			if (QueryHeader(request, WINHTTP_QUERY_ETAG, etag))
 			{
 				aResponse.ETag = Core::Str::ToString(etag);
+			}
+
+			std::wstring lastModified;
+			if (QueryHeader(request, WINHTTP_QUERY_LAST_MODIFIED, lastModified))
+			{
+				aResponse.LastModified = (std::max)(Core::Time::LastModifiedToTimestamp(Core::Str::ToString(lastModified)), 0LL);
+			}
+
+			if (!aOnData)
+			{
+				release();
+				return true;
 			}
 
 			char buffer[16384];

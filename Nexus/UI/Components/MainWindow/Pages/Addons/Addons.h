@@ -99,6 +99,11 @@ namespace Raidcore::GW2
 {
 	class CConfigMgr;
 	class CLibraryMgr;
+
+	namespace ArcDPS
+	{
+		class CArcApi;
+	}
 }
 
 namespace Raidcore::UI
@@ -138,6 +143,7 @@ namespace Raidcore::UI
 			EAddonsPage        aPage,
 			Engine::CLoader*   aLoader,
 			GW2::CLibraryMgr*  aLibrary,
+			GW2::ArcDPS::CArcApi* aArcApi,
 			GW2::CConfigMgr*   aConfigMgr,
 			UI::CBindsMgr*      aBinds,
 			const AddonsModals_t& aModals,
@@ -168,6 +174,7 @@ namespace Raidcore::UI
 
 		Engine::CLoader*            Loader         = nullptr;
 		GW2::CLibraryMgr*           Library        = nullptr;
+		GW2::ArcDPS::CArcApi*       ArcApi         = nullptr;
 		GW2::CConfigMgr*            ConfigMgr      = nullptr;
 		UI::CBindsMgr*               Binds          = nullptr;
 		AddonsModals_t              Modals         {};
@@ -194,6 +201,7 @@ namespace Raidcore::UI
 		std::vector<GW2::LibraryCategory_t>                     Categories;
 		std::unordered_map<uint32_t, GW2::LibraryAddon_t>       LibraryEntries;
 
+		bool                                                    IsShowingExtensions = false; /* The library lists ArcDPS extensions instead of addons. */
 		std::unordered_set<std::string>                         CategoryExcluded; /* Hidden categories, none means all are shown. */
 		std::unordered_map<std::string, int>                    CategoryCounts; /* Of this page's addons, before filtering. */
 		std::string                                             SelectedID;
@@ -308,9 +316,16 @@ namespace Raidcore::UI
 		void RefreshProfiler(const std::string& aFile);
 
 		///----------------------------------------------------------------------------------------------------
+		/// RenderLibraryCategories:
+		/// 	Renders the category checklist with toggle all and the description of a single shown category.
+		/// 	Returns true if the shown categories changed.
+		///----------------------------------------------------------------------------------------------------
+		bool RenderLibraryCategories();
+
+		///----------------------------------------------------------------------------------------------------
 		/// RenderLibraryFilters:
-		/// 	Renders the filter panel of the library: a category checklist with toggle all, the description
-		/// 	of a single shown category, and any/hide/only per classification.
+		/// 	Renders the filter panel of the library: the switch between addons and ArcDPS extensions, the
+		/// 	categories, and any/hide/only per classification.
 		///----------------------------------------------------------------------------------------------------
 		void RenderLibraryFilters();
 

@@ -124,15 +124,21 @@ namespace Raidcore::GW2
 			return std::make_unique<GW2::CBuildInfo>(aResolver.Get<Engine::CHttpClientPool>());
 		});
 
+		aRegistry->Register<GW2::ArcDPS::CArcBridge>([](Engine::CResolver& aResolver)
+		{
+			return std::make_unique<GW2::ArcDPS::CArcBridge>(aResolver.Get<Engine::CEventApi>());
+		});
+
 		aRegistry->Register<GW2::ArcDPS::CArcApi>([](Engine::CResolver& aResolver)
 		{
-			return std::make_unique<GW2::ArcDPS::CArcApi>(aResolver.Get<Engine::CPaths>());
+			return std::make_unique<GW2::ArcDPS::CArcApi>(aResolver.Get<Engine::CPaths>(), aResolver.Get<Engine::CLoader>());
 		});
 
 		aRegistry->Register<GW2::CLibraryMgr>([](Engine::CResolver& aResolver)
 		{
 			return std::make_unique<GW2::CLibraryMgr>(
 				aResolver.Get<Engine::CLoader>(),
+				aResolver.Get<GW2::CConfigMgr>(),
 				aResolver.Get<Engine::CPaths>(),
 				aResolver.Get<Engine::CHttpClientPool>()
 			);
@@ -215,6 +221,7 @@ namespace Raidcore::GW2
 				aResolver.Get<Engine::CLoader>(),
 				aResolver.Get<GW2::CConfigMgr>(),
 				aResolver.Get<GW2::CLibraryMgr>(),
+				aResolver.Get<GW2::ArcDPS::CArcApi>(),
 				aResolver.Get<GW2::CGameBindsApi>(),
 				aResolver.Get<GW2::CMouseResetFix>(),
 				aResolver.Get<GW2::CUpdater>(),
@@ -244,7 +251,6 @@ namespace Raidcore::GW2
 				aResolver.Get<Engine::Input::CRawInputApi>(),
 				aResolver.Get<Engine::Graphics::CTextureLoader>(),
 				aResolver.Get<GW2::CGameBindsApi>(),
-				aResolver.Get<GW2::ArcDPS::CArcApi>(),
 				aResolver.Get<UI::CUiContext>(),
 				aResolver.Get<GW2::CGameUi>()
 			);
@@ -256,6 +262,7 @@ namespace Raidcore::GW2
 		std::filesystem::path    temp         = this->GetPaths()->GetTempDirectory();
 		Engine::CEventApi*       eventApi     = this->GetRegistry()->Get<Engine::CEventApi>();
 		Engine::CHttpClientPool* httpClients  = this->GetRegistry()->Get<Engine::CHttpClientPool>();
+		GW2::ArcDPS::CArcApi*    arcApi       = this->GetRegistry()->Get<GW2::ArcDPS::CArcApi>();
 		GW2::CConfigMgr*         configMgr    = this->GetRegistry()->Get<GW2::CConfigMgr>();
 		GW2::CAddonDispatcher*   dispatcher   = this->GetRegistry()->Get<GW2::CAddonDispatcher>();
 		GW2::CMumbleReader*      mumbleReader = this->GetRegistry()->Get<GW2::CMumbleReader>();
@@ -263,7 +270,7 @@ namespace Raidcore::GW2
 
 		aLoader->RegisterType(L".dll", [=](std::filesystem::path aLocation) -> Engine::IAddon*
 		{
-			return new GW2::CAddon(aLocation, temp, aLoader, eventApi, httpClients, configMgr, dispatcher, mumbleReader, buildInfo);
+			return new GW2::CAddon(aLocation, temp, aLoader, eventApi, httpClients, arcApi, configMgr, dispatcher, mumbleReader, buildInfo);
 		});
 	}
 

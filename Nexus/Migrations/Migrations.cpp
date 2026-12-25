@@ -30,9 +30,16 @@ namespace Raidcore::Migrations
 		}
 	}
 
+	static void RemoveArcdpsIntegration(const Engine::CPaths* aPaths)
+	{
+		std::error_code ec;
+		std::filesystem::remove(aPaths->GetDataDirectory() / "arcdps_integration64.dll", ec);
+	}
+
 	void Run(const Engine::CPaths* aPaths)
 	{
-		/*        Function               Remove in */
-		MIGRATION(RemoveUnpackedLocales(aPaths), 2027, 3);
+		/*        Function                 Remove in */
+		MIGRATION(RemoveUnpackedLocales(aPaths),   2027, 3);
+		MIGRATION(RemoveArcdpsIntegration(aPaths), 2027, 3);
 	}
 }

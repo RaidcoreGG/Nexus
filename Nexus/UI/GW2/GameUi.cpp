@@ -43,6 +43,7 @@ namespace Raidcore::GW2
 		Engine::CLoader*                   aLoader,
 		GW2::CConfigMgr*                   aConfigMgr,
 		GW2::CLibraryMgr*                  aLibrary,
+		GW2::ArcDPS::CArcApi*              aArcApi,
 		GW2::CGameBindsApi*                aGameBindsApi,
 		GW2::CMouseResetFix*               aMouseResetFix,
 		GW2::CUpdater*                     aSelfUpdater,
@@ -74,8 +75,8 @@ namespace Raidcore::GW2
 		UI::CMainWindow* mainWindow = components->Add<UI::CMainWindow>(aVersion, aInputBindApi, aTextureService, aSelfUpdater, aConfigMgr, fonts, aUiContext->GetBackdrop());
 		this->QuickAccess = components->Add<UI::CQuickAccess>(aDataLink, aInputBindApi, aTextureService, aLoader, aRenderContext, language, mainWindow);
 
-		mainWindow->SetPage(UI::EPage::Addons,  std::make_unique<UI::CAddonsPage>(UI::EAddonsPage::Installed, aLoader, aLibrary, aConfigMgr, aUiContext->GetBinds(), addonsModals, language, aUiContext->GetRenderMgr(), fonts, aProfiler));
-		mainWindow->SetPage(UI::EPage::Library, std::make_unique<UI::CAddonsPage>(UI::EAddonsPage::Library,   aLoader, aLibrary, aConfigMgr, aUiContext->GetBinds(), addonsModals, language, aUiContext->GetRenderMgr(), fonts, aProfiler));
+		mainWindow->SetPage(UI::EPage::Addons,  std::make_unique<UI::CAddonsPage>(UI::EAddonsPage::Installed, aLoader, aLibrary, aArcApi, aConfigMgr, aUiContext->GetBinds(), addonsModals, language, aUiContext->GetRenderMgr(), fonts, aProfiler));
+		mainWindow->SetPage(UI::EPage::Library, std::make_unique<UI::CAddonsPage>(UI::EAddonsPage::Library,   aLoader, aLibrary, aArcApi, aConfigMgr, aUiContext->GetBinds(), addonsModals, language, aUiContext->GetRenderMgr(), fonts, aProfiler));
 		std::unique_ptr<UI::COptionsPage> options = std::make_unique<UI::COptionsPage>(aSelfUpdater, aUiContext, mainWindow, language, aUiContext->GetScaling(), aUiContext->GetInput(), aUiContext->GetEscapeClosingService(), fonts, aUiContext->GetStyle(), exportStyle, importStyle);
 		options->AddSection(std::make_unique<UI::COptGameSection>(aRenderContext, aMouseResetFix, this->QuickAccess));
 		mainWindow->SetPage(UI::EPage::Options, std::move(options));

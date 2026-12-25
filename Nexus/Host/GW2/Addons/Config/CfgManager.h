@@ -47,6 +47,19 @@ namespace Raidcore::GW2
 		Config_t* RegisterConfig(uint32_t aSignature);
 
 		///----------------------------------------------------------------------------------------------------
+		/// FindByFileName:
+		/// 	Returns the config an addon file used last and its signature, or nullptr. For files that do not
+		/// 	tell their signature until they are loaded.
+		///----------------------------------------------------------------------------------------------------
+		Config_t* FindByFileName(const std::string& aFileName, uint32_t& aOutSignature);
+
+		///----------------------------------------------------------------------------------------------------
+		/// SetFileName:
+		/// 	Remembers the file of an addon. Any other addon that used the file name before loses it.
+		///----------------------------------------------------------------------------------------------------
+		void SetFileName(uint32_t aSignature, const std::string& aFileName);
+
+		///----------------------------------------------------------------------------------------------------
 		/// DeleteConfig:
 		/// 	Deletes the config of the given addon signature, also deletes it from disk.
 		///----------------------------------------------------------------------------------------------------

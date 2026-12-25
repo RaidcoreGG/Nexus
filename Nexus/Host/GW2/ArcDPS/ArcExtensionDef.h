@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <string>
+#include <windows.h>
 
 namespace Raidcore::GW2::ArcDPS
 {
@@ -37,8 +38,9 @@ namespace Raidcore::GW2::ArcDPS
 	///----------------------------------------------------------------------------------------------------
 	struct ExtensionDef_t
 	{
-		uint32_t    Signature;
+		uint32_t    Signature = 0;
 		std::string Name;
 		std::string Build;
+		HMODULE     Module    = nullptr; /* nullptr if it cannot be determined. */
 	};
 }

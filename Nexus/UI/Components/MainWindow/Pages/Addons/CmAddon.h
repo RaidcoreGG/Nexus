@@ -56,6 +56,7 @@ namespace Raidcore::UI
 		GW2::CConfigMgr*       ConfigMgr = nullptr;
 		UI::CUninstallConfirmationModal* Uninstall = nullptr;
 		GW2::CAddon*           Addon = nullptr;
+		bool                   CanUpdate = false;
 		UI::ModalResultHandler OnUninstallResult{};
 	};
 }

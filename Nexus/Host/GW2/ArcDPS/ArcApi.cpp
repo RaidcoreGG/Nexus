@@ -8,8 +8,16 @@
 
 #include "ArcApi.h"
 
+#include <algorithm>
+#include <cassert>
+#include <utility>
+
+#include "ArcBridge.h"
 #include "ArcExtensionDef.h"
+#include "Core/Basics/Str.h"
 #include "Core/Platform/Windows/Exe/ExeModule.h"
+#include "Host/GW2/Addons/AddonDispatcher.h"
+#include "Services/Async/Clockwork/Clockwork.h"
 
 namespace Raidcore::GW2::ArcDPS
 {
@@ -23,23 +31,70 @@ namespace Raidcore::GW2::ArcDPS
 		s_ArcApi->ReceiveExtension(aExtensionDef);
 	}
 
-	CArcApi::CArcApi(const Engine::CPaths* aPaths)
+	/* The config is stored as JSON, which has to be UTF-8. Extensions may use the system code page. */
+	static std::string GetText(const char* aText)
 	{
-		this->Paths = aPaths;
+		if (!aText) { return ""; }
+
+		if (*aText && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, aText, -1, nullptr, 0) == 0)
+		{
+			return Core::Str::ConvertMBToUTF8(aText);
+		}
+
+		return aText;
+	}
+
+	/* ArcDPS does not tell the module, but the callbacks are part of it. */
+	static HMODULE GetExtensionModule(const ArcDPS::ExtensionDefRaw_t& aExtensionDef)
+	{
+		for (void* callback : {
+			aExtensionDef.WndProc,
+			aExtensionDef.Combat,
+			aExtensionDef.Render,
+			aExtensionDef.RenderOptionsTab,
+			aExtensionDef.CombatLocal,
+			aExtensionDef.WndProcFiltered,
+			aExtensionDef.RenderOptionsWindow
+		})
+		{
+			HMODULE module = nullptr;
+
+			if (callback && GetModuleHandleExW(
+				GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+				static_cast<LPCWSTR>(callback),
+				&module
+			))
+			{
+				return module;
+			}
+		}
+
+		return nullptr;
+	}
+
+	CArcApi::CArcApi(const Engine::CPaths* aPaths, const Engine::CLoader* aLoader) : Core::ILogChannel("ArcDPS")
+	{
+		assert(aPaths);
+		assert(aLoader);
+
+		this->Paths  = aPaths;
+		this->Loader = aLoader;
 
 		s_ArcApi = this;
+
+		/* The dispatcher starts loading addons, an ArcDPS that is already loaded takes precedence over them. */
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Attach<Engine::NotifyBefore<GW2::CAddonDispatcher>>();
+		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Attach();
 	}
 
 	CArcApi::~CArcApi()
 	{
+		this->INotifyHandler<GW2::IAddonStateNotifyHandler>::Detach();
+		this->INotifyHandler<Engine::Graphics::IWindowNotifyHandler>::Detach();
+
 		s_ArcApi = nullptr;
 
-		this->Functions = {};
-
-		if (this->Module)
-		{
-			FreeLibrary(this->Module);
-		}
+		this->Release();
 	}
 
 	bool CArcApi::IsInitialized()
@@ -47,65 +102,164 @@ namespace Raidcore::GW2::ArcDPS
 		return this->Module != nullptr;
 	}
 
-	void CArcApi::Initialize(HMODULE aArcdpsModule)
+	bool CArcApi::IsReady() const
 	{
-		if (!this->BuildFunctionTable(aArcdpsModule))
-		{
-			throw "Incompatible Module. Missing Functions.";
-		}
-
-		char path[MAX_PATH]{};
-		GetModuleFileNameA(aArcdpsModule, path, sizeof(path));
-
-		this->Module = LoadLibraryA(path);
+		return this->HasScanned;
 	}
 
-	bool CArcApi::TryDetect()
+	void CArcApi::OnWindowNotify()
 	{
+		/* Only once: later windows would race the addon threads. */
+		if (this->IsStartupChecked) { return; }
+
+		this->IsStartupChecked = true;
+		this->DetectExternal();
+	}
+
+	void CArcApi::OnAddonStateNotify(GW2::EAddonStateNotify aState, uint32_t aSignature)
+	{
+		if (aSignature != ArcDPS::SIGNATURE) { return; }
+
+		if (aState == GW2::EAddonStateNotify::Unloaded)
+		{
+			/* Raised before the addon frees its module, our reference would keep it mapped. */
+			if (this->IsNexusAddon)
+			{
+				this->Release();
+			}
+
+			return;
+		}
+
+		if (aState != GW2::EAddonStateNotify::Loaded) { return; }
+
 		if (this->IsInitialized())
 		{
-			return true;
+			this->LogWarning("ArcDPS was loaded as a Nexus addon, but is already loaded from elsewhere.");
+			return;
 		}
 
-		/* Based on whether Nexus is chainload or primary d3d11, return the other to check against it. */
-		char systemDir[MAX_PATH]{};
-		GetSystemDirectoryA(systemDir, MAX_PATH);
+		Engine::IAddon* addon = this->Loader->GetRunning(aSignature);
 
-		std::filesystem::path system    = std::filesystem::path(systemDir) / "d3d11.dll";
-		std::filesystem::path chainload = this->Paths->GetRootDirectory() / "d3d11_chainload.dll";
-		std::filesystem::path d3d11     = system == Core::Windows::GetModulePath(Core::Windows::GetCurrentModule()) ? chainload : system;
+		if (!addon) { return; }
 
-		if (std::filesystem::exists(d3d11))
+		if (!this->Initialize(addon->GetModule()))
 		{
-			HMODULE hModule = GetModuleHandleA(d3d11.string().c_str());
+			this->LogWarning("ArcDPS was loaded as a Nexus addon, but functions are missing. It cannot be used.");
+			return;
+		}
 
-			try
+		this->IsNexusAddon = true;
+		this->LogInfo("Detected ArcDPS as Nexus addon.");
+	}
+
+	void CArcApi::DetectExternal()
+	{
+		struct Candidate_t
+		{
+			std::filesystem::path Path;
+			const char*           Source;
+		};
+
+		const Candidate_t candidates[] =
+		{
+			{ this->Paths->GetRootDirectory()   / "d3d11.dll",                  "game proxy" },
+			{ this->Paths->GetRootDirectory()   / "d3d11_chainload.dll",        "chainload" },
+			{ this->Paths->GetAddonsDirectory() / "arcdps/gw2addon_arcdps.dll", "Addon Loader addon" }
+		};
+
+		for (const Candidate_t& candidate : candidates)
+		{
+			std::filesystem::path path = candidate.Path;
+			path.make_preferred();
+
+			/* Nexus itself may be at one of the paths, it does not have the exports. */
+			HMODULE module = GetModuleHandleW(path.c_str());
+
+			if (module && this->Initialize(module))
 			{
-				if (hModule && this->BuildFunctionTable(hModule))
+				this->LogInfo("Detected ArcDPS as %s.", candidate.Source);
+				return;
+			}
+		}
+	}
+
+	bool CArcApi::Initialize(HMODULE aArcdpsModule)
+	{
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
+		if (!this->BuildFunctionTable(aArcdpsModule)) { return false; }
+
+		if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(aArcdpsModule), &this->Module))
+		{
+			this->Module    = nullptr;
+			this->Functions = {};
+			return false;
+		}
+
+		/* ArcDPS scans the game directory after its startup and warns if Nexus is already registered by then. */
+		Clockwork::Delay(BRIDGE_REGISTER_DELAY, [this](Clockwork::CancellationToken aToken)
+		{
+			this->RegisterBridge();
+		});
+
+		return true;
+	}
+
+	void CArcApi::RegisterBridge()
+	{
+		{
+			const std::lock_guard<std::mutex> lock(this->Mutex);
+
+			if (!this->IsInitialized()) { return; }
+
+			if (CArcBridge::IsRegistered())
+			{
+				this->LogInfo("Loaded by ArcDPS as extension.");
+			}
+			else
+			{
+				ArcDPS::EAddExtResult result = this->Functions.AddExtension(Core::Windows::GetCurrentModule());
+
+				if (CArcBridge::IsRegistered())
 				{
-					/* Increment refcount. */
-					this->Module = LoadLibraryA(d3d11.string().c_str());
-					return true;
+					this->LogInfo("Registered as ArcDPS extension. Result: %d", static_cast<int32_t>(result));
+				}
+				else
+				{
+					this->LogWarning("Could not register as ArcDPS extension, combat events are not raised. Result: %d", static_cast<int32_t>(result));
 				}
 			}
-			catch (...) { /* nop: D3D11 might just simply be something else. */ }
+
+			this->PollExtensions();
+			this->HasScanned = true;
 		}
 
-		std::filesystem::path arc_al = this->Paths->GetAddonsDirectory() / "arcdps/gw2addon_arcdps.dll";
+		this->NotifyArcState(EArcStateNotify::Ready);
+	}
 
-		if (std::filesystem::exists(arc_al))
+	void CArcApi::Release()
+	{
+		HMODULE module = nullptr;
+
 		{
-			HMODULE hModule = GetModuleHandleA(arc_al.string().c_str());
+			const std::lock_guard<std::mutex> lock(this->Mutex);
 
-			if (hModule && this->BuildFunctionTable(hModule))
-			{
-				/* Increment refcount. */
-				this->Module = LoadLibraryA(arc_al.string().c_str());
-				return true;
-			}
+			std::swap(module, this->Module);
+
+			this->Functions    = {};
+			this->IsNexusAddon = false;
+			this->HasScanned   = false;
+
+			const std::lock_guard<std::mutex> extensionsLock(this->ExtensionsMutex);
+			this->Extensions.clear();
 		}
 
-		return false;
+		if (!module) { return; }
+
+		FreeLibrary(module);
+
+		this->NotifyArcState(EArcStateNotify::Unloaded);
 	}
 
 	std::filesystem::path CArcApi::GetArcIniPath()
@@ -130,6 +284,16 @@ namespace Raidcore::GW2::ArcDPS
 		this->Functions.LogToWindow(aMessage);
 	}
 
+	ArcDPS::Colors_t CArcApi::GetColors()
+	{
+		ArcDPS::Colors_t colors{};
+
+		if (!this->IsInitialized()) { return colors; }
+
+		this->Functions.GetColors(&colors);
+		return colors;
+	}
+
 	ArcDPS::UiFlags_t CArcApi::GetUIFlags()
 	{
 		if (!this->IsInitialized()) { return ArcDPS::UiFlags_t(); }
@@ -144,51 +308,132 @@ namespace Raidcore::GW2::ArcDPS
 		return this->Functions.GetModifiers();
 	}
 
-	ArcDPS::EAddExtResult CArcApi::AddExtension(HMODULE aModule)
+	void CArcApi::AddEvent(ArcDPS::CombatEvent_t* aEvent, uint32_t aSignature)
 	{
+		if (!this->IsInitialized()) { return; }
+
+		this->Functions.AddEvent(aEvent, aSignature);
+	}
+
+	void CArcApi::AddCombatEvent(ArcDPS::CombatEvent_t* aEvent, uint32_t aSignature)
+	{
+		if (!this->IsInitialized()) { return; }
+
+		this->Functions.AddCombatEvent(aEvent, aSignature);
+	}
+
+	ArcDPS::EAddExtResult CArcApi::AddExtension(HMODULE aModule, ArcDPS::ExtensionDef_t& aOutExtension)
+	{
+		aOutExtension = {};
+
+		const std::lock_guard<std::mutex> lock(this->Mutex);
+
 		if (!this->IsInitialized()) { return ArcDPS::EAddExtResult::NotInitialized; }
 
-		return this->Functions.AddExtension(aModule);
+		const std::vector<ArcDPS::ExtensionDef_t> before = this->PollExtensions();
+
+		auto known = std::ranges::find(before, aModule, &ArcDPS::ExtensionDef_t::Module);
+
+		if (known != before.end())
+		{
+			aOutExtension = *known;
+			return ArcDPS::EAddExtResult::Success;
+		}
+
+		ArcDPS::EAddExtResult result = this->Functions.AddExtension(aModule);
+
+		const std::vector<ArcDPS::ExtensionDef_t> after = this->PollExtensions();
+
+		auto added = std::ranges::find(after, aModule, &ArcDPS::ExtensionDef_t::Module);
+
+		if (added == after.end())
+		{
+			/* The module is unknown if the extension has no callbacks of its own, but it is the one that is new. */
+			added = std::ranges::find_if(after, [&before](const ArcDPS::ExtensionDef_t& aExtension)
+			{
+				return !std::ranges::contains(before, aExtension.Signature, &ArcDPS::ExtensionDef_t::Signature);
+			});
+		}
+
+		if (added != after.end())
+		{
+			aOutExtension = *added;
+			aOutExtension.Module = aModule;
+		}
+
+		return result;
 	}
 
-	void CArcApi::FreeExtension(uint32_t aSignature)
+	bool CArcApi::RemoveExtension(uint32_t aSignature)
 	{
-		if (!this->IsInitialized()) { return; }
+		const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		this->Functions.FreeExtension(aSignature);
+		if (!this->IsInitialized()) { return true; }
+
+		this->Functions.RemoveExtension(aSignature);
+
+		return !std::ranges::contains(this->PollExtensions(), aSignature, &ArcDPS::ExtensionDef_t::Signature);
 	}
 
-	void CArcApi::PollExtensions()
+	std::vector<ArcDPS::ExtensionDef_t> CArcApi::GetExtensions() const
 	{
-		if (!this->IsInitialized()) { return; }
+		const std::lock_guard<std::mutex> lock(this->ExtensionsMutex);
 
+		return this->Extensions;
+	}
 
+	std::vector<ArcDPS::ExtensionDef_t> CArcApi::PollExtensions()
+	{
+		this->Polled.clear();
 		this->Functions.ListExtensions(s_ReceiveExtension);
+
+		const std::lock_guard<std::mutex> lock(this->ExtensionsMutex);
+
+		for (const ArcDPS::ExtensionDef_t& extension : this->Polled)
+		{
+			if (!std::ranges::contains(this->Extensions, extension.Signature, &ArcDPS::ExtensionDef_t::Signature))
+			{
+				this->LogDebug("Extension loaded: %s %s (0x%08X)", extension.Name.c_str(), extension.Build.c_str(), extension.Signature);
+			}
+		}
+
+		this->Extensions = std::move(this->Polled);
+		this->Polled.clear();
+
+		return this->Extensions;
 	}
 
 	void CArcApi::ReceiveExtension(ArcDPS::ExtensionDefRaw_t* aExtensionDef)
 	{
-		if (!this->IsInitialized()) { return; }
+		if (!aExtensionDef || aExtensionDef->Signature == 0) { return; }
 
-		throw "Not Implemented";
+		/* Nexus itself. */
+		if (aExtensionDef->Signature == BRIDGE_SIGNATURE) { return; }
 
-		/* They need to be added to the loader from here. */
-		/* If they are inside /addons, they are probably already tracked. */
-		/* If they are outside of /addons though, it's nice to track them. */
+		this->Polled.push_back(ArcDPS::ExtensionDef_t
+		{
+			.Signature = aExtensionDef->Signature,
+			.Name      = GetText(aExtensionDef->Name),
+			.Build     = GetText(aExtensionDef->Build),
+			.Module    = GetExtensionModule(*aExtensionDef)
+		});
 	}
 
 	bool CArcApi::BuildFunctionTable(HMODULE aArcdpsModule)
 	{
 		FuncTable_t funcs{};
 
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetArcIniPath,  "e0")             == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.LogToFile,      "e3")             == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.LogToWindow,    "e8")             == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetUIFlags,     "e6")             == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetModifiers,   "e7")             == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.AddExtension,   "addextension2")  == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.FreeExtension,  "freeextension2") == false) { return false; }
-		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.ListExtensions, "listextension")  == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetArcIniPath,   "e0")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.LogToFile,       "e3")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetColors,       "e5")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetUIFlags,      "e6")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.GetModifiers,    "e7")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.LogToWindow,     "e8")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.AddEvent,        "e9")               == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.AddCombatEvent,  "e10")              == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.AddExtension,    "addextension2")    == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.RemoveExtension, "removeextension2") == false) { return false; }
+		if (Core::Windows::FindFunction(aArcdpsModule, &funcs.ListExtensions,  "listextension")    == false) { return false; }
 
 		/* Store the built function table. */
 		this->Functions = funcs;

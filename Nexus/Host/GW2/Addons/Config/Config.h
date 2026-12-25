@@ -27,6 +27,7 @@ namespace Raidcore::GW2
 		std::string DisableVersion   = "";                     /* Disable until update version comparison.             */
 		uint32_t    LastGameBuild    = 0;                      /* The game build when the addon was last loaded.       */
 		std::string LastName         = "";                     /* Last known name, for easier manual editing.          */
+		std::string FileName         = "";                     /* Only for ArcDPS extensions, see FindByFileName.      */
 
 		/* Runtime flag, if an addon was uninstalled, but is state locked. It should not persist, but it cannot be freed yet. */
 		bool        Persist          = true;

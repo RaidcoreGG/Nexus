@@ -23,11 +23,15 @@ namespace Raidcore::GW2::ArcDPS
 		NotInitialized = -1,
 		Success = 0,
 		ExtensionError,
-		ImGuiVersionMismatch,
+		ImGuiVersionMismatch, /* Stays loaded, without its ImGui callbacks. */
 		Obsolete,
 		Duplicate,
 		MissingExports,
 		MissingInit,
-		LoadLibraryFailed
+		LoadLibraryFailed,
+		NoSlotsLeft,
+		MissingRelease,
+		Shutdown,
+		RemovedViaExport
 	};
 }
