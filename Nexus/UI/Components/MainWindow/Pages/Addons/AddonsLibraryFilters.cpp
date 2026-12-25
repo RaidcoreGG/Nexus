@@ -127,20 +127,7 @@ namespace Raidcore::UI
 
 	void CAddonsPage::RenderLibraryFilters()
 	{
-		const char* sources[] = { Lang::Nav::Addons.Text(), "ArcDPS" };
-
-		int source = this->IsShowingExtensions ? 1 : 0;
-		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (Segmented("Source", sources, IM_ARRAYSIZE(sources), &source))
-		{
-			this->IsShowingExtensions = source == 1;
-			this->IsStale = true;
-		}
-
-		ImGui::Spacing();
-
-		/* Extensions have no categories. */
-		if (!this->IsShowingExtensions && this->RenderLibraryCategories())
+		if (this->RenderLibraryCategories())
 		{
 			this->IsStale = true;
 		}

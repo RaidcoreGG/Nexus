@@ -73,6 +73,17 @@ namespace Raidcore::UI
 			return 0;
 		}
 
+		/* Signature of the addon this one extends, 0 if none. */
+		inline uint32_t GetParent() const
+		{
+			if (this->HasLibDef && this->LibraryDef.Parent != 0)
+			{
+				return this->LibraryDef.Parent;
+			}
+
+			return this->Addon && this->Addon->IsArcExtension() ? GW2::ArcDPS::SIGNATURE : 0;
+		}
+
 		inline std::string GetName() const
 		{
 			if (this->Addon)

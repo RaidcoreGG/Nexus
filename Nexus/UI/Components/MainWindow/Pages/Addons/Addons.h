@@ -201,7 +201,6 @@ namespace Raidcore::UI
 		std::vector<GW2::LibraryCategory_t>                     Categories;
 		std::unordered_map<uint32_t, GW2::LibraryAddon_t>       LibraryEntries;
 
-		bool                                                    IsShowingExtensions = false; /* The library lists ArcDPS extensions instead of addons. */
 		std::unordered_set<std::string>                         CategoryExcluded; /* Hidden categories, none means all are shown. */
 		std::unordered_map<std::string, int>                    CategoryCounts; /* Of this page's addons, before filtering. */
 		std::string                                             SelectedID;
@@ -324,10 +323,15 @@ namespace Raidcore::UI
 
 		///----------------------------------------------------------------------------------------------------
 		/// RenderLibraryFilters:
-		/// 	Renders the filter panel of the library: the switch between addons and ArcDPS extensions, the
-		/// 	categories, and any/hide/only per classification.
+		/// 	Renders the filter panel of the library: the categories, and any/hide/only per classification.
 		///----------------------------------------------------------------------------------------------------
 		void RenderLibraryFilters();
+
+		///----------------------------------------------------------------------------------------------------
+		/// GetParentName:
+		/// 	Returns the name of the addon this one extends, empty if it extends none.
+		///----------------------------------------------------------------------------------------------------
+		std::string GetParentName(const AddonListing_t& aAddonData) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetRequiredDependencies:

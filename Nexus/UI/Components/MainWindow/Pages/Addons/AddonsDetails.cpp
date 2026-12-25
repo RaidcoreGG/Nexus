@@ -426,6 +426,16 @@ namespace Raidcore::UI
 			}
 		};
 
+		std::string parent = this->GetParentName(aAddonData);
+
+		if (!parent.empty())
+		{
+			std::string label = FormatText(Lang::Library::BadgeExtends, parent);
+
+			next(ICON_FA_PUZZLE_PIECE, label.c_str());
+			Badge(ICON_FA_PUZZLE_PIECE, label.c_str(), EBadgeStyle::Neutral);
+		}
+
 		if (aAddonData.IsDuplicate)
 		{
 			next(ICON_FA_CLONE, Lang::Addons::BadgeDuplicate.Text());

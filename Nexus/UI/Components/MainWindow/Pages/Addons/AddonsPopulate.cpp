@@ -54,10 +54,7 @@ namespace Raidcore::UI
 			}
 		}
 
-		std::vector<GW2::LibraryAddon_t> library    = libMgr->GetLibrary();
-		std::vector<GW2::LibraryAddon_t> extensions = libMgr->GetExtensions(GW2::ArcDPS::SIGNATURE);
-
-		library.insert(library.end(), std::make_move_iterator(extensions.begin()), std::make_move_iterator(extensions.end()));
+		std::vector<GW2::LibraryAddon_t> library = libMgr->GetLibrary();
 
 		this->HasLibrary = !library.empty();
 		this->LibraryEntries.clear();
@@ -98,7 +95,7 @@ namespace Raidcore::UI
 		{
 			return tab == EAddonsPage::Installed
 				? !aListing.Addon
-				: (aListing.Addon || !aListing.HasLibDef || aListing.LibraryDef.IsArcDpsExtension() != this->IsShowingExtensions);
+				: (aListing.Addon || !aListing.HasLibDef);
 		});
 
 		this->AddonsAmtUnfiltered = static_cast<uint32_t>(this->Addons.size());
@@ -181,7 +178,7 @@ namespace Raidcore::UI
 			}
 			else
 			{
-				if (!this->IsShowingExtensions && !this->CategoryExcluded.empty())
+				if (!this->CategoryExcluded.empty())
 				{
 					matchesFilter = std::any_of(it->LibraryDef.Tags.begin(), it->LibraryDef.Tags.end(), [this](const std::string& aTag)
 					{
@@ -207,9 +204,10 @@ namespace Raidcore::UI
 			else if (!this->SearchTerm.empty() &&
 				!(Core::Str::Contains(Core::Str::ToLower(it->GetName()), this->SearchTerm) ||
 				Core::Str::Contains(Core::Str::ToLower(it->GetDesc()), this->SearchTerm) ||
-				Core::Str::Contains(Core::Str::ToLower(it->GetAuthor()), this->SearchTerm)))
+				Core::Str::Contains(Core::Str::ToLower(it->GetAuthor()), this->SearchTerm) ||
+				Core::Str::Contains(Core::Str::ToLower(this->GetParentName(*it)), this->SearchTerm)))
 			{
-				/* Term matches name or description or author -> Filter */
+				/* Term matches neither name, description, author nor parent -> Filter */
 				it = this->Addons.erase(it);
 			}
 			else

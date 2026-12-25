@@ -190,24 +190,7 @@ namespace Raidcore::GW2
 	{
 		const std::lock_guard<std::mutex> lock(this->Mutex);
 
-		std::vector<LibraryAddon_t> result;
-		std::copy_if(this->Addons.begin(), this->Addons.end(), std::back_inserter(result), [](const LibraryAddon_t& aAddon) {
-			return !aAddon.IsArcDpsExtension();
-		});
-
-		return result;
-	}
-
-	std::vector<LibraryAddon_t> CLibraryMgr::GetExtensions(uint32_t aParentSignature) const
-	{
-		const std::lock_guard<std::mutex> lock(this->Mutex);
-
-		std::vector<LibraryAddon_t> result;
-		std::copy_if(this->Addons.begin(), this->Addons.end(), std::back_inserter(result), [aParentSignature](const LibraryAddon_t& aAddon) {
-			return aAddon.Parent == aParentSignature;
-		});
-
-		return result;
+		return this->Addons;
 	}
 
 	std::vector<LibraryCategory_t> CLibraryMgr::GetCategories() const

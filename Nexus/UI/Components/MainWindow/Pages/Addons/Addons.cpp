@@ -256,6 +256,19 @@ namespace Raidcore::UI
 		this->HasContent = false;
 	}
 
+	std::string CAddonsPage::GetParentName(const AddonListing_t& aAddonData) const
+	{
+		uint32_t parent = aAddonData.GetParent();
+
+		if (parent == 0) { return ""; }
+
+		auto it = this->LibraryEntries.find(parent);
+
+		if (it != this->LibraryEntries.end()) { return it->second.Name; }
+
+		return parent == GW2::ArcDPS::SIGNATURE ? "ArcDPS" : std::format("0x{:08X}", parent);
+	}
+
 	std::string CAddonsPage::GetRequiredDependencies(const GW2::LibraryAddon_t& aLibraryDef) const
 	{
 		std::string names;
@@ -320,6 +333,12 @@ namespace Raidcore::UI
 			if (current->Parent != 0 && !isInstalled(current->Parent) && seen.insert(current->Parent).second)
 			{
 				required.push_back(makeDependency(current->Parent));
+
+				auto it = this->LibraryEntries.find(current->Parent);
+				if (it != this->LibraryEntries.end())
+				{
+					pending.push_back(&it->second);
+				}
 			}
 
 			for (const GW2::LibraryDependency_t& dep : current->Dependencies)

@@ -78,15 +78,9 @@ namespace Raidcore::GW2
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetLibrary:
-		/// 	Returns a copy of the addons Nexus loads, everything except ArcDPS extensions.
+		/// 	Returns a copy of all listed addons, including those that extend another addon.
 		///----------------------------------------------------------------------------------------------------
 		std::vector<LibraryAddon_t> GetLibrary() const;
-
-		///----------------------------------------------------------------------------------------------------
-		/// GetExtensions:
-		/// 	Returns a copy of the addons that extend the given parent addon.
-		///----------------------------------------------------------------------------------------------------
-		std::vector<LibraryAddon_t> GetExtensions(uint32_t aParentSignature) const;
 
 		///----------------------------------------------------------------------------------------------------
 		/// GetCategories:

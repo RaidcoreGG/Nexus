@@ -117,17 +117,29 @@ namespace Raidcore::UI
 
 			ImGui::PushClipRect(ImGui::GetWindowPos(), ImVec2(ImGui::GetWindowPos().x + textEnd, ImGui::GetWindowPos().y + cardHeight), true);
 
-			/* Name and latest version. */
+			/* Name, the addon it extends and latest version. */
+			float titleY = ImGui::GetCursorPosY();
 			if (titleFont) { ImGui::PushFont(titleFont); }
 			ImGui::TextUnformatted(lib.Name.c_str());
 			if (titleFont) { ImGui::PopFont(); }
+
+			std::string parent = this->GetParentName(aAddonData);
+
+			if (!parent.empty())
+			{
+				std::string label = FormatText(Lang::Library::BadgeExtends, parent);
+
+				ImGui::SameLine();
+				ImGui::SetCursorPosY(titleY + (titleHeight - CalcBadgeSize(ICON_FA_PUZZLE_PIECE, label.c_str()).y) / 2.f);
+				Badge(ICON_FA_PUZZLE_PIECE, label.c_str(), EBadgeStyle::Neutral);
+			}
 
 			const std::string& version = lib.HasRelease ? lib.LatestRelease.Version : "";
 
 			if (!version.empty())
 			{
 				ImGui::SameLine();
-				ImGui::SetCursorPosY(ImGui::GetCursorPosY() + titleHeight - ImGui::GetTextLineHeight());
+				ImGui::SetCursorPosY(titleY + titleHeight - ImGui::GetTextLineHeight());
 				ImGui::TextDisabled("%s", version.c_str());
 			}
 
